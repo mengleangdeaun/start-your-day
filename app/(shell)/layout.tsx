@@ -1,0 +1,21 @@
+import Header from "@/components/header";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/side-bar";
+
+export default function ShellLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset className="flex flex-col flex-1 w-full h-full overflow-hidden">
+        <Header />
+        <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-4">
+          {children}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
