@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+
+export function proxy(request: NextRequest) {
+  const token = request.cookies.get("auth_token")?.value;
+  const { pathname } = request.nextUrl;
+
+  // Define public paths that don't require authentication
+  const isPublicPath = pathname === "/login";
+
+  // If the path is /login and we have a valid-looking session token, redirect to dashboard /
+  if (isPublicPath && token) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  // If the path is a protected page and we don't have a session token, redirect to /login
+  if (!isPublicPath && !token) {
+    const loginUrl = new URL("/login", request.url);
+    // Keep track of redirect URL if they tried to access a deep link
+    if (pathname !== "/") {
+      loginUrl.searchParams.set("from", pathname);
+    }
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return NextResponse.next();
+}
+
+// Apply proxy to all pages except API routes, static files, next assets, and typical metadata
+export const config = {
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+  ],
+};

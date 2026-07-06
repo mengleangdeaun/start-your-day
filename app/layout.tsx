@@ -1,31 +1,44 @@
-import { Geist_Mono, Kantumruy_Pro } from "next/font/google";
+import { Geist_Mono, Kantumruy_Pro, Inter } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
+import Providers from "@/components/providers";
 import { cn } from "@/lib/utils";
+import { getCurrentUserAction } from "@/app/actions/auth-actions";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
-const kantumruy = Kantumruy_Pro({
-  subsets: ["khmer", "latin"],
-  variable: "--font-sans",
-});
+const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const hasToken = cookieStore.has("auth_token");
+  let user = null;
+
+  if (hasToken) {
+    user = await getCurrentUserAction();
+    if (!user) {
+      // The cookie was present but invalid/expired. 
+      // Redirect to logout API route handler to clear the cookie and redirect back to login.
+      redirect("/api/auth/logout?message=Session%20expired.%20Please%20log%20in%20again.");
+    }
+  }
+
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased font-sans", fontMono.variable, kantumruy.variable)}
+      className={cn("antialiased font-sans", fontMono.variable, "font-sans", inter.variable)}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <Providers initialUser={user}>{children}</Providers>
       </body>
     </html>
   );

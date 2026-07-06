@@ -3,14 +3,55 @@
 import { ThemeProvider } from "./theme-provider";
 import { Toaster } from "./ui/sonner";
 import { BreadcrumbProvider } from "@/lib/breadcrumb-context";
+import { AuthProvider } from "@/hooks/use-auth";
+import { User } from "@/app/actions/auth-actions";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-export default function Providers({ children }: { children: React.ReactNode }) {
+// Helper to configure a global QueryClient
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Set default staleTime to 1 minute to avoid aggressive refetching
+        staleTime: 60 * 1000,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
+}
+
+let browserQueryClient: QueryClient | undefined = undefined;
+
+function getQueryClient() {
+  if (typeof window === "undefined") {
+    // Server: always create a new query client
+    return makeQueryClient();
+  } else {
+    // Browser: reuse existing query client across renders
+    if (!browserQueryClient) browserQueryClient = makeQueryClient();
+    return browserQueryClient;
+  }
+}
+
+export default function Providers({ 
+  children,
+  initialUser = null,
+}: { 
+  children: React.ReactNode;
+  initialUser?: User | null;
+}) {
+  const queryClient = getQueryClient();
+
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      <BreadcrumbProvider>
-        {children}
-      </BreadcrumbProvider>
-      <Toaster richColors />
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <AuthProvider initialUser={initialUser}>
+          <BreadcrumbProvider>
+            {children}
+          </BreadcrumbProvider>
+        </AuthProvider>
+        <Toaster richColors />
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }

@@ -9,7 +9,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(58.167% 0.2292 27.458);
+  --primary: oklch(0.505 0.213 27.518);
   --primary-foreground: oklch(0.971 0.013 17.38);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
@@ -35,18 +35,18 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --radius: 0.625rem;
-  --background: oklch(0.9697 0.0017 247.84);
+  --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
 }
 
 .dark {
-  --background: oklch(0.252 0 0);
+  --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(58.167% 0.2292 27.458);
+  --primary: oklch(0.444 0.177 26.899);
   --primary-foreground: oklch(0.971 0.013 17.38);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
@@ -121,7 +121,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply font-sans bg-background dark:bg-background text-foreground;
+    @apply font-sans dark:bg-background bg-background text-foreground;
   }
   html {
     @apply font-sans;
@@ -137,5 +137,17 @@
   .no-scrollbar {
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;  /* Firefox */
+  }
+  .table-container{
+    @apply bg-neutral-50 dark:bg-neutral-900  border border-border rounded-none;
+  }
+
+  /* Contenteditable placeholder styling */
+  [contenteditable]:empty:before {
+    content: attr(data-placeholder);
+    color: var(--color-muted-foreground);
+    opacity: 0.65;
+    pointer-events: none;
+    display: block;
   }
 }

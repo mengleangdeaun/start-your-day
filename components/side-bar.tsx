@@ -3,7 +3,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Building, Users, Target, Info, GraduationCap } from "lucide-react";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  Users, 
+  Target, 
+  GraduationCap, 
+  Briefcase, 
+  ChevronDown, 
+  ChevronRight, 
+  FolderTree, 
+  ClipboardList 
+} from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 
 import {
@@ -18,15 +29,31 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-// Your requested menu items
+// Main menu items
 const menuItems = [
   { title: "Staff Orientation", url: "/staff-orientation", icon: Users },
   { title: "Department Mission", url: "/department-mission", icon: Target },
   { title: "Learning", url: "/learning", icon: GraduationCap },
 ];
 
+// Talent & Growth submenu items
+const talentMenuItems = [
+  { title: "Job Postings", url: "/talent/jobs", icon: Briefcase },
+  { title: "Candidates", url: "/talent/candidates", icon: ClipboardList },
+  { title: "Job Categories", url: "/talent/categories", icon: FolderTree },
+];
+
 export function AppSidebar() {
   const pathname = usePathname();
+  const isTalentActive = pathname?.startsWith("/talent") || false;
+  const [isTalentOpen, setIsTalentOpen] = useState(isTalentActive);
+
+  // Auto-expand Talent & Growth group if navigating to any of its sub-pages
+  useEffect(() => {
+    if (isTalentActive) {
+      setIsTalentOpen(true);
+    }
+  }, [pathname, isTalentActive]);
 
   return (
     <Sidebar>
@@ -54,6 +81,57 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 );
               })}
+
+              {/* Collapsible Talent & Growth Group */}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={isTalentActive}
+                  onClick={() => setIsTalentOpen(!isTalentOpen)}
+                  className="w-full flex items-center justify-between cursor-pointer"
+                  render={
+                    <button type="button" className="w-full flex items-center justify-between text-left">
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="h-4 w-4 shrink-0" />
+                        <span>Talent & Growth</span>
+                      </div>
+                      {isTalentOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 opacity-60 ml-auto transition-transform" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 opacity-60 ml-auto transition-transform" />
+                      )}
+                    </button>
+                  }
+                />
+                <AnimatePresence initial={false}>
+                  {isTalentOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: "easeInOut" }}
+                      className="overflow-hidden pl-4 space-y-1 mt-1"
+                    >
+                      {talentMenuItems.map((subItem) => {
+                        const isSubActive = pathname === subItem.url;
+                        return (
+                          <Link
+                            key={subItem.title}
+                            href={subItem.url as any}
+                            className={`flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-colors ${
+                              isSubActive
+                                ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+                                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            }`}
+                          >
+                            <subItem.icon className="h-3.5 w-3.5 shrink-0" />
+                            <span>{subItem.title}</span>
+                          </Link>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
