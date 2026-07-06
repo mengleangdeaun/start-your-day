@@ -96,20 +96,12 @@ export default function Footer() {
                 onClick={() => setActiveTab(tab)}
                 role="tab"
                 aria-selected={isActive}
-                className={`relative px-6 py-3 rounded-xl font-semibold text-sm md:text-base transition-colors duration-200 z-10 ${
+                className={`relative px-6 py-3 rounded-xl font-semibold text-sm md:text-base transition-all duration-200 ${
                   isActive 
-                    ? "text-white dark:text-black" 
+                    ? "bg-primary text-white dark:bg-white dark:text-black shadow-sm" 
                     : "text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white"
                 }`}
               >
-                {/* Active Tab Background Pill Animation */}
-                {isActive && (
-                  <motion.div
-                    layoutId="activeTabPill"
-                    className="absolute inset-0 bg-primary dark:bg-white rounded-xl -z-10 shadow-sm"
-                    transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                  />
-                )}
                 {tab.platform}
               </button>
             );

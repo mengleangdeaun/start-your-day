@@ -32,7 +32,7 @@ export default function DnaDisplay() {
         {/* Dedicated Aspect Ratio Image Container */}
         <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-white dark:bg-zinc-900">
           <Image
-            src="/images/DNA.jpg"
+            src="/images/dna.jpg"
             alt="SCC Group DNA Tree Infographic"
             fill
             priority
