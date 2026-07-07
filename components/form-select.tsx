@@ -30,14 +30,14 @@ export function FormSelect({
     <Select value={value || ""} onValueChange={(val) => onValueChange?.(val)}>
       <SelectTrigger
         className={cn(
-          "w-full bg-input/40 border-border/50 text-left justify-between rounded-2xl h-10 px-3.5",
+          "w-full bg-input/40 border-border/50 text-left justify-between rounded-none h-10 px-3.5",
           error && "border-destructive! focus-visible:ring-destructive!",
           className
         )}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent className="bg-popover border border-border/80 rounded-2xl shadow-lg min-w-[200px] p-1.5 z-50">
+      <SelectContent className="bg-popover border border-border/80 rounded-none shadow-lg min-w-[200px] p-1.5 z-50">
         {options.map((opt) => (
           <SelectItem key={opt.value} value={String(opt.value)}>
             {opt.label}

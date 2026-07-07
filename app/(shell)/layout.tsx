@@ -1,6 +1,6 @@
-import Header from "@/components/header";
+import Header from "@/components/layout/header";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/side-bar";
+import { AppSidebar } from "@/components/layout/side-bar";
 
 export default function ShellLayout({
   children,

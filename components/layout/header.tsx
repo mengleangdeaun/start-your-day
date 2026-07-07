@@ -79,8 +79,8 @@ export default function Header() {
         {user && (
           <DropdownMenu>
             <DropdownMenuTrigger render={
-              <Button variant="ghost" className="flex items-center gap-2 h-9 px-2 hover:bg-muted/80 rounded-lg">
-                <div className="w-7 h-7 rounded-full bg-linear-to-tr from-primary to-indigo-600 flex items-center justify-center text-[11px] font-bold text-white select-none shadow-xs">
+              <Button variant="ghost" className="flex items-center hover:bg-transparent gap-2 h-9 px-2">
+                <div className="w-7 h-7 rounded-full bg-linear-to-tr from-primary to-indigo-600 flex items-center justify-center text-[11px] font-bold text-white select-none">
                   {getInitials(user.name)}
                 </div>
                 <div className="hidden md:flex flex-col items-start text-left leading-tight">
@@ -107,7 +107,7 @@ export default function Header() {
                       {user.roles.map((role) => (
                         <span
                           key={role.id}
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-primary/10 text-primary border border-primary/20"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5  text-[9px] font-medium bg-primary/10 text-primary border border-primary/20"
                         >
                           <Shield className="h-2 w-2" />
                           {role.name}

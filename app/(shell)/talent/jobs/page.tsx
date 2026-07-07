@@ -2,13 +2,12 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 
 import { JobFilters } from "./job-filters";
 import { JobTable } from "./job-table";
@@ -24,7 +23,6 @@ import {
 } from "@/app/actions/talent-actions";
 
 export default function JobPostingsPage() {
-  // Breadcrumbs registration
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },
@@ -43,13 +41,13 @@ export default function JobPostingsPage() {
   const [editingJob, setEditingJob] = useState<any | null>(null);
 
   // Queries
-  const { data: postingsResult, isLoading: isPostingsLoading } = useQuery({
+  const { data: postingsResult, isLoading: isPostingsLoading, isFetching: isPostingsFetching, refetch } = useQuery({
     queryKey: ["job-postings", search, statusFilter, categoryFilter],
     queryFn: async () => {
       const res = await getJobPostingsAction({
         search,
         status: statusFilter,
-        category_id: categoryFilter,
+        job_category_id: categoryFilter,
       });
       if (!res.success) throw new Error(res.error);
       return res.data;
@@ -80,7 +78,7 @@ export default function JobPostingsPage() {
   const saveMutation = useMutation({
     mutationFn: async (values: JobFormValues) => {
       if (editingJob) {
-        const res = await updateJobPostingAction(editingJob.id, values);
+        const res = await updateJobPostingAction(editingJob.ulid, values);
         if (!res.success) throw new Error(res.error);
         return res.data;
       } else {
@@ -102,8 +100,8 @@ export default function JobPostingsPage() {
 
   // Mutation: Update status of job posting
   const statusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      const res = await updateJobPostingStatusAction(id, status);
+    mutationFn: async ({ ulid, status }: { ulid: string; status: string }) => {
+      const res = await updateJobPostingStatusAction(ulid, status);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
@@ -126,8 +124,14 @@ export default function JobPostingsPage() {
     setDialogOpen(true);
   };
 
-  const handleStatusChange = (id: number, status: string) => {
-    statusMutation.mutate({ id, status });
+  const handleStatusChange = (ulid: string, status: string) => {
+    statusMutation.mutate({ ulid, status });
+  };
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setStatusFilter("");
+    setCategoryFilter("");
   };
 
   return (
@@ -136,31 +140,38 @@ export default function JobPostingsPage() {
         title="Job Postings"
         description="Create and publish job postings to recruit potential candidates."
         actions={
-          <Button onClick={handleOpenCreateDialog}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Posting
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => refetch()} disabled={isPostingsFetching}>
+              <RefreshCcw className={`h-4 w-4 mr-2 ${isPostingsFetching ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+            <Button onClick={handleOpenCreateDialog}>
+              <Plus className="h-4 w-4 mr-2" />
+              Create Posting
+            </Button>
+          </>
         }
       />
 
-      {/* Reusable Filters Subcomponent */}
-      <div className="table-container p-4" >
-      <JobFilters
-        search={search}
-        onSearchChange={setSearch}
-        status={statusFilter}
-        onStatusChange={setStatusFilter}
-        categoryId={categoryFilter}
-        onCategoryChange={setCategoryFilter}
-        categories={categories}
-      />
-          <JobTable
-            postings={postings}
-            isLoading={isPostingsLoading}
-            onEdit={handleOpenEditDialog}
-            onStatusChange={handleStatusChange}
-            isStatusChanging={statusMutation.isPending}
-          />
+      <div className="table-container p-4">
+        <JobFilters
+          search={search}
+          onSearchChange={setSearch}
+          status={statusFilter}
+          onStatusChange={setStatusFilter}
+          categoryId={categoryFilter}
+          onCategoryChange={setCategoryFilter}
+          categories={categories}
+          onClearFilters={handleClearFilters}
+        />
+        <JobTable
+          postings={postings}
+          isLoading={isPostingsLoading}
+          isFetching={isPostingsFetching}
+          onEdit={handleOpenEditDialog}
+          onStatusChange={handleStatusChange}
+          isStatusChanging={statusMutation.isPending}
+        />
       </div>
 
       <JobFormDialog

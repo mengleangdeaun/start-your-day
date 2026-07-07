@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { CustomQuillEditor as RichTextEditor } from "@/components/ui/rich-text-editor";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -30,7 +30,9 @@ const jobPostingSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   job_category_id: z.string().min(1, "Please select a category"),
   branch_id: z.string().optional(),
-  salary_range: z.string().optional(),
+  employment_type: z.string().min(1, "Please select an employment type"),
+  salary_min: z.string().optional(),
+  salary_max: z.string().optional(),
   status: z.string(),
   description: z.string().min(10, "Description must be at least 10 characters"),
   requirements: z.string().optional(),
@@ -69,7 +71,9 @@ export function JobFormDialog({
       title: "",
       job_category_id: "",
       branch_id: "",
-      salary_range: "",
+      employment_type: "full_time",
+      salary_min: "",
+      salary_max: "",
       status: "draft",
       description: "",
       requirements: "",
@@ -84,7 +88,9 @@ export function JobFormDialog({
           title: editingJob.title || "",
           job_category_id: String(editingJob.job_category_id || ""),
           branch_id: String(editingJob.branch_id || ""),
-          salary_range: editingJob.salary_range || "",
+          employment_type: editingJob.employment_type || "full_time",
+          salary_min: editingJob.salary_min ? String(editingJob.salary_min) : "",
+          salary_max: editingJob.salary_max ? String(editingJob.salary_max) : "",
           status: editingJob.status || "draft",
           description: editingJob.description || "",
           requirements: editingJob.requirements || "",
@@ -94,7 +100,9 @@ export function JobFormDialog({
           title: "",
           job_category_id: "",
           branch_id: "",
-          salary_range: "",
+          employment_type: "full_time",
+          salary_min: "",
+          salary_max: "",
           status: "draft",
           description: "",
           requirements: "",
@@ -105,8 +113,8 @@ export function JobFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader className="pb-3 border-b border-border/40">
+      <DialogContent className="min-w-3xl p-0">
+        <DialogHeader className="p-4 border-b border-border">
           <DialogTitle>{editingJob ? "Edit Job Posting" : "Create Job Posting"}</DialogTitle>
           <DialogDescription>
             Provide vacancy particulars. Drafts can be saved and published later.
@@ -115,8 +123,8 @@ export function JobFormDialog({
 
         <form onSubmit={handleSubmit(onSave)} className="py-2 flex flex-col">
           {/* Scroll Area covering form content */}
-          <ScrollArea className="h-[55vh] pr-4">
-            <div className="space-y-4 pt-1">
+          <ScrollArea className="h-[55vh]">
+            <div className="space-y-4 pt-1 p-4">
               {/* Title */}
               <div className="space-y-1">
                 <Label htmlFor="title">Job Title</Label>
@@ -140,13 +148,13 @@ export function JobFormDialog({
                       <Select value={field.value || ""} onOpenChange={() => {}} onValueChange={field.onChange}>
                         <SelectTrigger
                           className={cn(
-                            "w-full bg-input/40 border-border/50 text-left justify-between rounded-2xl h-10 px-3.5",
+                            "w-full",
                             errors.job_category_id && "border-destructive! focus-visible:ring-destructive!"
                           )}
                         >
                           <SelectValue placeholder="Select Category" />
                         </SelectTrigger>
-                        <SelectContent className="bg-popover border border-border/80 rounded-2xl shadow-lg min-w-[200px] p-1.5 z-50">
+                        <SelectContent>
                           {categories.map((c) => (
                             <SelectItem key={c.id} value={String(c.id)}>
                               {c.name}
@@ -166,10 +174,10 @@ export function JobFormDialog({
                     control={control}
                     render={({ field }) => (
                       <Select value={field.value || ""} onValueChange={field.onChange}>
-                        <SelectTrigger className="w-full bg-input/40 border-border/50 text-left justify-between rounded-2xl h-10 px-3.5">
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Global / All Branches" />
                         </SelectTrigger>
-                        <SelectContent className="bg-popover border border-border/80 rounded-2xl shadow-lg min-w-[200px] p-1.5 z-50">
+                        <SelectContent >
                           {branches.map((b) => (
                             <SelectItem key={b.id} value={String(b.id)}>
                               {b.name}
@@ -182,15 +190,33 @@ export function JobFormDialog({
                 </div>
               </div>
 
-              {/* Grid: Salary and Status */}
+              {/* Grid: Employment Type and Status */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <Label htmlFor="salary_range">Salary Range</Label>
-                  <Input
-                    id="salary_range"
-                    {...register("salary_range")}
-                    placeholder="e.g. $1500 - $2500, Negotiable"
+                  <Label htmlFor="employment_type">Employment Type</Label>
+                  <Controller
+                    name="employment_type"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value || ""} onValueChange={field.onChange}>
+                        <SelectTrigger
+                          className={cn(
+                            "w-full",
+                            errors.employment_type && "border-destructive! focus-visible:ring-destructive!"
+                          )}
+                        >
+                          <SelectValue placeholder="Select Employment Type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="full_time">Full Time</SelectItem>
+                          <SelectItem value="part_time">Part Time</SelectItem>
+                          <SelectItem value="contract">Contract</SelectItem>
+                          <SelectItem value="intern">Internship</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
                   />
+                  {errors.employment_type && <span className="text-[11px] text-destructive">{errors.employment_type.message}</span>}
                 </div>
 
                 <div className="space-y-1">
@@ -200,16 +226,39 @@ export function JobFormDialog({
                     control={control}
                     render={({ field }) => (
                       <Select value={field.value || ""} onValueChange={field.onChange}>
-                        <SelectTrigger className="w-full bg-input/40 border-border/50 text-left justify-between rounded-2xl h-10 px-3.5">
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select Status" />
                         </SelectTrigger>
-                        <SelectContent className="bg-popover border border-border/80 rounded-2xl shadow-lg min-w-[200px] p-1.5 z-50">
+                        <SelectContent>
                           <SelectItem value="draft">Draft (Hidden)</SelectItem>
-                          <SelectItem value="active">Active (Published)</SelectItem>
+                          <SelectItem value="published">Active (Published)</SelectItem>
                           <SelectItem value="closed">Closed</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
+                  />
+                </div>
+              </div>
+
+              {/* Grid: Salary Min and Salary Max */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="salary_min">Minimum Salary ($)</Label>
+                  <Input
+                    id="salary_min"
+                    type="number"
+                    {...register("salary_min")}
+                    placeholder="e.g. 1000"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="salary_max">Maximum Salary ($)</Label>
+                  <Input
+                    id="salary_max"
+                    type="number"
+                    {...register("salary_max")}
+                    placeholder="e.g. 2000"
                   />
                 </div>
               </div>
@@ -225,7 +274,7 @@ export function JobFormDialog({
                       value={field.value}
                       onChange={field.onChange}
                       placeholder="Details about responsibilities, company mission, and vacancy specifications..."
-                      error={!!errors.description}
+                      error={errors.description?.message}
                     />
                   )}
                 />
@@ -251,7 +300,7 @@ export function JobFormDialog({
           </ScrollArea>
 
           {/* Fixed Bottom Footer */}
-          <DialogFooter className="pt-4 mt-3 border-t border-border/40 gap-2 shrink-0">
+          <DialogFooter className="p-4 mt-3 border-t border-border gap-2 shrink-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
               Cancel
             </Button>

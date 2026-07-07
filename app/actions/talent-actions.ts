@@ -43,7 +43,7 @@ async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
 
 export async function getJobCategoriesAction() {
   try {
-    const response = await fetchWithAuth("/hr/job-categories");
+    const response = await fetchWithAuth("/hr/job-categories?all=true");
     const result = await response.json();
     
     if (!response.ok) {
@@ -124,7 +124,7 @@ export async function deleteJobCategoryAction(id: number) {
 export async function getJobPostingsAction(filters?: {
   page?: number;
   search?: string;
-  category_id?: string;
+  job_category_id?: string;
   status?: string;
 }) {
   try {
@@ -156,9 +156,11 @@ export async function createJobPostingAction(data: {
   title: string;
   job_category_id: string;
   branch_id?: string;
+  employment_type: string;
   description: string;
   requirements?: string;
-  salary_range?: string;
+  salary_min?: string;
+  salary_max?: string;
   status?: string;
 }) {
   try {
@@ -179,18 +181,20 @@ export async function createJobPostingAction(data: {
   }
 }
 
-export async function updateJobPostingAction(id: number, data: {
+export async function updateJobPostingAction(ulid: string, data: {
   title: string;
   job_category_id: string;
   branch_id?: string;
+  employment_type: string;
   description: string;
   requirements?: string;
-  salary_range?: string;
+  salary_min?: string;
+  salary_max?: string;
   status?: string;
 }) {
   try {
-    const response = await fetchWithAuth(`/hr/job-postings/${id}`, {
-      method: "PUT",
+    const response = await fetchWithAuth(`/hr/job-postings/${ulid}`, {
+      method: "PATCH",
       body: JSON.stringify(data),
     });
     const result = await response.json();
@@ -206,9 +210,9 @@ export async function updateJobPostingAction(id: number, data: {
   }
 }
 
-export async function updateJobPostingStatusAction(id: number, status: string) {
+export async function updateJobPostingStatusAction(ulid: string, status: string) {
   try {
-    const response = await fetchWithAuth(`/hr/job-postings/${id}/status`, {
+    const response = await fetchWithAuth(`/hr/job-postings/${ulid}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
@@ -293,5 +297,123 @@ export async function getBranchesAction() {
   } catch (error: any) {
     console.error("getBranchesAction error:", error);
     return { success: false, error: error.message || "Failed to retrieve branches" };
+  }
+}
+
+
+// ----------------------------------------------------
+// EXTENDED CANDIDATES & INTERVIEWS SECTION
+// ----------------------------------------------------
+
+export async function getCandidateDetailsAction(ulid: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/candidates/${ulid}`);
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load candidate details" };
+    }
+
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    console.error("getCandidateDetailsAction error:", error);
+    return { success: false, error: error.message || "Connection error while loading candidate details" };
+  }
+}
+
+export async function deleteCandidateAction(ulid: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/candidates/${ulid}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      return { success: false, error: result.message || "Failed to delete candidate" };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("deleteCandidateAction error:", error);
+    return { success: false, error: error.message || "Connection error while deleting candidate" };
+  }
+}
+
+export async function saveInterviewFeedbackAction(payload: any) {
+  try {
+    const response = await fetchWithAuth("/hr/interview-feedbacks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to save interview feedback" };
+    }
+
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    console.error("saveInterviewFeedbackAction error:", error);
+    return { success: false, error: error.message || "Connection error while saving feedback" };
+  }
+}
+
+export async function saveInterviewAction(payload: any) {
+  try {
+    const { ulid, candidateUlid, ...data } = payload;
+    
+    // If ulid is provided, it's an update. Otherwise, it's a create.
+    const endpoint = ulid ? `/hr/interviews/${ulid}` : "/hr/interviews";
+    const method = ulid ? "PUT" : "POST";
+
+    const response = await fetchWithAuth(endpoint, {
+      method,
+      body: JSON.stringify(data),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to schedule interview" };
+    }
+
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    console.error("saveInterviewAction error:", error);
+    return { success: false, error: error.message || "Connection error while scheduling interview" };
+  }
+}
+
+export async function deleteInterviewAction(ulid: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/interviews/${ulid}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      return { success: false, error: result.message || "Failed to delete interview" };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("deleteInterviewAction error:", error);
+    return { success: false, error: error.message || "Connection error while deleting interview" };
+  }
+}
+
+export async function getActiveEmployeesCompactAction() {
+  try {
+    const response = await fetchWithAuth("/hr/employees?compact=true");
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load employees" };
+    }
+
+    const data = result.data || result;
+    return { success: true, data: Array.isArray(data) ? data : [] };
+  } catch (error: any) {
+    console.error("getActiveEmployeesCompactAction error:", error);
+    return { success: false, error: error.message || "Connection error while loading employees" };
   }
 }

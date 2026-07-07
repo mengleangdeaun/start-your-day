@@ -13,7 +13,11 @@ import {
   ChevronDown, 
   ChevronRight, 
   FolderTree, 
-  ClipboardList 
+  ClipboardList,
+  BookOpen,
+  UserCheck,
+  Database,
+  FileQuestion
 } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 
@@ -39,21 +43,36 @@ const menuItems = [
 // Talent & Growth submenu items
 const talentMenuItems = [
   { title: "Job Postings", url: "/talent/jobs", icon: Briefcase },
-  { title: "Candidates", url: "/talent/candidates", icon: ClipboardList },
+  { title: "Candidates", url: "/talent/candidates", icon: UserCheck },
   { title: "Job Categories", url: "/talent/categories", icon: FolderTree },
+  { title: "Question Bank", url: "/talent/question-bank", icon: Database },
+  { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion },
+];
+
+// Training submenu items
+const trainingMenuItems = [
+  { title: "Resources", url: "/training/resource", icon: BookOpen },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
+  
+  // Talent & Growth State
   const isTalentActive = pathname?.startsWith("/talent") || false;
   const [isTalentOpen, setIsTalentOpen] = useState(isTalentActive);
 
-  // Auto-expand Talent & Growth group if navigating to any of its sub-pages
+  // Training State
+  const isTrainingActive = pathname?.startsWith("/training") || false;
+  const [isTrainingOpen, setIsTrainingOpen] = useState(isTrainingActive);
+
+  // Auto-expand groups if navigating to any of their sub-pages
   useEffect(() => {
-    if (isTalentActive) {
-      setIsTalentOpen(true);
-    }
+    if (isTalentActive) setIsTalentOpen(true);
   }, [pathname, isTalentActive]);
+
+  useEffect(() => {
+    if (isTrainingActive) setIsTrainingOpen(true);
+  }, [pathname, isTrainingActive]);
 
   return (
     <Sidebar>
@@ -109,7 +128,7 @@ export function AppSidebar() {
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.2, ease: "easeInOut" }}
-                      className="overflow-hidden pl-4 space-y-1 mt-1"
+                      className="overflow-hidden space-y-1 mt-1 mb-1 ml-2 pl-3 border-l border-sidebar-primary"
                     >
                       {talentMenuItems.map((subItem) => {
                         const isSubActive = pathname === subItem.url;
@@ -132,6 +151,58 @@ export function AppSidebar() {
                   )}
                 </AnimatePresence>
               </SidebarMenuItem>
+
+              {/* Collapsible Training Group */}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={isTrainingActive}
+                  onClick={() => setIsTrainingOpen(!isTrainingOpen)}
+                  className="w-full flex items-center justify-between cursor-pointer"
+                  render={
+                    <button type="button" className="w-full flex items-center justify-between text-left">
+                      <div className="flex items-center gap-2">
+                        <GraduationCap className="h-4 w-4 shrink-0" />
+                        <span>Training</span>
+                      </div>
+                      {isTrainingOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 opacity-60 ml-auto transition-transform" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 opacity-60 ml-auto transition-transform" />
+                      )}
+                    </button>
+                  }
+                />
+                <AnimatePresence initial={false}>
+                  {isTrainingOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: "easeInOut" }}
+                      className="overflow-hidden space-y-1 mt-1 mb-1 ml-2 pl-2 border-l border-sidebar-primary"
+                    >
+                      {trainingMenuItems.map((subItem) => {
+                        const isSubActive = pathname === subItem.url;
+                        return (
+                          <Link
+                            key={subItem.title}
+                            href={subItem.url as any}
+                            className={`flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-colors ${
+                              isSubActive
+                                ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+                                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            }`}
+                          >
+                            <subItem.icon className="h-3.5 w-3.5 shrink-0" />
+                            <span>{subItem.title}</span>
+                          </Link>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SidebarMenuItem>
+
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
