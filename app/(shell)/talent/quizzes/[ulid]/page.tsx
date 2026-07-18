@@ -46,23 +46,23 @@ export default function QuizWorkbenchPage() {
   const [questions, setQuestions] = useState<QuestionWithTempIdOptions[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [bankImportOpen, setBankImportOpen] = useState(false);
+  const [prevQuizId, setPrevQuizId] = useState<string | null>(null);
 
   const saving = saveQuestionsMutation.isPending;
   const generateTempId = () => Math.random().toString(36).substring(2, 9);
 
-  // Populate local state when quiz loads
-  useEffect(() => {
-    if (quiz) {
-      const loaded = (quiz.questions || []).map((q) => ({
-        ...q,
-        options: (q.options || []).map((o) => ({
-          ...o,
-          tempId: o.ulid || o.id?.toString() || generateTempId(),
-        })),
-      }));
-      setQuestions(loaded);
-    }
-  }, [quiz]);
+  // Populate local state when quiz loads (during rendering to avoid cascading useEffect warnings)
+  if (quiz && quiz.ulid !== prevQuizId) {
+    setPrevQuizId(quiz.ulid);
+    const loaded = (quiz.questions || []).map((q: any) => ({
+      ...q,
+      options: (q.options || []).map((o: any) => ({
+        ...o,
+        tempId: o.ulid || o.id?.toString() || generateTempId(),
+      })),
+    }));
+    setQuestions(loaded);
+  }
 
   // Handlers for Question Manipulation
   const handleAddQuestion = () => {
@@ -219,7 +219,7 @@ export default function QuizWorkbenchPage() {
 
   if (!quiz) {
     return (
-      <div className="text-center py-20 bg-background border border-border/60 rounded-2xl max-w-2xl mx-auto mt-12 shadow-xs">
+      <div className="text-center py-20 bg-background border border-border/60 max-w-2xl mx-auto mt-12 shadow-xs">
         <h2 className="text-lg font-semibold text-foreground mb-4">Quiz Model Not Found</h2>
         <Button variant="outline" onClick={() => router.push("/talent/quizzes")}>
           Back to Quizzes
@@ -288,7 +288,7 @@ export default function QuizWorkbenchPage() {
         {/* Left Column: Workbench Editor */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-6">
           {questions.length === 0 ? (
-            <div className="text-center py-20 border border-dashed border-border/80 rounded-2xl bg-muted/10">
+            <div className="text-center py-20 border border-dashed border-border/80 bg-muted/10">
               <p className="text-muted-foreground text-sm mb-4">No questions added yet.</p>
               <Button onClick={handleAddQuestion} size="sm" className="gap-1.5">
                 <Plus className="h-4 w-4" /> Add First Question

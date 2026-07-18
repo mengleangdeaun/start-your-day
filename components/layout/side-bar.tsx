@@ -17,7 +17,8 @@ import {
   BookOpen,
   UserCheck,
   Database,
-  FileQuestion
+  FileQuestion,
+  Calendar
 } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 
@@ -40,10 +41,11 @@ const menuItems = [
   { title: "Learning", url: "/learning", icon: GraduationCap },
 ];
 
-// Talent & Growth submenu items
 const talentMenuItems = [
   { title: "Job Postings", url: "/talent/jobs", icon: Briefcase },
   { title: "Candidates", url: "/talent/candidates", icon: UserCheck },
+  { title: "Interviews", url: "/talent/interviews", icon: Calendar },
+  { title: "Assessments", url: "/talent/assessments", icon: ClipboardList },
   { title: "Job Categories", url: "/talent/categories", icon: FolderTree },
   { title: "Question Bank", url: "/talent/question-bank", icon: Database },
   { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion },
@@ -65,14 +67,13 @@ export function AppSidebar() {
   const isTrainingActive = pathname?.startsWith("/training") || false;
   const [isTrainingOpen, setIsTrainingOpen] = useState(isTrainingActive);
 
-  // Auto-expand groups if navigating to any of their sub-pages
-  useEffect(() => {
+  // Auto-expand groups if navigating to any of their sub-pages (adjusted during render to avoid cascading useEffect warnings)
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     if (isTalentActive) setIsTalentOpen(true);
-  }, [pathname, isTalentActive]);
-
-  useEffect(() => {
     if (isTrainingActive) setIsTrainingOpen(true);
-  }, [pathname, isTrainingActive]);
+  }
 
   return (
     <Sidebar>

@@ -77,13 +77,13 @@ export function ImportFromBankDialog({ open, onOpenChange, onImport }: ImportFro
   };
 
   const handleToggleAllOnPage = () => {
-    const allCheckedOnPage = questions.length > 0 && questions.every((q) => selectedQuestions[q.ulid]);
+    const allCheckedOnPage = questions.length > 0 && questions.every((q: any) => selectedQuestions[q.ulid]);
     const updated = { ...selectedQuestions };
 
     if (allCheckedOnPage) {
-      questions.forEach((q) => delete updated[q.ulid]);
+      questions.forEach((q: any) => delete updated[q.ulid]);
     } else {
-      questions.forEach((q) => (updated[q.ulid] = q));
+      questions.forEach((q: any) => (updated[q.ulid] = q));
     }
     setSelectedQuestions(updated);
   };
@@ -155,7 +155,7 @@ export function ImportFromBankDialog({ open, onOpenChange, onImport }: ImportFro
               onValueChange={(val) => setCategory(val || "")}
               options={[
                 { value: "", label: "All Categories" },
-                ...categories.map((c) => ({ value: c, label: c })),
+                ...categories.map((c: any) => ({ value: c, label: c })),
               ]}
             />
 
@@ -164,7 +164,7 @@ export function ImportFromBankDialog({ open, onOpenChange, onImport }: ImportFro
               onValueChange={(val) => setTag(val || "")}
               options={[
                 { value: "", label: "All Tags" },
-                ...tagsList.map((t) => ({ value: t, label: t })),
+                ...tagsList.map((t: any) => ({ value: t, label: t })),
               ]}
             />
 
@@ -198,7 +198,7 @@ export function ImportFromBankDialog({ open, onOpenChange, onImport }: ImportFro
                 {/* Table Header Row */}
                 <div className="flex items-center gap-4 px-3 py-2 bg-muted/40 rounded-lg text-muted-foreground font-bold text-[11px] uppercase tracking-wider">
                   <Checkbox
-                    checked={questions.length > 0 && questions.every((q) => selectedQuestions[q.ulid])}
+                    checked={questions.length > 0 && questions.every((q: any) => selectedQuestions[q.ulid])}
                     onCheckedChange={handleToggleAllOnPage}
                   />
                   <span className="flex-1">Question / Choices</span>
@@ -206,7 +206,7 @@ export function ImportFromBankDialog({ open, onOpenChange, onImport }: ImportFro
                   <span className="w-16 text-center">Points</span>
                 </div>
 
-                {questions.map((q) => {
+                {questions.map((q: any) => {
                   const isChecked = !!selectedQuestions[q.ulid];
                   return (
                     <div
@@ -234,7 +234,7 @@ export function ImportFromBankDialog({ open, onOpenChange, onImport }: ImportFro
                               {q.category}
                             </span>
                           )}
-                          {q.tags && q.tags.map((tg) => (
+                          {q.tags && q.tags.map((tg: any) => (
                             <span key={tg} className="px-1.5 py-0.5 text-[9px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">
                               {tg}
                             </span>

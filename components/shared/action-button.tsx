@@ -1,11 +1,11 @@
 import React from "react";
 import {
-  Pencil,
   Trash2,
   Eye,
   Info,
   Settings,
   Copy,
+  SquarePen,
   Link as LinkIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ interface ActionButtonProps extends React.ComponentProps<typeof Button> {
 }
 
 const iconMap: Record<ActionType, React.ElementType> = {
-  edit: Pencil,
+  edit: SquarePen,
   delete: Trash2,
   view: Eye,
   info: Info,

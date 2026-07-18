@@ -417,3 +417,149 @@ export async function getActiveEmployeesCompactAction() {
     return { success: false, error: error.message || "Connection error while loading employees" };
   }
 }
+
+export async function getInterviewsAction(filters: { search?: string; status?: string; page?: number; per_page?: number } = {}) {
+  try {
+    const params = new URLSearchParams();
+    if (filters.search) params.append("search", filters.search);
+    if (filters.status && filters.status !== "ALL") params.append("status", filters.status);
+    if (filters.page) params.append("page", filters.page.toString());
+    if (filters.per_page) params.append("per_page", filters.per_page.toString());
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await fetchWithAuth(`/hr/interviews${queryString}`);
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load interviews" };
+    }
+
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("getInterviewsAction error:", error);
+    return { success: false, error: error.message || "Connection error while loading interviews" };
+  }
+}
+
+export async function sendInterviewTelegramAction(ulid: string, message: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/interviews/${ulid}/send-telegram`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to send Telegram message" };
+    }
+
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("sendInterviewTelegramAction error:", error);
+    return { success: false, error: error.message || "Connection error while sending Telegram message" };
+  }
+}
+
+export async function sendInterviewEmailAction(ulid: string, subject: string, message: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/interviews/${ulid}/send-email`, {
+      method: "POST",
+      body: JSON.stringify({ subject, message }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to send Email" };
+    }
+
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("sendInterviewEmailAction error:", error);
+    return { success: false, error: error.message || "Connection error while sending Email" };
+  }
+}
+
+export async function getAssessmentsAction(filters: { search?: string; status?: string; quiz_id?: string; start_date?: string; end_date?: string; page?: number } = {}) {
+  try {
+    const params = new URLSearchParams();
+    if (filters.search) params.append("search", filters.search);
+    if (filters.status && filters.status !== "ALL") params.append("status", filters.status);
+    if (filters.quiz_id && filters.quiz_id !== "ALL") params.append("quiz_id", filters.quiz_id);
+    if (filters.start_date) params.append("start_date", filters.start_date);
+    if (filters.end_date) params.append("end_date", filters.end_date);
+    if (filters.page) params.append("page", filters.page.toString());
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await fetchWithAuth(`/hr/assessments${queryString}`);
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load assessments" };
+    }
+
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("getAssessmentsAction error:", error);
+    return { success: false, error: error.message || "Connection error while loading assessments" };
+  }
+}
+
+export async function assignAssessmentAction(payload: {
+  assign_type: "individual" | "branch" | "department";
+  quiz_id: number | string;
+  employee_ids?: number[];
+  branch_id?: number | string;
+  department_id?: number | string;
+  scheduled_at?: string;
+}) {
+  try {
+    const response = await fetchWithAuth("/hr/assessments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to assign assessment" };
+    }
+
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    console.error("assignAssessmentAction error:", error);
+    return { success: false, error: error.message || "Connection error while assigning assessment" };
+  }
+}
+
+export async function getAssessmentDetailsAction(id: string | number) {
+  try {
+    const response = await fetchWithAuth(`/hr/assessments/${id}`);
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load assessment details" };
+    }
+
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("getAssessmentDetailsAction error:", error);
+    return { success: false, error: error.message || "Connection error while loading assessment details" };
+  }
+}
+
+export async function deleteAssessmentAction(id: string | number) {
+  try {
+    const response = await fetchWithAuth(`/hr/assessments/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      return { success: false, error: result.message || "Failed to delete assessment" };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("deleteAssessmentAction error:", error);
+    return { success: false, error: error.message || "Connection error while deleting assessment" };
+  }
+}

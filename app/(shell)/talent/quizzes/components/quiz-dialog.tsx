@@ -205,7 +205,7 @@ export function QuizDialog({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-4 bg-muted/20 border border-border/50 rounded-xl">
+              <div className="flex items-center gap-3 p-4 bg-muted/20 border">
                 <Controller
                   name="is_active"
                   control={control}

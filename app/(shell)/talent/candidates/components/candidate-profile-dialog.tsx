@@ -148,8 +148,8 @@ export function CandidateProfileDialog({
                   {app.interviews && app.interviews.length > 0 ? (
                     <div className="space-y-3">
                       {app.interviews.map((int: any) => (
-                        <div key={int.id} className="bg-muted/10 border text-xs space-y-2.5">
-                          <div className="flex items-start justify-between border-b border-border/50 pb-2">
+                        <div key={int.id} className="bg-muted/10 border p-2 text-xs space-y-2.5">
+                          <div className="flex items-center justify-between border-b border-border/80 pb-2">
                             <div className="flex items-center gap-2">
                               <span className="flex items-center gap-1.5 font-bold text-foreground">
                                 <Calendar className="h-3.5 w-3.5 text-primary" />
@@ -207,7 +207,7 @@ export function CandidateProfileDialog({
                     <div className="space-y-3">
                       {app.feedbacks.map((f: any, fIdx: number) => (
                         <div key={fIdx} className="bg-muted/10 border p-2 text-xs space-y-3">
-                          <div className="flex justify-between items-center border-b border-border/50 pb-2">
+                          <div className="flex justify-between items-center border-b border-border/80 pb-2">
                             <span className="font-bold text-foreground">Reviewer: {f.interviewer?.full_name || 'System'}</span>
                             <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-background border">
                               {f.recommendation?.replace('_', ' ')}

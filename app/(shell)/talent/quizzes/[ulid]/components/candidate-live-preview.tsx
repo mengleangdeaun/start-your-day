@@ -83,7 +83,7 @@ export function CandidateLivePreview({ questions }: CandidateLivePreviewProps) {
                             )}
                           </span>
                           {isCorrect && (
-                            <span className="text-[9px] font-bold uppercase text-green-600 dark:text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded shrink-0">
+                            <span className="text-[9px] font-bold uppercase text-green-600 dark:text-green-400 bg-green-500/10 px-1.5 py-0.5  shrink-0">
                               Correct
                             </span>
                           )}
@@ -92,7 +92,7 @@ export function CandidateLivePreview({ questions }: CandidateLivePreviewProps) {
                     })}
                   </div>
                 ) : (
-                  <div className="bg-background border border-dashed border-border rounded-lg p-3 text-xs text-muted-foreground italic">
+                  <div className="bg-background border border-dashed border-border p-3 text-xs text-muted-foreground italic">
                     Candidates will write their response here...
                   </div>
                 )}
