@@ -95,7 +95,7 @@ export function CategoryDialog({
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
           <ScrollArea className="max-h-[60vh] px-6 py-4">
-            <div className="space-y-5 pr-2">
+            <div className="space-y-5">
               
               <div className="space-y-1.5">
                 <Label htmlFor="category-name">Category Name <span className="text-destructive">*</span></Label>

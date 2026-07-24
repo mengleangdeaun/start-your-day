@@ -37,6 +37,9 @@
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+  --sb-thumb-color: oklch(91.887% 0.0001 271.152);    /* light mode slate-300 */
+  --sb-track-color: transparent;
+  --sb-thumb-hover: oklch(100% 0.00011 271.152); 
 }
 
 .dark {
@@ -72,6 +75,81 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+
+
+    .dark,
+    body.dark,
+    html.dark { 
+        --sb-thumb-color: oklch(0.274 0.006 286.033);    /* dark mode slate-700 */
+        --sb-track-color: transparent;
+        --sb-thumb-hover: oklch(0.554 0.006 286.033);     /* dark mode slate-600 */
+    }
+
+    html,
+    body,
+    #root,
+    .full-page-scrollbar,
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
+    }
+
+    /* WebKit Legacy Syntax (Chrome, Safari, Edge, Opera) */
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    #root::-webkit-scrollbar,
+    .full-page-scrollbar::-webkit-scrollbar,
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    html::-webkit-scrollbar-track,
+    body::-webkit-scrollbar-track,
+    #root::-webkit-scrollbar-track,
+    .full-page-scrollbar::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-track {
+        background: var(--sb-track-color);
+        border-radius: 9999px;
+    }
+
+    html::-webkit-scrollbar-thumb,
+    body::-webkit-scrollbar-thumb,
+    #root::-webkit-scrollbar-thumb,
+    .full-page-scrollbar::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-thumb {
+        background: var(--sb-thumb-color);
+        border-radius: 9999px;
+    }
+
+    html::-webkit-scrollbar-thumb:hover,
+    body::-webkit-scrollbar-thumb:hover,
+    #root::-webkit-scrollbar-thumb:hover,
+    .full-page-scrollbar::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--sb-thumb-hover);
+    }
+
+    /* Direct dark mode webkit overrides to ensure immediate browser sync */
+    .dark ::-webkit-scrollbar-thumb,
+    body.dark ::-webkit-scrollbar-thumb,
+    html.dark ::-webkit-scrollbar-thumb {
+        background: #334155 !important;
+    }
+
+    .dark ::-webkit-scrollbar-thumb:hover,
+    body.dark ::-webkit-scrollbar-thumb:hover,
+    html.dark ::-webkit-scrollbar-thumb:hover {
+        background: #475569 !important;
+    }
+
+    /* Hide WebKit native scrollbar arrows */
+    ::-webkit-scrollbar-button {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
 
 @theme inline {
   --font-sans: var(--font-sans);

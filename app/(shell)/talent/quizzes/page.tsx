@@ -13,10 +13,10 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
   PaginationPrevious,
   PaginationNext,
 } from "@/components/ui/pagination";
+import { PaginationPages } from "@/components/shared/pagination-pages";
 
 import { QuizTable } from "./components/quiz-table";
 import { QuizDialog } from "./components/quiz-dialog";
@@ -162,17 +162,11 @@ export default function QuizzesPage() {
                     className="cursor-pointer select-none"
                   />
                 </PaginationItem>
-                {Array.from({ length: pagination.last_page }).map((_, i) => (
-                  <PaginationItem key={i}>
-                    <PaginationLink
-                      isActive={pagination.current_page === i + 1}
-                      onClick={() => setPage(i + 1)}
-                      className="cursor-pointer select-none"
-                    >
-                      {i + 1}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
+                <PaginationPages
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  onPageChange={setPage}
+                />
                 <PaginationItem>
                   <PaginationNext
                     onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}

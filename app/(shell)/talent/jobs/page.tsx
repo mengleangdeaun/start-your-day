@@ -9,6 +9,8 @@ import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { TableFilters } from "@/components/shared/table-filters";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { DeleteModal } from "@/components/shared/delete-modal";
 import {
   Select,
   SelectTrigger,
@@ -20,10 +22,10 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
   PaginationPrevious,
   PaginationNext,
 } from "@/components/ui/pagination";
+import { PaginationPages } from "@/components/shared/pagination-pages";
 
 import { JobTable } from "./job-table";
 import { JobFormDialog, JobFormValues } from "./job-form-dialog";
@@ -35,6 +37,8 @@ import {
   updateJobPostingStatusAction,
   getJobCategoriesAction,
   getBranchesAction,
+  getDepartmentsAction,
+  deleteJobPostingAction,
 } from "@/app/actions/talent-actions";
 
 export default function JobPostingsPage() {
@@ -56,6 +60,8 @@ export default function JobPostingsPage() {
   // Dialog Overlay Control States
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<any | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<any | null>(null);
 
   // Queries
   const { data: postingsResult, isLoading: isPostingsLoading, isFetching: isPostingsFetching, refetch } = useQuery({
@@ -91,6 +97,15 @@ export default function JobPostingsPage() {
     },
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ["departments"],
+    queryFn: async () => {
+      const res = await getDepartmentsAction();
+      if (!res.success) return [];
+      return res.data || [];
+    },
+  });
+
   const postings = postingsResult?.data || [];
   const pagination = postingsResult || { current_page: 1, last_page: 1, total: 0 };
 
@@ -99,7 +114,12 @@ export default function JobPostingsPage() {
     mutationFn: async (values: JobFormValues) => {
       const payload = {
         ...values,
+        branch_id: values.branch_id || null,
+        department_id: values.department_id || null,
         quiz_id: values.quiz_id === "none" || !values.quiz_id ? null : Number(values.quiz_id),
+        salary_min: values.salary_min || null,
+        salary_max: values.salary_max || null,
+        expiry_date: values.expiry_date || null,
       };
       if (editingJob) {
         const res = await updateJobPostingAction(editingJob.ulid, payload as any);
@@ -137,6 +157,34 @@ export default function JobPostingsPage() {
       toast.error(err.message || "Failed to update status");
     },
   });
+
+  // Mutation: Delete job posting
+  const deleteMutation = useMutation({
+    mutationFn: async (ulid: string) => {
+      const res = await deleteJobPostingAction(ulid);
+      if (!res.success) throw new Error(res.error);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["job-postings"] });
+      toast.success("Job posting deleted successfully!");
+      setDeleteOpen(false);
+      setSelectedJob(null);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to delete job posting");
+    },
+  });
+
+  const handleOpenDeleteDialog = (job: any) => {
+    setSelectedJob(job);
+    setDeleteOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (selectedJob) {
+      deleteMutation.mutate(selectedJob.ulid);
+    }
+  };
 
   const handleOpenCreateDialog = () => {
     setEditingJob(null);
@@ -191,19 +239,19 @@ export default function JobPostingsPage() {
         >
           {categories.length > 0 && (
             <div className="w-[180px]">
-              <Select value={categoryFilter} onValueChange={(val) => { setCategoryFilter(val || ""); setPage(1); }}>
-                <SelectTrigger className="h-9 w-full">
-                  <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="">All Categories</SelectItem>
-                  {categories.map((c: any) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                options={categories.map((c: any) => ({
+                  value: String(c.id),
+                  label: c.name,
+                }))}
+                value={categoryFilter}
+                onChange={(val) => {
+                  setCategoryFilter(val);
+                  setPage(1);
+                }}
+                placeholder="All Categories"
+                searchPlaceholder="Search categories..."
+              />
             </div>
           )}
 
@@ -228,6 +276,7 @@ export default function JobPostingsPage() {
           isLoading={isPostingsLoading}
           isFetching={isPostingsFetching}
           onEdit={handleOpenEditDialog}
+          onDelete={handleOpenDeleteDialog}
           onStatusChange={handleStatusChange}
           isStatusChanging={statusMutation.isPending}
         />
@@ -247,17 +296,11 @@ export default function JobPostingsPage() {
                     className="cursor-pointer select-none"
                   />
                 </PaginationItem>
-                {Array.from({ length: pagination.last_page }).map((_, i) => (
-                  <PaginationItem key={i}>
-                    <PaginationLink
-                      isActive={pagination.current_page === i + 1}
-                      onClick={() => setPage(i + 1)}
-                      className="cursor-pointer select-none"
-                    >
-                      {i + 1}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
+                <PaginationPages
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  onPageChange={setPage}
+                />
                 <PaginationItem>
                   <PaginationNext
                     onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
@@ -277,8 +320,26 @@ export default function JobPostingsPage() {
         editingJob={editingJob}
         categories={categories}
         branches={branches}
+        departments={departments}
         onSave={(data) => saveMutation.mutate(data)}
         isSaving={saveMutation.isPending}
+      />
+
+      <DeleteModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete Job Posting"
+        itemName={selectedJob?.title}
+        description={
+          <>
+            Are you sure you want to delete Job Posting{" "}
+            <strong className="text-foreground">"{selectedJob?.title}"</strong>? 
+            This action cannot be undone.
+          </>
+        }
+        isDeleting={deleteMutation.isPending}
+        onConfirm={handleDeleteConfirm}
+        confirmText="Delete Posting"
       />
     </div>
   );

@@ -232,6 +232,20 @@ export async function updateJobPostingStatusAction(ulid: string, status: string)
   }
 }
 
+export async function deleteJobPostingAction(ulid: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/job-postings/${ulid}`, { method: "DELETE" });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      return { success: false, error: result.message || "Failed to delete job posting" };
+    }
+    return { success: true };
+  } catch (error: any) {
+    console.error("deleteJobPostingAction error:", error);
+    return { success: false, error: error.message || "Connection failure while deleting job posting" };
+  }
+}
+
 /**
  * ----------------------------------------------------
  * CANDIDATES SECTION
@@ -270,9 +284,9 @@ export async function getCandidatesAction(filters?: {
   }
 }
 
-export async function updateCandidateStatusAction(id: number, status: string) {
+export async function updateCandidateStatusAction(ulid: string, status: string) {
   try {
-    const response = await fetchWithAuth(`/hr/candidates/${id}/status`, {
+    const response = await fetchWithAuth(`/hr/candidates/${ulid}/status`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     });
@@ -483,12 +497,22 @@ export async function sendInterviewEmailAction(ulid: string, subject: string, me
   }
 }
 
-export async function getAssessmentsAction(filters: { search?: string; status?: string; quiz_id?: string; start_date?: string; end_date?: string; page?: number; per_page?: number } = {}) {
+export async function getAssessmentsAction(filters: { 
+  search?: string; 
+  status?: string; 
+  quiz_id?: string; 
+  assessment_type_id?: string;
+  start_date?: string; 
+  end_date?: string; 
+  page?: number; 
+  per_page?: number 
+} = {}) {
   try {
     const params = new URLSearchParams();
     if (filters.search) params.append("search", filters.search);
     if (filters.status && filters.status !== "ALL") params.append("status", filters.status);
     if (filters.quiz_id && filters.quiz_id !== "ALL") params.append("quiz_id", filters.quiz_id);
+    if (filters.assessment_type_id && filters.assessment_type_id !== "ALL") params.append("assessment_type_id", filters.assessment_type_id);
     if (filters.start_date) params.append("start_date", filters.start_date);
     if (filters.end_date) params.append("end_date", filters.end_date);
     if (filters.page) params.append("page", filters.page.toString());
@@ -569,6 +593,25 @@ export async function deleteAssessmentAction(id: string | number) {
   }
 }
 
+export async function updateAssessmentReviewAction(id: string | number, payload: { admin_note: string }) {
+  try {
+    const response = await fetchWithAuth(`/hr/assessments/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to update review remarks" };
+    }
+
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    console.error("updateAssessmentReviewAction error:", error);
+    return { success: false, error: error.message || "Connection error while updating review remarks" };
+  }
+}
+
 // ============================================================================
 // ASSESSMENT TYPES ACTIONS (SETTINGS)
 // ============================================================================
@@ -632,5 +675,18 @@ export async function deleteAssessmentTypeAction(ulid: string) {
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+export async function getDepartmentsAction() {
+  try {
+    const response = await fetchWithAuth("/hr/departments?compact=true");
+    const result = await response.json();
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load departments" };
+    }
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    return { success: false, error: error.message || "Connection error while loading departments" };
   }
 }

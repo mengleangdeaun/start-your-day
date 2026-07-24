@@ -12,14 +12,15 @@ import {
   Briefcase, 
   ChevronDown, 
   ChevronRight, 
-  FolderTree, 
   ClipboardList,
   BookOpen,
   UserCheck,
   Database,
   FileQuestion,
   Calendar,
-  Settings
+  Settings,
+  Dot,
+  CircleDot
 } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 
@@ -52,9 +53,9 @@ const talentMenuItems = [
 ];
 
 const talentSettingsMenuItems = [
-  { title: "Job Category", url: "/talent/categories", icon: FolderTree },
-  { title: "Quiz Type", url: "/talent/quiz-types", icon: FolderTree },
-  { title: "Assessment Type", url: "/talent/assessment-types", icon: FolderTree },
+  { title: "Job Category", url: "/talent/categories", icon: CircleDot },
+  { title: "Quiz Type", url: "/talent/quiz-types", icon: CircleDot },
+  { title: "Assessment Type", url: "/talent/assessment-types", icon: CircleDot },
 ];
 
 // Training submenu items

@@ -39,7 +39,7 @@ export function SearchableSelect({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selectedOption = useMemo(
-    () => options.find((opt) => opt.value === value),
+    () => options.find((opt) => String(opt.value) === String(value)),
     [options, value]
   );
 
@@ -83,7 +83,7 @@ export function SearchableSelect({
         disabled={disabled}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={cn(
-          "flex w-full items-center justify-between border border-input bg-transparent px-3 py-2 text-xs transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+          "flex w-full items-center justify-between border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 py-2 text-xs transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
           error && "border-destructive focus:ring-destructive/50",
           className
         )}
@@ -135,7 +135,7 @@ export function SearchableSelect({
                 >
                   <Check
                     className={cn(
-                      "mr-2 h-4 w-4",
+                      "mr-1.5 h-4 w-4",
                       value === opt.value ? "opacity-100" : "opacity-0"
                     )}
                   />

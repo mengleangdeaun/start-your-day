@@ -7,6 +7,8 @@ import {
   deleteAssessmentAction,
   getActiveEmployeesCompactAction,
   getBranchesAction,
+  getAssessmentTypesAction,
+  updateAssessmentReviewAction,
 } from "@/app/actions/talent-actions";
 import { getQuizzesAction } from "@/app/actions/quiz-actions";
 import { getDepartmentsAction } from "@/app/actions/training-actions";
@@ -15,6 +17,7 @@ export interface AssessmentFilters {
   search?: string;
   status?: string;
   quiz_id?: string;
+  assessment_type_id?: string;
   start_date?: string;
   end_date?: string;
   page?: number;
@@ -80,6 +83,18 @@ export function useQuizzes() {
   });
 }
 
+export function useAssessmentTypes() {
+  return useQuery({
+    queryKey: ["assessment-types-compact"],
+    queryFn: async () => {
+      const res = await getAssessmentTypesAction({ all: true });
+      if (!res.success) throw new Error(res.error);
+      return res.data || [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useAssignAssessment() {
   const queryClient = useQueryClient();
 
@@ -131,6 +146,26 @@ export function useDeleteAssessment() {
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to delete assessment record");
+    },
+  });
+}
+
+export function useUpdateAssessmentReview() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, payload }: { id: string | number; payload: { admin_note: string } }) => {
+      const res = await updateAssessmentReviewAction(id, payload);
+      if (!res.success) throw new Error(res.error);
+      return res.data;
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["assessment-details", variables.id] });
+      toast.success("Review notes saved successfully!");
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to save review notes");
     },
   });
 }

@@ -19,10 +19,10 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
   PaginationPrevious,
   PaginationNext,
 } from "@/components/ui/pagination";
+import { PaginationPages } from "@/components/shared/pagination-pages";
 
 import { QuestionBankTable } from "./components/question-bank-table";
 import { GoogleFormImportDialog } from "./components/google-form-import-dialog";
@@ -112,6 +112,14 @@ export default function QuestionBankPage() {
               <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
             </Button>
+                      <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setImportOpen(true)} 
+            className="h-8 font-medium"
+          >
+            Import from Google Forms
+          </Button>
             <Button onClick={() => { setSelectedQuestion(null); setFormOpen(true); }}>
               <Plus className="h-4 w-4 mr-2" />
               Add Question
@@ -181,14 +189,7 @@ export default function QuestionBankPage() {
             </Select>
           </div>
 
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setImportOpen(true)} 
-            className="h-9 font-medium"
-          >
-            Import from Google Forms
-          </Button>
+
         </TableFilters>
 
         <QuestionBankTable
@@ -214,17 +215,11 @@ export default function QuestionBankPage() {
                     className="cursor-pointer select-none"
                   />
                 </PaginationItem>
-                {Array.from({ length: pagination.last_page }).map((_, i) => (
-                  <PaginationItem key={i}>
-                    <PaginationLink
-                      isActive={pagination.current_page === i + 1}
-                      onClick={() => setPage(i + 1)}
-                      className="cursor-pointer select-none"
-                    >
-                      {i + 1}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
+                <PaginationPages
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  onPageChange={setPage}
+                />
                 <PaginationItem>
                   <PaginationNext
                     onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}

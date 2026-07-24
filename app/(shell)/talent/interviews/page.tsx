@@ -1,18 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { 
-  RefreshCcw, 
-  Calendar, 
-  MapPin, 
-  Users, 
-  Mail, 
-  Send, 
-  Trash2, 
-  MessageSquare, 
-  FileEdit,
-  ExternalLink
-} from "lucide-react";
+import { RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
@@ -20,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DeleteModal } from "@/components/shared/delete-modal";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { InterviewTable } from "./components/interview-table";
 import {
   Dialog,
   DialogContent,
@@ -41,10 +32,10 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
   PaginationPrevious,
   PaginationNext,
 } from "@/components/ui/pagination";
+import { PaginationPages } from "@/components/shared/pagination-pages";
 
 // Candidate & Interview Dialogs from Candidates folder
 import { CandidateInterviewDialog } from "../candidates/components/candidate-interview-dialog";
@@ -103,6 +94,13 @@ export default function InterviewsPage() {
 
   const interviews = interviewsData?.data || [];
   const pagination = interviewsData || { current_page: 1, last_page: 1, total: 0 };
+
+  const statusOptions = React.useMemo(() => [
+    { value: "ALL", label: "All Statuses" },
+    { value: "scheduled", label: "Scheduled" },
+    { value: "completed", label: "Completed" },
+    { value: "cancelled", label: "Cancelled" },
+  ], []);
 
   // ---------------------------------------------------------------------------
   // Mutations
@@ -281,203 +279,59 @@ export default function InterviewsPage() {
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
           <div className="w-[180px]">
-            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}>
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="ALL">All Statuses</SelectItem>
-                <SelectItem value="scheduled">Scheduled</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              options={statusOptions}
+              value={statusFilter}
+              onChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}
+              placeholder="All Statuses"
+              searchPlaceholder="Search statuses..."
+            />
           </div>
         </TableFilters>
+        <InterviewTable
+          interviews={interviews}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          page={page}
+          perPage={perPage}
+          onOpenFeedback={handleOpenFeedback}
+          onSendTelegram={openTelegramModal}
+          onSendEmail={openEmailModal}
+          onEdit={handleEditInterview}
+          onDelete={handleDeleteClick}
+        />
 
-        {/* LIST TABLE */}
-        <div className="border border-border/60 rounded-2xl overflow-hidden bg-background">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-muted/30 border-b border-border/50">
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Candidate</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Position</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Date & Time</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Location/Link</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Interviewers</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Status</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-8 text-sm text-muted-foreground">
-                      <RefreshCcw className="h-5 w-5 animate-spin mx-auto mb-2 text-primary" />
-                      Loading interviews...
-                    </td>
-                  </tr>
-                ) : interviews.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-8 text-sm text-muted-foreground">
-                      No interviews scheduled.
-                    </td>
-                  </tr>
-                ) : (
-                  interviews.map((interview: any) => {
-                    const candidate = interview.application?.candidate;
-                    return (
-                      <tr key={interview.id} className="hover:bg-muted/10 transition-colors">
-                        <td className="px-5 py-4">
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-sm text-foreground">{candidate?.full_name}</span>
-                            <span className="text-xs text-muted-foreground">{candidate?.email}</span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <span className="text-sm font-medium text-foreground">
-                            {interview.application?.job_posting?.title || "—"}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-1.5 text-sm text-foreground font-medium">
-                            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                            {new Date(interview.interview_date).toLocaleString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit"
-                            })}
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          {interview.location_or_link?.startsWith("http") ? (
-                            <a 
-                              href={interview.location_or_link} 
-                              target="_blank" 
-                              rel="noreferrer" 
-                              className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-semibold"
-                            >
-                              <MapPin className="h-3.5 w-3.5" /> Meeting Link <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-xs text-foreground font-medium">
-                              {interview.location_or_link || "—"}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex flex-wrap gap-1">
-                            {interview.interviewers?.map((interviewer: any) => (
-                              <Badge key={interviewer.id} variant="secondary" className="text-[10px] py-0 px-2 font-semibold">
-                                {interviewer.full_name}
-                              </Badge>
-                            )) || "—"}
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          {getStatusBadge(interview.status)}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
-                              onClick={() => handleOpenFeedback(interview)}
-                              title="Submit Feedback"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </Button>
-                            
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-500/10"
-                              onClick={() => openTelegramModal(interview)}
-                              title="Send Telegram Bot Alert"
-                            >
-                              <Send className="h-4 w-4" />
-                            </Button>
-
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-violet-600 hover:text-violet-700 hover:bg-violet-500/10"
-                              onClick={() => openEmailModal(interview)}
-                              title="Send Transactional Email"
-                            >
-                              <Mail className="h-4 w-4" />
-                            </Button>
-
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-foreground hover:bg-muted"
-                              onClick={() => handleEditInterview(interview)}
-                              title="Edit / Reschedule"
-                            >
-                              <FileEdit className="h-4 w-4" />
-                            </Button>
-
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              onClick={() => handleDeleteClick(interview)}
-                              title="Delete Appointment"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+        {/* Unified Pagination block */}
+        {pagination.last_page > 1 && (
+          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
+            <span className="text-xs text-muted-foreground">
+              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} interviews total)
+            </span>
+            <Pagination className="w-fit mx-0">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={pagination.current_page === 1}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+                <PaginationPages
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  onPageChange={setPage}
+                />
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                    disabled={pagination.current_page === pagination.last_page}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
-
-          {/* PAGINATION */}
-          {pagination.last_page > 1 && (
-            <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10">
-              <span className="text-xs text-muted-foreground">
-                Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} interviews total)
-              </span>
-              <Pagination className="w-fit mx-0">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={pagination.current_page === 1}
-                      className="cursor-pointer select-none"
-                    />
-                  </PaginationItem>
-                  {Array.from({ length: pagination.last_page }).map((_, i) => (
-                    <PaginationItem key={i}>
-                      <PaginationLink
-                        isActive={pagination.current_page === i + 1}
-                        onClick={() => setPage(i + 1)}
-                        className="cursor-pointer select-none"
-                      >
-                        {i + 1}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ))}
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                      disabled={pagination.current_page === pagination.last_page}
-                      className="cursor-pointer select-none"
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       {/* DIALOGS */}
@@ -502,8 +356,8 @@ export default function InterviewsPage() {
 
       {/* Telegram Modal */}
       <Dialog open={telegramOpen} onOpenChange={setTelegramOpen}>
-        <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden">
-          <DialogHeader className="px-6 py-5 border-b border-border/50 shrink-0 bg-muted/10">
+        <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden bg-background">
+          <DialogHeader className="px-6 py-5 border-b shrink-0 ">
             <DialogTitle>Send Telegram Alert</DialogTitle>
           </DialogHeader>
           <div className="px-6 py-4 space-y-4">
@@ -520,7 +374,7 @@ export default function InterviewsPage() {
               />
             </div>
           </div>
-          <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 gap-2 bg-background">
+          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2 bg-background">
             <Button variant="outline" onClick={() => setTelegramOpen(false)} disabled={sendTelegramMutation.isPending}>
               Cancel
             </Button>
@@ -534,8 +388,8 @@ export default function InterviewsPage() {
 
       {/* Email Modal */}
       <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
-        <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden">
-          <DialogHeader className="px-6 py-5 border-b border-border/50 shrink-0 bg-muted/10">
+        <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden bg-background">
+          <DialogHeader className="px-6 py-5 border-b shrink-0">
             <DialogTitle>Send Email Notification</DialogTitle>
           </DialogHeader>
           <div className="px-6 py-4 space-y-4">
@@ -560,7 +414,7 @@ export default function InterviewsPage() {
               />
             </div>
           </div>
-          <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 gap-2 bg-background">
+          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2 bg-background">
             <Button variant="outline" onClick={() => setEmailOpen(false)} disabled={sendEmailMutation.isPending}>
               Cancel
             </Button>

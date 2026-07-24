@@ -85,8 +85,8 @@ export function GoogleFormImportDialog({ open, onOpenChange }: GoogleFormImportD
 
   return (
     <Dialog open={open} onOpenChange={(val) => !importMutation.isPending && onOpenChange(val)}>
-      <DialogContent className="sm:max-w-2xl flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b border-border/50 bg-muted/10 shrink-0">
+      <DialogContent className="sm:max-w-2xl flex flex-col p-0 overflow-hidden bg-background">
+        <DialogHeader className="px-6 py-5 border-b shrink-0">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/10 text-primary">
               <Upload className="h-5 w-5" />
@@ -156,13 +156,13 @@ export function GoogleFormImportDialog({ open, onOpenChange }: GoogleFormImportD
                   value={importJson}
                   onChange={e => setImportJson(e.target.value)}
                   placeholder='[ { "title": "What is React?", "type": "MULTIPLE_CHOICE", "choices": ["Library", "Framework"], "answers": ["Library"] } ]'
-                  className="font-mono text-xs"
+                  className="font-mono text-xs max-h-40"
                 />
               </div>
             </div>
           </ScrollArea>
 
-          <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 gap-2 bg-background">
+          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2 ">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={importMutation.isPending}>
               Cancel
             </Button>

@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Check, FileQuestion } from "lucide-react";
+import { X, Check, FileQuestion, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,33 +13,38 @@ interface CandidateQuizDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   app: Application | null;
+  isLoading?: boolean;
 }
 
-export function CandidateQuizDialog({ open, onOpenChange, app }: CandidateQuizDialogProps) {
+export function CandidateQuizDialog({ open, onOpenChange, app, isLoading }: CandidateQuizDialogProps) {
   if (!app) return null;
 
   const tests = app.candidate?.tests || [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl flex flex-col p-0 overflow-hidden h-[85vh]">
-        <DialogHeader className="px-6 py-5 border-b border-border/50 shrink-0 bg-muted/10">
+      <DialogContent className="sm:max-w-3xl flex flex-col p-0 overflow-hidden h-auto bg-background">
+        <DialogHeader className="px-6 py-5 border-b shrink-0">
           <DialogTitle>Candidate Quiz Test Sessions</DialogTitle>
           <p className="text-xs text-muted-foreground mt-1">
             Candidate: <strong className="text-foreground">{app.candidate?.full_name}</strong> ({app.candidate?.email})
           </p>
         </DialogHeader>
 
-        <div className="flex-1 overflow-hidden bg-background">
-          {tests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full gap-3 text-muted-foreground">
+        <div className="flex-1 overflow-hidden bg-background min-h-[200px] flex flex-col">
+          {isLoading ? (
+            <div className="flex-1 flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : tests.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
               <div className="p-4 bg-muted/30 rounded-full">
                 <FileQuestion className="h-10 w-10 opacity-50" />
               </div>
               <span className="text-sm">No quiz sessions found for this candidate.</span>
             </div>
           ) : (
-            <ScrollArea className="h-full">
+            <ScrollArea className="h-[60vh]">
               <div className="space-y-6 p-4">
                 {tests.map((test: any, tIdx: number) => (
                   <div key={tIdx} className="border bg-muted/10 p-4 space-y-4">

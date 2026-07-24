@@ -12,8 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { FormSelect } from "@/components/form-select";
+import { StarRating } from "@/components/shared/star-rating";
 import { Application, InterviewFeedbackPayload } from "../types";
-import { Input } from "@/components/ui/input";
 
 interface CandidateFeedbackDialogProps {
   open: boolean;
@@ -72,10 +72,7 @@ export function CandidateFeedbackDialog({
     });
   };
 
-  const handleRatingChange = (key: keyof typeof ratings, val: string) => {
-    const num = Math.min(5, Math.max(0, Number(val)));
-    setRatings(prev => ({ ...prev, [key]: num }));
-  };
+
 
   const averageRating = Object.values(ratings).reduce((a, b) => a + b, 0) / 7;
 
@@ -90,9 +87,9 @@ export function CandidateFeedbackDialog({
   ];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b border-border/50 shrink-0">
+    <Dialog open={open} onOpenChange={onOpenChange}> 
+      <DialogContent className="sm:max-w-xl flex flex-col p-0 overflow-hidden bg-background">
+        <DialogHeader className="px-6 py-5 border-b bg-background shrink-0">
           <DialogTitle>Add Interview Evaluation</DialogTitle>
         </DialogHeader>
 
@@ -100,7 +97,7 @@ export function CandidateFeedbackDialog({
           <span className="text-xs font-bold text-muted-foreground">
             Live Evaluation Average:
           </span>
-          <span className="text-sm font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-md">
+          <span className="text-sm font-bold text-primary bg-primary/10 px-2.5 py-1">
             {averageRating.toFixed(2)} / 5.0
           </span>
         </div>
@@ -109,7 +106,6 @@ export function CandidateFeedbackDialog({
           <ScrollArea className="flex-1 px-6 py-4">
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 pr-3">
               
-              {/* Sliders replaced by number inputs for simplicity/consistency, or use a custom slider component if available */}
               {Object.entries({
                 technical_knowledge: "Technical Knowledge",
                 practical_skills: "Practical Skills",
@@ -117,22 +113,16 @@ export function CandidateFeedbackDialog({
                 communication: "Communication",
                 relevant_experience: "Relevant Experience",
                 cultural_fit: "Cultural Fit",
-                attitude_professionalism: "Attitude & Pro",
+                attitude_professionalism: "Attitude & Professionalism",
               }).map(([key, label]) => (
-                <div key={key} className="space-y-1.5">
-                  <div className="flex justify-between items-center">
-                    <Label className="text-xs text-muted-foreground">{label} *</Label>
-                    <span className="text-[10px] font-mono font-medium text-primary">Max 5.0</span>
+                <div key={key} className="space-y-1.5 flex flex-col justify-end">
+                  <Label className="text-xs text-muted-foreground">{label} *</Label>
+                  <div className="h-10 flex items-center bg-input/40 px-3.5 border border-border/50">
+                    <StarRating
+                      value={ratings[key as keyof typeof ratings]}
+                      onChange={(val) => setRatings(prev => ({ ...prev, [key]: val }))}
+                    />
                   </div>
-                  <Input 
-                    type="number" 
-                    min="0" 
-                    max="5" 
-                    step="0.5" 
-                    value={ratings[key as keyof typeof ratings]} 
-                    onChange={(e) => handleRatingChange(key as keyof typeof ratings, e.target.value)}
-                    required
-                  />
                 </div>
               ))}
 

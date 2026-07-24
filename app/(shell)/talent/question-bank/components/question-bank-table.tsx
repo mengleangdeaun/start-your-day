@@ -32,11 +32,11 @@ export function QuestionBankTable({
   const getTypeBadge = (type: string) => {
     switch (type) {
       case "single_choice":
-        return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20"><CircleDot className="h-3 w-3" /> Single</span>;
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20"><CircleDot className="h-3 w-3" /> Single</span>;
       case "multiple_choice":
-        return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20"><ListChecks className="h-3 w-3" /> Multiple</span>;
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20"><ListChecks className="h-3 w-3" /> Multiple</span>;
       case "text":
-        return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-muted text-muted-foreground border border-border"><AlignLeft className="h-3 w-3" /> Text</span>;
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-muted text-muted-foreground border border-border"><AlignLeft className="h-3 w-3" /> Text</span>;
       default:
         return type;
     }
@@ -44,9 +44,9 @@ export function QuestionBankTable({
 
   const getDifficultyBadge = (diff: string) => {
     switch (diff) {
-      case "easy": return <span className="text-green-600 bg-green-500/10 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Easy</span>;
-      case "medium": return <span className="text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Medium</span>;
-      case "hard": return <span className="text-destructive bg-destructive/10 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Hard</span>;
+      case "easy": return <span className="text-green-600 bg-green-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">Easy</span>;
+      case "medium": return <span className="text-amber-600 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">Medium</span>;
+      case "hard": return <span className="text-destructive bg-destructive/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">Hard</span>;
       default: return diff;
     }
   };
@@ -75,7 +75,7 @@ export function QuestionBankTable({
               100% { transform: translateX(300%); }
             }
           `}</style>
-          <div className="absolute inset-x-0 -top-[1px] z-50 h-[2px] overflow-hidden bg-primary/10 rounded-t-lg">
+          <div className="absolute inset-x-0 -top-[1px] z-50 h-[2px] overflow-hidden bg-primary/10">
             <div className="h-full w-1/3 bg-primary" style={{ animation: "running-light 1.2s infinite ease-in-out" }} />
           </div>
         </>
@@ -103,12 +103,12 @@ export function QuestionBankTable({
               <TableCell className="max-w-[200px]">
                 <div className="flex flex-wrap gap-1">
                   {q.category && (
-                    <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-muted text-muted-foreground border">
+                    <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-muted text-muted-foreground border">
                       {q.category}
                     </span>
                   )}
                   {q.tags && q.tags.map(tg => (
-                    <span key={tg} className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <span key={tg} className="px-1.5 py-0.5 text-[9px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">
                       {tg}
                     </span>
                   ))}

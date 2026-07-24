@@ -19,10 +19,10 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
   PaginationPrevious,
   PaginationNext,
 } from "@/components/ui/pagination";
+import { PaginationPages } from "@/components/shared/pagination-pages";
 
 // Components
 import { CandidateTable } from "./components/candidate-table";
@@ -44,6 +44,7 @@ import {
   useDeleteInterview,
 } from "./hooks/use-candidates";
 import { Application, InterviewFeedbackPayload, InterviewPayload } from "./types";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 
 export default function CandidatesPage() {
   useBreadcrumbs([
@@ -91,8 +92,23 @@ export default function CandidatesPage() {
   const candidates = candidatesData?.data || [];
   const pagination = candidatesData || { current_page: 1, last_page: 1, total: 0 };
   
-  // Use the detailed app if available, fallback to the list app
   const activeApp = detailedApp || selectedApp;
+
+  const jobOptions = React.useMemo(() => {
+    const opts = jobs.map((j: any) => ({ value: String(j.id), label: j.title }));
+    return [{ value: "", label: "All Job Postings" }, ...opts];
+  }, [jobs]);
+
+  const statusOptions = React.useMemo(() => [
+    { value: "", label: "All Statuses" },
+    { value: "applied", label: "Applied" },
+    { value: "shortlisted", label: "Shortlisted" },
+    { value: "interviewing", label: "Interviewing" },
+    { value: "test_in_progress", label: "Quiz Testing" },
+    { value: "test_completed", label: "Quiz Completed" },
+    { value: "hired", label: "Hired" },
+    { value: "rejected", label: "Rejected" },
+  ], []);
 
   // ---------------------------------------------------------------------------
   // Mutations
@@ -116,7 +132,7 @@ export default function CandidatesPage() {
   const handleStatusChange = (ulid: string, status: string) => {
     const appToUpdate = candidates.find((c: Application) => c.ulid === ulid) || activeApp;
     if (appToUpdate) {
-      statusMutation.mutate({ id: appToUpdate.id, status });
+      statusMutation.mutate({ ulid: appToUpdate.ulid, status });
     }
   };
 
@@ -201,39 +217,25 @@ export default function CandidatesPage() {
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
           {jobs.length > 0 && (
-            <div className="w-[180px]">
-              <Select value={jobFilter} onValueChange={(val) => { setJobFilter(val || ""); setPage(1); }}>
-                <SelectTrigger className="h-9 w-full">
-                  <SelectValue placeholder="All Job Postings" />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  <SelectItem value="">All Job Postings</SelectItem>
-                  {jobs.map((j: any) => (
-                    <SelectItem key={j.id} value={String(j.id)}>
-                      {j.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="w-60">
+              <SearchableSelect
+                options={jobOptions}
+                value={jobFilter}
+                onChange={(val) => { setJobFilter(val || ""); setPage(1); }}
+                placeholder="All Job Postings"
+                searchPlaceholder="Search jobs..."
+              />
             </div>
           )}
 
-          <div className="w-[160px]">
-            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || ""); setPage(1); }}>
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="">All Statuses</SelectItem>
-                <SelectItem value="applied">Applied</SelectItem>
-                <SelectItem value="shortlisted">Shortlisted</SelectItem>
-                <SelectItem value="interviewing">Interviewing</SelectItem>
-                <SelectItem value="test_in_progress">Quiz Testing</SelectItem>
-                <SelectItem value="test_completed">Quiz Completed</SelectItem>
-                <SelectItem value="hired">Hired</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="w-40">
+            <SearchableSelect
+              options={statusOptions}
+              value={statusFilter}
+              onChange={(val) => { setStatusFilter(val || ""); setPage(1); }}
+              placeholder="All Statuses"
+              searchPlaceholder="Search statuses..."
+            />
           </div>
         </TableFilters>
 
@@ -241,6 +243,8 @@ export default function CandidatesPage() {
           candidates={candidates}
           isLoading={isLoading}
           isFetching={isFetching}
+          page={page}
+          perPage={perPage}
           onViewProfile={handleViewProfile}
           onViewQuiz={handleViewQuiz}
           onOpenFeedback={handleOpenFeedback}
@@ -262,17 +266,11 @@ export default function CandidatesPage() {
                     className="cursor-pointer select-none"
                   />
                 </PaginationItem>
-                {Array.from({ length: pagination.last_page }).map((_, i) => (
-                  <PaginationItem key={i}>
-                    <PaginationLink
-                      isActive={pagination.current_page === i + 1}
-                      onClick={() => setPage(i + 1)}
-                      className="cursor-pointer select-none"
-                    >
-                      {i + 1}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
+                <PaginationPages
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  onPageChange={setPage}
+                />
                 <PaginationItem>
                   <PaginationNext
                     onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
@@ -303,6 +301,7 @@ export default function CandidatesPage() {
         open={quizOpen}
         onOpenChange={setQuizOpen}
         app={activeApp}
+        isLoading={isDetailsLoading}
       />
 
       <CandidateInterviewDialog

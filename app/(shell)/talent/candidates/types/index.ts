@@ -25,14 +25,17 @@ export interface CandidateProfile {
   tests?: any[];
 }
 
-export type ApplicationStatus = 
-  | 'applied' 
-  | 'test_in_progress' 
-  | 'test_completed' 
-  | 'interviewing' 
-  | 'shortlisted' 
-  | 'rejected' 
-  | 'hired';
+export const statusConfig: Record<string, { label: string; className: string }> = {
+  applied: { label: 'Applied', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+  test_in_progress: { label: 'Quiz Testing', className: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' },
+  test_completed: { label: 'Quiz Completed', className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
+  interviewing: { label: 'Interviewing', className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+  shortlisted: { label: 'Shortlisted', className: 'bg-pink-100 text-pink-700 font-bold dark:bg-pink-900/40 dark:text-pink-300' },
+  rejected: { label: 'Rejected', className: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+  hired: { label: 'Hired', className: 'bg-green-100 text-green-700 font-bold dark:bg-green-900/40 dark:text-green-300' },
+};
+
+export type ApplicationStatus = keyof typeof statusConfig;
 
 export interface Application {
   id: number;
@@ -45,6 +48,7 @@ export interface Application {
   job_posting?: { title: string; id: number };
   feedbacks?: any[];
   interviews?: any[];
+  created_at?: string;
 }
 
 export interface CandidateFilters {

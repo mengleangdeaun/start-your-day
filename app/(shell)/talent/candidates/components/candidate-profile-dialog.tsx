@@ -49,7 +49,7 @@ export function CandidateProfileDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-6xl w-[95vw] h-[90vh] flex flex-col p-0 overflow-hidden bg-background">
-        <DialogHeader className="px-6 py-5 border-b border-border/50 shrink-0 bg-background">
+        <DialogHeader className="px-6 py-5 border-b shrink-0 bg-background">
           <DialogTitle>Candidate Detailed Application</DialogTitle>
         </DialogHeader>
 
@@ -58,7 +58,7 @@ export function CandidateProfileDialog({
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : (
-          <ScrollArea className="flex-1 px-2">
+          <ScrollArea className="flex-1 overflow-y-auto">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4">
               
               {/* COL 1: Meta Profile */}
@@ -84,12 +84,12 @@ export function CandidateProfileDialog({
                       onValueChange={(val) => val && onStatusChange(app.ulid, val)}
                       options={[
                         { value: "applied", label: "Applied" },
-                        { value: "shortlisted", label: "Shortlisted" },
-                        { value: "interviewing", label: "Interviewing" },
                         { value: "test_in_progress", label: "Quiz Testing" },
                         { value: "test_completed", label: "Quiz Completed" },
-                        { value: "hired", label: "Hired" },
+                        { value: "interviewing", label: "Interviewing" },
+                        { value: "shortlisted", label: "Shortlisted" },
                         { value: "rejected", label: "Rejected" },
+                        { value: "hired", label: "Hired" },
                       ]}
                     />
                   </div>

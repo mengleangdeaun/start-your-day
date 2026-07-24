@@ -166,7 +166,7 @@ function PageHeaderComposed({
 }) {
   return (
     <PageHeader className={className}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-2 min-w-0">
           <PageHeaderNav showBack={showBack} />
           <PageHeaderContent>

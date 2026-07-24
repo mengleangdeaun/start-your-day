@@ -11,7 +11,7 @@ import {
   getActiveEmployeesCompactAction,
   getJobPostingsAction,
 } from "@/app/actions/talent-actions";
-import { CandidateFilters, InterviewFeedbackPayload, InterviewPayload } from "../types";
+import { CandidateFilters, InterviewFeedbackPayload, InterviewPayload, statusConfig } from "../types";
 
 // ============================================================================
 // QUERIES
@@ -75,15 +75,16 @@ export function useUpdateCandidateStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      const res = await updateCandidateStatusAction(id, status);
+    mutationFn: async ({ ulid, status }: { ulid: string; status: string }) => {
+      const res = await updateCandidateStatusAction(ulid, status);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["candidates"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-details"] });
-      toast.success(`Candidate status updated to ${variables.status}!`);
+      const label = statusConfig[variables.status]?.label || variables.status;
+      toast.success(`Candidate status updated to ${label}!`);
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update candidate status");

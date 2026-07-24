@@ -1,18 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { 
-  RefreshCcw, 
-  Plus, 
-  Trash2, 
-  Calendar, 
-  Lock, 
-  Eye, 
-  CheckCircle,
-  HelpCircle,
-  Clock,
-  ShieldAlert
-} from "lucide-react";
+import { RefreshCcw, Plus, ShieldAlert } from "lucide-react";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -20,21 +9,16 @@ import { Badge } from "@/components/ui/badge";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { TableFilters } from "@/components/shared/table-filters";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { AssessmentTable } from "./components/assessment-table";
 import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
   PaginationPrevious,
   PaginationNext,
 } from "@/components/ui/pagination";
+import { PaginationPages } from "@/components/shared/pagination-pages";
 
 // Components
 import { InviteDialog } from "./components/invite-dialog";
@@ -47,6 +31,7 @@ import {
   useBranches,
   useDepartments,
   useQuizzes,
+  useAssessmentTypes,
   useAssignAssessment,
   useAssessmentDetails,
   useDeleteAssessment,
@@ -69,6 +54,7 @@ export default function AssessmentsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [quizFilter, setQuizFilter] = useState("ALL");
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("ALL");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
@@ -87,6 +73,7 @@ export default function AssessmentsPage() {
     search,
     status: statusFilter,
     quiz_id: quizFilter,
+    assessment_type_id: assessmentTypeFilter,
     page,
     per_page: perPage,
   });
@@ -95,6 +82,7 @@ export default function AssessmentsPage() {
   const { data: branches = [] } = useBranches();
   const { data: departments = [] } = useDepartments();
   const { data: quizzes = [] } = useQuizzes();
+  const { data: assessmentTypes = [] } = useAssessmentTypes();
 
   const { data: detailsData, isLoading: isDetailsLoading } = useAssessmentDetails(
     responsesOpen ? selectedAssessmentId : null
@@ -102,6 +90,27 @@ export default function AssessmentsPage() {
 
   const assessments = assessmentsData?.data || [];
   const pagination = assessmentsData || { current_page: 1, last_page: 1, total: 0 };
+
+  const statusOptions = React.useMemo(() => [
+    { value: "ALL", label: "All Statuses" },
+    { value: "in_progress", label: "In Progress" },
+    { value: "completed", label: "Completed" },
+    { value: "timed_out", label: "Timed Out" },
+  ], []);
+
+  const quizOptions = React.useMemo(() => {
+    return [
+      { value: "ALL", label: "All Quizzes" },
+      ...quizzes.map((q: any) => ({ value: String(q.id), label: q.title })),
+    ];
+  }, [quizzes]);
+
+  const assessmentTypeOptions = React.useMemo(() => {
+    return [
+      { value: "ALL", label: "All Assessment Types" },
+      ...assessmentTypes.map((t: any) => ({ value: String(t.id), label: t.name })),
+    ];
+  }, [assessmentTypes]);
 
   // ---------------------------------------------------------------------------
   // Mutations
@@ -116,6 +125,7 @@ export default function AssessmentsPage() {
     setSearch("");
     setStatusFilter("ALL");
     setQuizFilter("ALL");
+    setAssessmentTypeFilter("ALL");
     setPage(1);
   };
 
@@ -148,18 +158,7 @@ export default function AssessmentsPage() {
     });
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "in_progress":
-        return <Badge className="bg-sky-500/10 text-sky-600 hover:bg-sky-500/20 border-sky-500/20 font-medium">In Progress</Badge>;
-      case "completed":
-        return <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20 font-medium">Completed</Badge>;
-      case "timed_out":
-        return <Badge className="bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 border-rose-500/20 font-medium">Timed Out</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
+
 
   // Deny page load if view permission is lacking
   if (!canView) {
@@ -199,204 +198,84 @@ export default function AssessmentsPage() {
           search={search}
           onSearchChange={(val) => { setSearch(val); setPage(1); }}
           searchPlaceholder="Search employee name or ID..."
-          hasActiveFilters={search !== "" || statusFilter !== "ALL" || quizFilter !== "ALL"}
+          hasActiveFilters={search !== "" || statusFilter !== "ALL" || quizFilter !== "ALL" || assessmentTypeFilter !== "ALL"}
           onClearFilters={handleClearFilters}
           perPage={perPage}
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
           <div className="w-[160px]">
-            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}>
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="ALL">All Statuses</SelectItem>
-                <SelectItem value="in_progress">In Progress</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="timed_out">Timed Out</SelectItem>
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              options={statusOptions}
+              value={statusFilter}
+              onChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}
+              placeholder="All Statuses"
+              searchPlaceholder="Search statuses..."
+            />
           </div>
 
           <div className="w-[180px]">
-            <Select value={quizFilter} onValueChange={(val) => { setQuizFilter(val || "ALL"); setPage(1); }}>
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="All Quizzes" />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="ALL">All Quizzes</SelectItem>
-                {quizzes.map((q: any) => (
-                  <SelectItem key={q.id} value={q.id.toString()}>
-                    {q.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              options={quizOptions}
+              value={quizFilter}
+              onChange={(val) => { setQuizFilter(val || "ALL"); setPage(1); }}
+              placeholder="All Quizzes"
+              searchPlaceholder="Search quizzes..."
+            />
+          </div>
+
+          <div className="w-55">
+            <SearchableSelect
+              options={assessmentTypeOptions}
+              value={assessmentTypeFilter}
+              onChange={(val) => { setAssessmentTypeFilter(val || "ALL"); setPage(1); }}
+              placeholder="All Assessment Types"
+              searchPlaceholder="Search assessment types..."
+            />
           </div>
         </TableFilters>
 
-        {/* LIST TABLE */}
-        <div className="border border-border/60 overflow-hidden bg-background">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-muted/30 border-b border-border/50">
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Employee</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Quiz Title</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Score / Grade</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Status</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Date Assigned</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">Completed At</th>
-                  <th className="px-5 py-3.5 text-xs font-semibold text-muted-foreground text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-8 text-sm text-muted-foreground">
-                      <RefreshCcw className="h-5 w-5 animate-spin mx-auto mb-2 text-primary" />
-                      Loading assessments...
-                    </td>
-                  </tr>
-                ) : assessments.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-8 text-sm text-muted-foreground">
-                      No assessment attempts found.
-                    </td>
-                  </tr>
-                ) : (
-                  assessments.map((assessment: any) => {
-                    const emp = assessment.employee;
-                    const quiz = assessment.quiz;
-                    
-                    const scoreVal = assessment.score;
-                    const maxScore = quiz?.points || 10;
-                    const percentage = maxScore > 0 ? Math.round(((scoreVal || 0) / maxScore) * 100) : 0;
-                    const passingMark = quiz?.passing_percentage || 70;
-                    const isPass = percentage >= passingMark;
+        <AssessmentTable
+          assessments={assessments}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          canViewResults={canViewResults}
+          page={page}
+          perPage={perPage}
+          onOpenResponses={handleOpenResponses}
+          onDelete={handleDeleteClick}
+        />
 
-                    return (
-                      <tr key={assessment.id} className="hover:bg-muted/10 transition-colors">
-                        <td className="px-5 py-4">
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-sm text-foreground">{emp?.name || emp?.full_name}</span>
-                            <span className="text-[10px] text-muted-foreground">{emp?.employee_id || "EMP"}</span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <span className="text-sm font-medium text-foreground">{quiz?.title || "Quiz"}</span>
-                        </td>
-                        <td className="px-5 py-4">
-                          {assessment.status !== "completed" ? (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          ) : !canViewResults ? (
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground select-none">
-                              <Lock className="h-3.5 w-3.5 text-muted-foreground/80" /> Restricted
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-sm font-bold text-foreground">
-                                {scoreVal ?? 0} / {maxScore}
-                              </span>
-                              <Badge 
-                                className={`text-[9px] py-0 px-1 font-bold ${
-                                  isPass 
-                                    ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20" 
-                                    : "bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 border-rose-500/20"
-                                }`}
-                              >
-                                {isPass ? "PASS" : "FAIL"}
-                              </Badge>
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-5 py-4">
-                          {getStatusBadge(assessment.status)}
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                            {assessment.created_at ? new Date(assessment.created_at).toLocaleDateString() : "—"}
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                            {assessment.completed_at ? new Date(assessment.completed_at).toLocaleDateString() : "—"}
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {assessment.status === "completed" && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-primary hover:bg-primary/10"
-                                disabled={!canViewResults}
-                                onClick={() => handleOpenResponses(assessment.ulid)}
-                                title={canViewResults ? "View Response Sheet" : "Results Locked (Restricted)"}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            )}
-
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              onClick={() => handleDeleteClick(assessment)}
-                              title="Delete Record"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+        {/* PAGINATION */}
+        {pagination.last_page > 1 && (
+          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
+            <span className="text-xs text-muted-foreground">
+              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} assessments total)
+            </span>
+            <Pagination className="w-fit mx-0">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={pagination.current_page === 1}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+                <PaginationPages
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  onPageChange={setPage}
+                />
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                    disabled={pagination.current_page === pagination.last_page}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
-
-          {/* PAGINATION */}
-          {pagination.last_page > 1 && (
-            <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10">
-              <span className="text-xs text-muted-foreground">
-                Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} assessments total)
-              </span>
-              <Pagination className="w-fit mx-0">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={pagination.current_page === 1}
-                      className="cursor-pointer select-none"
-                    />
-                  </PaginationItem>
-                  {Array.from({ length: pagination.last_page }).map((_, i) => (
-                    <PaginationItem key={i}>
-                      <PaginationLink
-                        isActive={pagination.current_page === i + 1}
-                        onClick={() => setPage(i + 1)}
-                        className="cursor-pointer select-none"
-                      >
-                        {i + 1}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ))}
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                      disabled={pagination.current_page === pagination.last_page}
-                      className="cursor-pointer select-none"
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       {/* DIALOGS */}

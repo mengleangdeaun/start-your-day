@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
@@ -19,6 +21,8 @@ interface TableFiltersProps {
   perPage?: number;
   onPerPageChange?: (val: number) => void;
   perPageOptions?: number[];
+  /** Debounce delay in ms before firing onSearchChange. Default: 350ms */
+  debounceMs?: number;
   children?: React.ReactNode;
 }
 
@@ -31,20 +35,65 @@ export function TableFilters({
   perPage,
   onPerPageChange,
   perPageOptions = [10, 20, 50, 100],
+  debounceMs = 350,
   children,
 }: TableFiltersProps) {
+  // Internal local value so the input feels instant while debouncing the API call
+  const [localSearch, setLocalSearch] = useState(search ?? "");
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync local value when the parent prop changes (e.g. "Clear Filters" resets search to "").
+  // Storing prevSearch in state (not a ref) lets React handle the update during render
+  // without triggering a cascading useEffect or mutating a ref during render.
+  const [prevSearch, setPrevSearch] = useState(search);
+  if (prevSearch !== search) {
+    setPrevSearch(search);
+    setLocalSearch(search ?? "");
+  }
+
+  const handleInputChange = (val: string) => {
+    setLocalSearch(val);
+
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => {
+      onSearchChange?.(val);
+    }, debounceMs);
+  };
+
+  const handleClearSearch = () => {
+    setLocalSearch("");
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    onSearchChange?.("");
+  };
+
+  // Clean up timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
+  }, []);
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
       {/* Left side: Search & Custom Filter dropdowns */}
       <div className="flex flex-wrap items-center gap-3 flex-1">
         {onSearchChange && search !== undefined && (
-          <div className="min-w-[200px] max-w-sm flex-1">
+          <div className="relative min-w-[200px] max-w-sm flex-1">
             <Input
               placeholder={searchPlaceholder}
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className=""
+              value={localSearch}
+              onChange={(e) => handleInputChange(e.target.value)}
             />
+            {localSearch && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         )}
 
@@ -72,7 +121,7 @@ export function TableFilters({
             <SelectTrigger size="sm" className=" min-w-[70px]">
               <SelectValue placeholder={String(perPage)} />
             </SelectTrigger>
-            <SelectContent align="end">
+            <SelectContent align="end" side='bottom' >
               {perPageOptions.map((opt) => (
                 <SelectItem key={opt} value={String(opt)}>
                   {opt}

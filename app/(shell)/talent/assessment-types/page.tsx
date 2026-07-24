@@ -16,6 +16,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ActionButton } from "@/components/shared/action-button";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { TableFilters } from "@/components/shared/table-filters";
+import { TableLoading } from "@/components/shared/table-loading";
+import { TableEmpty } from "@/components/shared/table-empty";
 import {
   Pagination,
   PaginationContent,
@@ -62,8 +64,7 @@ export default function AssessmentTypesPage() {
   const queryClient = useQueryClient();
 
   // Modal open states
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   // Form & Pagination states
@@ -131,7 +132,7 @@ export default function AssessmentTypesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessment-types"] });
       toast.success("Assessment type created successfully!");
-      setCreateOpen(false);
+      setDialogOpen(false);
       setTypeName("");
       setTypeDescription("");
       setTypeActive(true);
@@ -151,7 +152,7 @@ export default function AssessmentTypesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessment-types"] });
       toast.success("Assessment type updated successfully!");
-      setEditOpen(false);
+      setDialogOpen(false);
       setSelectedType(null);
       setTypeName("");
       setTypeDescription("");
@@ -179,27 +180,27 @@ export default function AssessmentTypesPage() {
     },
   });
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  const isPending = createMutation.isPending || editMutation.isPending;
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!typeName.trim()) return;
-    createMutation.mutate({
-      name: typeName.trim(),
-      description: typeDescription.trim() || undefined,
-      is_active: typeActive,
-    });
-  };
-
-  const handleEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedType || !typeName.trim()) return;
-    editMutation.mutate({
-      ulid: selectedType.ulid,
-      payload: {
+    if (selectedType) {
+      editMutation.mutate({
+        ulid: selectedType.ulid,
+        payload: {
+          name: typeName.trim(),
+          description: typeDescription.trim() || undefined,
+          is_active: typeActive,
+        },
+      });
+    } else {
+      createMutation.mutate({
         name: typeName.trim(),
         description: typeDescription.trim() || undefined,
         is_active: typeActive,
-      },
-    });
+      });
+    }
   };
 
   const handleDeleteSubmit = () => {
@@ -207,12 +208,20 @@ export default function AssessmentTypesPage() {
     deleteMutation.mutate(selectedType.ulid);
   };
 
+  const openCreateDialog = () => {
+    setSelectedType(null);
+    setTypeName("");
+    setTypeDescription("");
+    setTypeActive(true);
+    setDialogOpen(true);
+  };
+
   const openEditDialog = (type: AssessmentType) => {
     setSelectedType(type);
     setTypeName(type.name);
     setTypeDescription(type.description || "");
     setTypeActive(type.is_active !== false);
-    setEditOpen(true);
+    setDialogOpen(true);
   };
 
   const openDeleteDialog = (type: AssessmentType) => {
@@ -237,7 +246,7 @@ export default function AssessmentTypesPage() {
               <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
             </Button>
-            <Button onClick={() => setCreateOpen(true)}>
+            <Button onClick={openCreateDialog}>
               <Plus className="h-4 w-4 mr-2" />
               Add Assessment Type
             </Button>
@@ -260,19 +269,17 @@ export default function AssessmentTypesPage() {
 
         {/* Content Area */}
         {isLoading && assessmentTypes.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <span>Loading assessment types settings...</span>
-          </div>
+          <TableLoading columns={6} rows={5} />
         ) : error ? (
           <div className="text-center py-12 text-destructive">
             Error: {error.message || "Failed to load assessment types."}
           </div>
         ) : filteredAssessmentTypes.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground flex flex-col items-center justify-center gap-3">
-            <FolderTree className="h-10 w-10 opacity-30" />
-            <span>No assessment types matching your search criteria.</span>
-          </div>
+          <TableEmpty
+            icon={FolderTree}
+            title="No assessment types found"
+            description="No assessment types matching your search criteria."
+          />
         ) : (
           <div className="relative">
             {/* Running Light */}
@@ -379,18 +386,30 @@ export default function AssessmentTypesPage() {
         )}
       </div>
 
-      {/* CREATE ASSESSMENT TYPE DIALOG */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      {/* CREATE / EDIT ASSESSMENT TYPE DIALOG */}
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setSelectedType(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Assessment Type Category</DialogTitle>
+            <DialogTitle>
+              {selectedType ? "Edit Assessment Type Category" : "Add Assessment Type Category"}
+            </DialogTitle>
             <DialogDescription>
-              Define a new category tag for assessments (e.g. 3-Month Probation Review, Compliancy Check).
+              {selectedType
+                ? "Modify name or description metadata for the selected assessment type."
+                : "Define a new category tag for assessments (e.g. 3-Month Probation Review, Compliancy Check)."}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCreateSubmit} className="space-y-4 py-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="type-name">Type Name <span className="text-destructive">*</span></Label>
+              <Label htmlFor="type-name">
+                Type Name <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="type-name"
                 value={typeName}
@@ -410,11 +429,11 @@ export default function AssessmentTypesPage() {
             </div>
             <div className="flex items-center gap-3 p-4 bg-muted/20 border">
               <Checkbox
-                id="is_active_create_check"
+                id="is_active_check"
                 checked={typeActive}
                 onCheckedChange={(checked) => setTypeActive(!!checked)}
               />
-              <Label htmlFor="is_active_create_check" className="cursor-pointer select-none">
+              <Label htmlFor="is_active_check" className="cursor-pointer select-none">
                 Active Status (Available for new employee assessments)
               </Label>
             </div>
@@ -422,69 +441,14 @@ export default function AssessmentTypesPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCreateOpen(false)}
-                disabled={createMutation.isPending}
+                onClick={() => setDialogOpen(false)}
+                disabled={isPending}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Add Assessment Type
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* EDIT ASSESSMENT TYPE DIALOG */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Assessment Type Category</DialogTitle>
-            <DialogDescription>
-              Modify name or description metadata for the selected assessment type.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-type-name">Type Name <span className="text-destructive">*</span></Label>
-              <Input
-                id="edit-type-name"
-                value={typeName}
-                onChange={(e) => setTypeName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-type-description">Description</Label>
-              <Textarea
-                id="edit-type-description"
-                value={typeDescription}
-                onChange={(e) => setTypeDescription(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center gap-3 p-4 bg-muted/20 border">
-              <Checkbox
-                id="is_active_edit_check"
-                checked={typeActive}
-                onCheckedChange={(checked) => setTypeActive(!!checked)}
-              />
-              <Label htmlFor="is_active_edit_check" className="cursor-pointer select-none">
-                Active Status (Available for new employee assessments)
-              </Label>
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditOpen(false)}
-                disabled={editMutation.isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={editMutation.isPending}>
-                {editMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Save Changes
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {selectedType ? "Save Changes" : "Add Assessment Type"}
               </Button>
             </DialogFooter>
           </form>

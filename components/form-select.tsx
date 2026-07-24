@@ -1,9 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import {
   Select,
   SelectTrigger,
-  SelectValue,
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
@@ -25,7 +24,11 @@ export function FormSelect({
   className,
   error,
 }: FormSelectProps) {
-  // Base UI Select trigger has a w-fit by default. We style it as w-full for consistent form sizing.
+  const selectedOption = useMemo(
+    () => options.find((opt) => String(opt.value) === String(value)),
+    [options, value]
+  );
+
   return (
     <Select value={value || ""} onValueChange={(val) => onValueChange?.(val)}>
       <SelectTrigger
@@ -35,9 +38,13 @@ export function FormSelect({
           className
         )}
       >
-        <SelectValue placeholder={placeholder} />
+        {selectedOption ? (
+          <span className="flex-1 text-left">{selectedOption.label}</span>
+        ) : (
+          <span className="flex-1 text-left text-muted-foreground">{placeholder}</span>
+        )}
       </SelectTrigger>
-      <SelectContent className="bg-popover border border-border/80 rounded-none shadow-lg min-w-[200px] p-1.5 z-50">
+      <SelectContent className="bg-popover rounded-none shadow-lg min-w-[200px] p-1.5 z-50">
         {options.map((opt) => (
           <SelectItem key={opt.value} value={String(opt.value)}>
             {opt.label}

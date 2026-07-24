@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Trash2,
   Eye,
@@ -7,6 +6,9 @@ import {
   Copy,
   SquarePen,
   Link as LinkIcon,
+  MessageSquare,
+  Send,
+  Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +26,10 @@ export type ActionType =
   | "info"
   | "settings"
   | "copy"
-  | "link";
+  | "link"
+  | "message"
+  | "send"
+  | "mail";
 
 interface ActionButtonProps extends React.ComponentProps<typeof Button> {
   actionType: ActionType;
@@ -40,6 +45,9 @@ const iconMap: Record<ActionType, React.ElementType> = {
   settings: Settings,
   copy: Copy,
   link: LinkIcon,
+  message: MessageSquare,
+  send: Send,
+  mail: Mail,
 };
 
 const defaultTooltipMap: Record<ActionType, string> = {
@@ -50,6 +58,9 @@ const defaultTooltipMap: Record<ActionType, string> = {
   settings: "Settings",
   copy: "Copy to clipboard",
   link: "Open link",
+  message: "Send message",
+  send: "Send alert",
+  mail: "Send email",
 };
 
 export function ActionButton({

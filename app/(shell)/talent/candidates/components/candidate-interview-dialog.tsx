@@ -106,8 +106,8 @@ export function CandidateInterviewDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col">
-          <ScrollArea className="max-h-[60vh] px-6 py-4">
-            <div className="space-y-5 pr-2">
+          <ScrollArea className="max-h-[60vh] px-6">
+            <div className="space-y-5 mb-4">
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -139,7 +139,7 @@ export function CandidateInterviewDialog({
                 <Label className="flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" /> Interviewers *
                 </Label>
-                <div className="border border-input rounded-xl p-3 max-h-40 overflow-y-auto space-y-2 bg-muted/10">
+                <div className="border border-input p-3 max-h-40 overflow-y-auto space-y-2 bg-muted/10">
                   {employees.length === 0 ? (
                     <div className="text-xs text-muted-foreground text-center py-2">No employees found.</div>
                   ) : (
