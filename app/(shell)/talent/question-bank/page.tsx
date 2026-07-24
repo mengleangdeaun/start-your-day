@@ -7,17 +7,32 @@ import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/shared/delete-modal";
+import { TableFilters } from "@/components/shared/table-filters";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+} from "@/components/ui/pagination";
 
-import { QuestionBankFilters } from "./components/question-bank-filters";
 import { QuestionBankTable } from "./components/question-bank-table";
 import { GoogleFormImportDialog } from "./components/google-form-import-dialog";
-import { QuestionBankDialog } from "./components/question-bank-dialog"; // You can build this standard form next
+import { QuestionBankDialog } from "./components/question-bank-dialog";
 
 import { 
   useQuestionBank, 
   useQuestionBankMetadata, 
   useDeleteBankQuestion 
-} from "./hooks/use-question-bank"; // Import from the combined hooks file we created
+} from "./hooks/use-question-bank";
 import { BankQuestion } from "../types/quiz";
 
 export default function QuestionBankPage() {
@@ -27,11 +42,13 @@ export default function QuestionBankPage() {
     { label: "Question Bank" },
   ]);
 
-  // Filters State
+  // Filters & Pagination State
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [tag, setTag] = useState("");
   const [difficulty, setDifficulty] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   // Modals & Selection State
   const [importOpen, setImportOpen] = useState(false);
@@ -45,6 +62,8 @@ export default function QuestionBankPage() {
     category,
     tag,
     difficulty,
+    page,
+    per_page: perPage,
   });
 
   const { data: metadata } = useQuestionBankMetadata();
@@ -52,6 +71,7 @@ export default function QuestionBankPage() {
   const tagsList = metadata?.tags || [];
 
   const questions = paginatedData?.data || [];
+  const pagination = paginatedData || { current_page: 1, last_page: 1, total: 0 };
 
   const deleteMutation = useDeleteBankQuestion();
 
@@ -61,11 +81,12 @@ export default function QuestionBankPage() {
     setCategory("");
     setTag("");
     setDifficulty("");
+    setPage(1);
   };
 
   const handleOpenEdit = (q: BankQuestion) => {
     setSelectedQuestion(q);
-    setFormOpen(true); // You will implement QuestionBankDialog to use this
+    setFormOpen(true);
   };
 
   const handleOpenDelete = (q: BankQuestion) => {
@@ -100,22 +121,75 @@ export default function QuestionBankPage() {
       />
 
       <div className="table-container p-4">
-        <div className="pb-4 border-b border-border/50 mb-4">
-          <QuestionBankFilters
-            search={search}
-            onSearchChange={setSearch}
-            category={category}
-            onCategoryChange={setCategory}
-            tag={tag}
-            onTagChange={setTag}
-            difficulty={difficulty}
-            onDifficultyChange={setDifficulty}
-            categories={categories}
-            tagsList={tagsList}
-            onClearFilters={handleClearFilters}
-            onOpenImport={() => setImportOpen(true)}
-          />
-        </div>
+        {/* Unified Table Filters */}
+        <TableFilters
+          search={search}
+          onSearchChange={(val) => { setSearch(val); setPage(1); }}
+          searchPlaceholder="Search questions..."
+          hasActiveFilters={search !== "" || category !== "" || tag !== "" || difficulty !== ""}
+          onClearFilters={handleClearFilters}
+          perPage={perPage}
+          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
+        >
+          {categories.length > 0 && (
+            <div className="w-[160px]">
+              <Select value={category} onValueChange={(val) => { setCategory(val || ""); setPage(1); }}>
+                <SelectTrigger className="h-9 w-full">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="">All Categories</SelectItem>
+                  {categories.map((cat: string) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {tagsList.length > 0 && (
+            <div className="w-[160px]">
+              <Select value={tag} onValueChange={(val) => { setTag(val || ""); setPage(1); }}>
+                <SelectTrigger className="h-9 w-full">
+                  <SelectValue placeholder="All Tags" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="">All Tags</SelectItem>
+                  {tagsList.map((t: string) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="w-[150px]">
+            <Select value={difficulty} onValueChange={(val) => { setDifficulty(val || ""); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full">
+                <SelectValue placeholder="Difficulty" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="">All Difficulties</SelectItem>
+                <SelectItem value="easy">Easy</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="hard">Hard</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setImportOpen(true)} 
+            className="h-9 font-medium"
+          >
+            Import from Google Forms
+          </Button>
+        </TableFilters>
 
         <QuestionBankTable
           questions={questions}
@@ -124,6 +198,44 @@ export default function QuestionBankPage() {
           onEdit={handleOpenEdit}
           onDelete={handleOpenDelete}
         />
+
+        {/* Pagination Controls */}
+        {pagination.last_page > 1 && (
+          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
+            <span className="text-xs text-muted-foreground">
+              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} questions total)
+            </span>
+            <Pagination className="w-fit mx-0">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={pagination.current_page === 1}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+                {Array.from({ length: pagination.last_page }).map((_, i) => (
+                  <PaginationItem key={i}>
+                    <PaginationLink
+                      isActive={pagination.current_page === i + 1}
+                      onClick={() => setPage(i + 1)}
+                      className="cursor-pointer select-none"
+                    >
+                      {i + 1}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                    disabled={pagination.current_page === pagination.last_page}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
       </div>
 
       <GoogleFormImportDialog

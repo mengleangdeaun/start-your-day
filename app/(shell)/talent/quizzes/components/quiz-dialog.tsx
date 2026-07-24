@@ -3,6 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { FormSelect } from "@/components/form-select";
 import { Quiz, QuizPayload } from "../../types/quiz";
+import { getQuizTypesAction } from "@/app/actions/quiz-actions";
 
 const quizSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -28,6 +30,7 @@ const quizSchema = z.object({
   passing_percentage: z.string().min(1, "Passing score is required"),
   difficulty: z.enum(["easy", "medium", "hard"]),
   is_active: z.boolean(),
+  quiz_type_id: z.string().optional(),
 });
 
 type QuizFormValues = z.infer<typeof quizSchema>;
@@ -63,7 +66,18 @@ export function QuizDialog({
       passing_percentage: "60",
       difficulty: "medium",
       is_active: true,
+      quiz_type_id: "",
     },
+  });
+
+  const { data: quizTypes = [] } = useQuery({
+    queryKey: ["quiz-types-all"],
+    queryFn: async () => {
+      const res = await getQuizTypesAction({ all: true });
+      if (!res.success) return [];
+      return res.data || [];
+    },
+    enabled: open,
   });
 
   useEffect(() => {
@@ -77,6 +91,7 @@ export function QuizDialog({
           passing_percentage: quiz.passing_percentage?.toString() || "60",
           difficulty: quiz.difficulty || "medium",
           is_active: quiz.is_active !== false,
+          quiz_type_id: quiz.quiz_type_id ? quiz.quiz_type_id.toString() : "",
         });
       } else {
         reset({
@@ -87,6 +102,7 @@ export function QuizDialog({
           passing_percentage: "60",
           difficulty: "medium",
           is_active: true,
+          quiz_type_id: "",
         });
       }
     }
@@ -103,6 +119,7 @@ export function QuizDialog({
       passing_percentage: data.passing_percentage ? parseInt(data.passing_percentage, 10) : null,
       difficulty: data.difficulty,
       is_active: data.is_active,
+      quiz_type_id: data.quiz_type_id === "none" || !data.quiz_type_id ? null : Number(data.quiz_type_id),
     });
   };
 
@@ -138,6 +155,27 @@ export function QuizDialog({
                   {...register("description")}
                   placeholder="Provide summary details for candidates taking this assessment..."
                   className="min-h-[80px]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="quiz_type_id">Quiz Type</Label>
+                <Controller
+                  name="quiz_type_id"
+                  control={control}
+                  render={({ field }) => (
+                    <FormSelect
+                      value={field.value || "none"}
+                      onValueChange={field.onChange}
+                      options={[
+                        { value: "none", label: "No Type / Uncategorized" },
+                        ...quizTypes.map((qt: any) => ({
+                          value: qt.id.toString(),
+                          label: qt.name,
+                        })),
+                      ]}
+                    />
+                  )}
                 />
               </div>
 

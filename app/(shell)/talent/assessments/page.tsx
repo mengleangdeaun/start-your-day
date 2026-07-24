@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { 
   RefreshCcw, 
-  Search, 
   Plus, 
   Trash2, 
   Calendar, 
@@ -12,17 +11,30 @@ import {
   CheckCircle,
   HelpCircle,
   Clock,
-  ChevronLeft,
-  ChevronRight,
   ShieldAlert
 } from "lucide-react";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FormSelect } from "@/components/form-select";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { useAuth } from "@/hooks/use-auth";
+import { TableFilters } from "@/components/shared/table-filters";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+} from "@/components/ui/pagination";
 
 // Components
 import { InviteDialog } from "./components/invite-dialog";
@@ -58,6 +70,7 @@ export default function AssessmentsPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [quizFilter, setQuizFilter] = useState("ALL");
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   // Modal / Selection State
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | number | null>(null);
@@ -75,6 +88,7 @@ export default function AssessmentsPage() {
     status: statusFilter,
     quiz_id: quizFilter,
     page,
+    per_page: perPage,
   });
 
   const { data: employees = [] } = useActiveEmployeesCompact();
@@ -181,51 +195,45 @@ export default function AssessmentsPage() {
       />
 
       <div className="table-container p-4">
-        {/* FILTERS */}
-        <div className="flex flex-col md:flex-row gap-3 pb-4 items-center justify-between">
-          <div className="flex flex-1 w-full md:w-auto items-center gap-2 max-w-md border border-input bg-background px-3 py-1.5">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search employee name or ID..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="flex-1 text-sm bg-transparent outline-none border-none placeholder:text-muted-foreground text-foreground"
-            />
+        <TableFilters
+          search={search}
+          onSearchChange={(val) => { setSearch(val); setPage(1); }}
+          searchPlaceholder="Search employee name or ID..."
+          hasActiveFilters={search !== "" || statusFilter !== "ALL" || quizFilter !== "ALL"}
+          onClearFilters={handleClearFilters}
+          perPage={perPage}
+          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
+        >
+          <div className="w-[160px]">
+            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="timed_out">Timed Out</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="flex flex-wrap w-full md:w-auto items-center gap-3 justify-end">
-            <div className="w-[160px]">
-              <FormSelect
-                value={statusFilter}
-                onValueChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}
-                options={[
-                  { value: "ALL", label: "All Statuses" },
-                  { value: "in_progress", label: "In Progress" },
-                  { value: "completed", label: "Completed" },
-                  { value: "timed_out", label: "Timed Out" },
-                ]}
-              />
-            </div>
-
-            <div className="w-[180px]">
-              <FormSelect
-                value={quizFilter}
-                onValueChange={(val) => { setQuizFilter(val || "ALL"); setPage(1); }}
-                options={[
-                  { value: "ALL", label: "All Quizzes" },
-                  ...quizzes.map((q: any) => ({ value: q.id.toString(), label: q.title }))
-                ]}
-              />
-            </div>
-
-            {(search || statusFilter !== "ALL" || quizFilter !== "ALL") && (
-              <Button variant="ghost" onClick={handleClearFilters} className="text-xs text-muted-foreground hover:text-foreground">
-                Clear Filters
-              </Button>
-            )}
+          <div className="w-[180px]">
+            <Select value={quizFilter} onValueChange={(val) => { setQuizFilter(val || "ALL"); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full">
+                <SelectValue placeholder="All Quizzes" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="ALL">All Quizzes</SelectItem>
+                {quizzes.map((q: any) => (
+                  <SelectItem key={q.id} value={q.id.toString()}>
+                    {q.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        </div>
+        </TableFilters>
 
         {/* LIST TABLE */}
         <div className="border border-border/60 overflow-hidden bg-background">
@@ -355,28 +363,37 @@ export default function AssessmentsPage() {
           {pagination.last_page > 1 && (
             <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10">
               <span className="text-xs text-muted-foreground">
-                Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong>
+                Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} assessments total)
               </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={pagination.current_page === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setPage(p => Math.min(pagination.last_page, p + 1))}
-                  disabled={pagination.current_page === pagination.last_page}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+              <Pagination className="w-fit mx-0">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={pagination.current_page === 1}
+                      className="cursor-pointer select-none"
+                    />
+                  </PaginationItem>
+                  {Array.from({ length: pagination.last_page }).map((_, i) => (
+                    <PaginationItem key={i}>
+                      <PaginationLink
+                        isActive={pagination.current_page === i + 1}
+                        onClick={() => setPage(i + 1)}
+                        className="cursor-pointer select-none"
+                      >
+                        {i + 1}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                      disabled={pagination.current_page === pagination.last_page}
+                      className="cursor-pointer select-none"
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
             </div>
           )}
         </div>

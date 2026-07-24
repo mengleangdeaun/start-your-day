@@ -44,22 +44,20 @@ export function DeleteModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription asChild>
-            <div className="mt-2 text-sm text-muted-foreground">
-              {description ? (
-                description
-              ) : (
-                <>
-                  Are you sure you want to delete{" "}
-                  {itemName ? (
-                    <strong className="text-foreground">"{itemName}"</strong>
-                  ) : (
-                    "this item"
-                  )}
-                  ? This action cannot be undone.
-                </>
-              )}
-            </div>
+          <DialogDescription render={<div className="mt-2 text-sm text-muted-foreground" />}>
+            {description ? (
+              description
+            ) : (
+              <>
+                Are you sure you want to delete{" "}
+                {itemName ? (
+                  <strong className="text-foreground">"{itemName}"</strong>
+                ) : (
+                  "this item"
+                )}
+                ? This action cannot be undone.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 pt-4">

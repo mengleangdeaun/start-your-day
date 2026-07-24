@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { getQuizzesAction } from "@/app/actions/quiz-actions";
 
 const jobPostingSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -36,6 +38,7 @@ const jobPostingSchema = z.object({
   status: z.string(),
   description: z.string().min(10, "Description must be at least 10 characters"),
   requirements: z.string().optional(),
+  quiz_id: z.string().optional(),
 });
 
 export type JobFormValues = z.infer<typeof jobPostingSchema>;
@@ -77,7 +80,19 @@ export function JobFormDialog({
       status: "draft",
       description: "",
       requirements: "",
+      quiz_id: "",
     },
+  });
+
+  const { data: quizzes = [] } = useQuery({
+    queryKey: ["quizzes-all"],
+    queryFn: async () => {
+      const res = await getQuizzesAction({ per_page: 200 } as any);
+      if (!res.success) return [];
+      const d = res.data?.data || res.data || [];
+      return Array.isArray(d) ? d : [];
+    },
+    enabled: open,
   });
 
   // Reset form inputs whenever the editing target changes or dialogue opens
@@ -94,6 +109,7 @@ export function JobFormDialog({
           status: editingJob.status || "draft",
           description: editingJob.description || "",
           requirements: editingJob.requirements || "",
+          quiz_id: editingJob.quiz_id ? String(editingJob.quiz_id) : "",
         });
       } else {
         reset({
@@ -106,6 +122,7 @@ export function JobFormDialog({
           status: "draft",
           description: "",
           requirements: "",
+          quiz_id: "",
         });
       }
     }
@@ -238,6 +255,30 @@ export function JobFormDialog({
                     )}
                   />
                 </div>
+              </div>
+
+              {/* Screening Quiz */}
+              <div className="space-y-1">
+                <Label htmlFor="quiz_id">Screening Quiz</Label>
+                <Controller
+                  name="quiz_id"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="No screening quiz linked" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No screening quiz linked</SelectItem>
+                        {quizzes.map((q: any) => (
+                          <SelectItem key={q.id} value={String(q.id)}>
+                            {q.title} ({q.questions_count || q.questions?.length || 0} Qs - {q.difficulty})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               {/* Grid: Salary Min and Salary Max */}

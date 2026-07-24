@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { 
   RefreshCcw, 
-  Search, 
   Calendar, 
   MapPin, 
   Users, 
@@ -12,9 +11,7 @@ import {
   Trash2, 
   MessageSquare, 
   FileEdit,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight
+  ExternalLink
 } from "lucide-react";
 import { toast } from "sonner";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
@@ -22,7 +19,6 @@ import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { FormSelect } from "@/components/form-select";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import {
   Dialog,
@@ -33,6 +29,22 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { TableFilters } from "@/components/shared/table-filters";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+} from "@/components/ui/pagination";
 
 // Candidate & Interview Dialogs from Candidates folder
 import { CandidateInterviewDialog } from "../candidates/components/candidate-interview-dialog";
@@ -59,6 +71,7 @@ export default function InterviewsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   // Modal / Selection State
   const [selectedInterview, setSelectedInterview] = useState<any | null>(null);
@@ -83,7 +96,7 @@ export default function InterviewsPage() {
     search,
     status: statusFilter,
     page,
-    per_page: 10,
+    per_page: perPage,
   });
 
   const { data: employees = [] } = useActiveEmployeesCompact();
@@ -258,40 +271,29 @@ export default function InterviewsPage() {
       />
 
       <div className="table-container p-4">
-        {/* FILTERS */}
-        <div className="flex flex-col sm:flex-row gap-3 pb-4 items-center justify-between">
-          <div className="flex flex-1 w-full sm:w-auto items-center gap-2 max-w-md border border-input bg-background px-3 py-1.5 rounded-xl">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search candidate name or email..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="flex-1 text-sm bg-transparent outline-none border-none placeholder:text-muted-foreground text-foreground"
-            />
+        <TableFilters
+          search={search}
+          onSearchChange={(val) => { setSearch(val); setPage(1); }}
+          searchPlaceholder="Search candidate name or email..."
+          hasActiveFilters={search !== "" || statusFilter !== "ALL"}
+          onClearFilters={handleClearFilters}
+          perPage={perPage}
+          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
+        >
+          <div className="w-[180px]">
+            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="scheduled">Scheduled</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-
-          <div className="flex w-full sm:w-auto items-center gap-3 justify-end">
-            <div className="w-[180px]">
-              <FormSelect
-                value={statusFilter}
-                onValueChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}
-                options={[
-                  { value: "ALL", label: "All Statuses" },
-                  { value: "scheduled", label: "Scheduled" },
-                  { value: "completed", label: "Completed" },
-                  { value: "cancelled", label: "Cancelled" },
-                ]}
-              />
-            </div>
-
-            {(search || statusFilter !== "ALL") && (
-              <Button variant="ghost" onClick={handleClearFilters} className="text-xs text-muted-foreground hover:text-foreground">
-                Clear Filters
-              </Button>
-            )}
-          </div>
-        </div>
+        </TableFilters>
 
         {/* LIST TABLE */}
         <div className="border border-border/60 rounded-2xl overflow-hidden bg-background">
@@ -442,28 +444,37 @@ export default function InterviewsPage() {
           {pagination.last_page > 1 && (
             <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10">
               <span className="text-xs text-muted-foreground">
-                Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong>
+                Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} interviews total)
               </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={pagination.current_page === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setPage(p => Math.min(pagination.last_page, p + 1))}
-                  disabled={pagination.current_page === pagination.last_page}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+              <Pagination className="w-fit mx-0">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={pagination.current_page === 1}
+                      className="cursor-pointer select-none"
+                    />
+                  </PaginationItem>
+                  {Array.from({ length: pagination.last_page }).map((_, i) => (
+                    <PaginationItem key={i}>
+                      <PaginationLink
+                        isActive={pagination.current_page === i + 1}
+                        onClick={() => setPage(i + 1)}
+                        className="cursor-pointer select-none"
+                      >
+                        {i + 1}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                      disabled={pagination.current_page === pagination.last_page}
+                      className="cursor-pointer select-none"
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
             </div>
           )}
         </div>

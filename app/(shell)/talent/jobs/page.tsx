@@ -8,8 +8,23 @@ import { toast } from "sonner";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { TableFilters } from "@/components/shared/table-filters";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+} from "@/components/ui/pagination";
 
-import { JobFilters } from "./job-filters";
 import { JobTable } from "./job-table";
 import { JobFormDialog, JobFormValues } from "./job-form-dialog";
 
@@ -31,10 +46,12 @@ export default function JobPostingsPage() {
 
   const queryClient = useQueryClient();
 
-  // Filters State
+  // Filters & Pagination State
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   // Dialog Overlay Control States
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -42,12 +59,14 @@ export default function JobPostingsPage() {
 
   // Queries
   const { data: postingsResult, isLoading: isPostingsLoading, isFetching: isPostingsFetching, refetch } = useQuery({
-    queryKey: ["job-postings", search, statusFilter, categoryFilter],
+    queryKey: ["job-postings", search, statusFilter, categoryFilter, page, perPage],
     queryFn: async () => {
       const res = await getJobPostingsAction({
         search,
         status: statusFilter,
         job_category_id: categoryFilter,
+        page,
+        per_page: perPage,
       });
       if (!res.success) throw new Error(res.error);
       return res.data;
@@ -72,17 +91,22 @@ export default function JobPostingsPage() {
     },
   });
 
-  const postings = postingsResult?.data || postingsResult || [];
+  const postings = postingsResult?.data || [];
+  const pagination = postingsResult || { current_page: 1, last_page: 1, total: 0 };
 
   // Mutation: Create or Update Job posting
   const saveMutation = useMutation({
     mutationFn: async (values: JobFormValues) => {
+      const payload = {
+        ...values,
+        quiz_id: values.quiz_id === "none" || !values.quiz_id ? null : Number(values.quiz_id),
+      };
       if (editingJob) {
-        const res = await updateJobPostingAction(editingJob.ulid, values);
+        const res = await updateJobPostingAction(editingJob.ulid, payload as any);
         if (!res.success) throw new Error(res.error);
         return res.data;
       } else {
-        const res = await createJobPostingAction(values);
+        const res = await createJobPostingAction(payload as any);
         if (!res.success) throw new Error(res.error);
         return res.data;
       }
@@ -132,6 +156,7 @@ export default function JobPostingsPage() {
     setSearch("");
     setStatusFilter("");
     setCategoryFilter("");
+    setPage(1);
   };
 
   return (
@@ -154,16 +179,50 @@ export default function JobPostingsPage() {
       />
 
       <div className="table-container p-4">
-        <JobFilters
+        {/* Table Filters Component */}
+        <TableFilters
           search={search}
-          onSearchChange={setSearch}
-          status={statusFilter}
-          onStatusChange={setStatusFilter}
-          categoryId={categoryFilter}
-          onCategoryChange={setCategoryFilter}
-          categories={categories}
+          onSearchChange={(val) => { setSearch(val); setPage(1); }}
+          searchPlaceholder="Search job postings by title..."
+          hasActiveFilters={search !== "" || statusFilter !== "" || categoryFilter !== ""}
           onClearFilters={handleClearFilters}
-        />
+          perPage={perPage}
+          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
+        >
+          {categories.length > 0 && (
+            <div className="w-[180px]">
+              <Select value={categoryFilter} onValueChange={(val) => { setCategoryFilter(val || ""); setPage(1); }}>
+                <SelectTrigger className="h-9 w-full">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="">All Categories</SelectItem>
+                  {categories.map((c: any) => (
+                    <SelectItem key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="w-[160px]">
+            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || ""); setPage(1); }}>
+              <SelectTrigger className="h-9 w-full">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="">All Statuses</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="closed">Closed</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </TableFilters>
+
+        {/* Listing Grid */}
         <JobTable
           postings={postings}
           isLoading={isPostingsLoading}
@@ -172,6 +231,44 @@ export default function JobPostingsPage() {
           onStatusChange={handleStatusChange}
           isStatusChanging={statusMutation.isPending}
         />
+
+        {/* Unified Pagination block */}
+        {pagination.last_page > 1 && (
+          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
+            <span className="text-xs text-muted-foreground">
+              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} job postings total)
+            </span>
+            <Pagination className="w-fit mx-0">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={pagination.current_page === 1}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+                {Array.from({ length: pagination.last_page }).map((_, i) => (
+                  <PaginationItem key={i}>
+                    <PaginationLink
+                      isActive={pagination.current_page === i + 1}
+                      onClick={() => setPage(i + 1)}
+                      className="cursor-pointer select-none"
+                    >
+                      {i + 1}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                    disabled={pagination.current_page === pagination.last_page}
+                    className="cursor-pointer select-none"
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
       </div>
 
       <JobFormDialog

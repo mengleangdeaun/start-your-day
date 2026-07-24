@@ -87,7 +87,7 @@ function PageHeaderTitle({
   return (
     <Tag
       className={cn(
-        "text-3xl font-semibold tracking-tight text-primary",
+        "text-2xl font-semibold tracking-tight text-primary",
         className
       )}
     >

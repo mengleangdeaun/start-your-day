@@ -18,7 +18,8 @@ import {
   UserCheck,
   Database,
   FileQuestion,
-  Calendar
+  Calendar,
+  Settings
 } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 
@@ -46,9 +47,14 @@ const talentMenuItems = [
   { title: "Candidates", url: "/talent/candidates", icon: UserCheck },
   { title: "Interviews", url: "/talent/interviews", icon: Calendar },
   { title: "Assessments", url: "/talent/assessments", icon: ClipboardList },
-  { title: "Job Categories", url: "/talent/categories", icon: FolderTree },
   { title: "Question Bank", url: "/talent/question-bank", icon: Database },
   { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion },
+];
+
+const talentSettingsMenuItems = [
+  { title: "Job Category", url: "/talent/categories", icon: FolderTree },
+  { title: "Quiz Type", url: "/talent/quiz-types", icon: FolderTree },
+  { title: "Assessment Type", url: "/talent/assessment-types", icon: FolderTree },
 ];
 
 // Training submenu items
@@ -63,6 +69,10 @@ export function AppSidebar() {
   const isTalentActive = pathname?.startsWith("/talent") || false;
   const [isTalentOpen, setIsTalentOpen] = useState(isTalentActive);
 
+  // Settings State under Talent & Growth
+  const isSettingsActive = pathname === "/talent/categories" || pathname === "/talent/quiz-types" || pathname === "/talent/assessment-types";
+  const [isSettingsOpen, setIsSettingsOpen] = useState(isSettingsActive);
+
   // Training State
   const isTrainingActive = pathname?.startsWith("/training") || false;
   const [isTrainingOpen, setIsTrainingOpen] = useState(isTrainingActive);
@@ -73,6 +83,7 @@ export function AppSidebar() {
     setPrevPathname(pathname);
     if (isTalentActive) setIsTalentOpen(true);
     if (isTrainingActive) setIsTrainingOpen(true);
+    if (isSettingsActive) setIsSettingsOpen(true);
   }
 
   return (
@@ -148,6 +159,56 @@ export function AppSidebar() {
                           </Link>
                         );
                       })}
+
+                      {/* Collapsible Settings Submenu */}
+                      <div className="w-full flex flex-col">
+                        <button
+                          type="button"
+                          onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                          className={`w-full flex items-center justify-between px-3 py-2 text-[13px] font-medium transition-colors text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${
+                            isSettingsActive ? "text-foreground font-semibold bg-sidebar-accent/30" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <Settings className="h-3.5 w-3.5 shrink-0" />
+                            <span>Settings</span>
+                          </div>
+                          {isSettingsOpen ? (
+                            <ChevronDown className="h-3 w-3 opacity-60 ml-auto" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3 opacity-60 ml-auto" />
+                          )}
+                        </button>
+                        <AnimatePresence initial={false}>
+                          {isSettingsOpen && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.15, ease: "easeInOut" }}
+                              className="overflow-hidden space-y-1 mt-0.5 ml-2 pl-3 border-l border-sidebar-border/50"
+                            >
+                              {talentSettingsMenuItems.map((setSubItem) => {
+                                const isSetSubActive = pathname === setSubItem.url;
+                                return (
+                                  <Link
+                                    key={setSubItem.title}
+                                    href={setSubItem.url as any}
+                                    className={`flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                                      isSetSubActive
+                                        ? "text-primary font-semibold"
+                                        : "text-muted-foreground hover:text-foreground"
+                                    }`}
+                                  >
+                                    <setSubItem.icon className="h-3 w-3 shrink-0 opacity-70" />
+                                    <span>{setSubItem.title}</span>
+                                  </Link>
+                                );
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>

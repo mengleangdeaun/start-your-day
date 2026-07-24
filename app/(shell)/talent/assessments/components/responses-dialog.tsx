@@ -141,7 +141,7 @@ export function ResponsesDialog({
                     return (
                       <div key={ans.id} className="p-4 border border-border/40 rounded-2xl bg-muted/5 space-y-3">
                         <div className="flex items-start justify-between gap-3">
-                          <span className="text-xs font-bold text-muted-foreground min-w-[24px]">Q{idx + 1}.</span>
+                          <span className="text-xs font-bold text-muted-foreground min-w-6">Q{idx + 1}.</span>
                           <div className="flex-1 text-sm font-semibold text-foreground pr-2">
                             {q.text || "Question Text Unavailable"}
                           </div>

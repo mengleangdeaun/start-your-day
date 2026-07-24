@@ -7,7 +7,7 @@ import {
   QuizPayload, 
   QuizQueryParams, 
   Question 
-} from "@/(shell)/talent/types/quiz";
+} from "@/app/(shell)/talent/types/quiz";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
@@ -222,6 +222,72 @@ export async function importQuizQuestionsAction(ulid: string, questions: any[]) 
     const result = await response.json();
     if (!response.ok) return { success: false, error: result.message || "Failed to import questions" };
     return { success: true, data: result.data || result };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+// ============================================================================
+// QUIZ TYPES ACTIONS (SETTINGS)
+// ============================================================================
+
+export async function getQuizTypesAction(params?: { search?: string; compact?: boolean; all?: boolean }) {
+  try {
+    const query = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([key, val]) => {
+        if (val !== undefined && val !== null && val !== "") {
+          query.append(key, String(val));
+        }
+      });
+    }
+    const queryString = query.toString() ? `?${query.toString()}` : "";
+    const response = await fetchWithAuth(`/hr/quiz-types${queryString}`);
+    const result = await response.json();
+    if (!response.ok) return { success: false, error: result.message || "Failed to load quiz types" };
+    const data = result.data || result;
+    return { success: true, data: Array.isArray(data) ? data : [] };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function createQuizTypeAction(payload: { name: string; description?: string; is_active?: boolean }) {
+  try {
+    const response = await fetchWithAuth("/hr/quiz-types", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, error: result.message || "Failed to create quiz type" };
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateQuizTypeAction(ulid: string, payload: { name: string; description?: string; is_active?: boolean }) {
+  try {
+    const response = await fetchWithAuth(`/hr/quiz-types/${ulid}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, error: result.message || "Failed to update quiz type" };
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteQuizTypeAction(ulid: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/quiz-types/${ulid}`, { method: "DELETE" });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      return { success: false, error: result.message || "Failed to delete quiz type" };
+    }
+    return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }

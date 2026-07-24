@@ -62,6 +62,24 @@ export interface BankMetadataResponse {
   tags: string[];
 }
 
+export interface QuizType {
+  id: number;
+  ulid: string;
+  name: string;
+  description?: string;
+  is_active?: boolean;
+  created_at?: string;
+}
+
+export interface AssessmentType {
+  id: number;
+  ulid: string;
+  name: string;
+  description?: string;
+  is_active?: boolean;
+  created_at?: string;
+}
+
 // ==========================================
 // QUIZ MODELS & BUILDER TYPES
 // ==========================================
@@ -85,6 +103,8 @@ export interface Quiz {
   points?: number;
   difficulty: DifficultyLevel;
   is_active: boolean;
+  quiz_type_id?: number | null;
+  quiz_type?: QuizType;
   questions_count?: number;
   questions?: Question[];
 }
@@ -97,6 +117,7 @@ export interface QuizPayload {
   passing_percentage: number | null;
   difficulty: DifficultyLevel;
   is_active: boolean;
+  quiz_type_id?: number | null;
 }
 
 export interface QuizQueryParams {
@@ -105,4 +126,5 @@ export interface QuizQueryParams {
   sort_direction?: 'asc' | 'desc' | string;
   page?: number;
   per_page?: number;
+  all?: boolean;
 }

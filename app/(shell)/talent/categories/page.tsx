@@ -2,16 +2,25 @@
 
 import React, { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, RefreshCcw, FolderTree, Loader2, X } from "lucide-react";
+import { Plus, RefreshCcw, FolderTree, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/shared/action-button";
 import { DeleteModal } from "@/components/shared/delete-modal";
+import { CategoryDialog } from "./components/category-dialog";
+import { TableFilters } from "@/components/shared/table-filters";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+} from "@/components/ui/pagination";
 
 import {
   Table,
@@ -21,14 +30,6 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 
 import {
   getJobCategoriesAction,
@@ -42,6 +43,7 @@ export default function JobCategoriesPage() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },
+    { label: "Settings" },
     { label: "Job Categories" },
   ]);
 
@@ -52,10 +54,11 @@ export default function JobCategoriesPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // Form states
+  // Form & Pagination states
   const [search, setSearch] = useState("");
-  const [categoryName, setCategoryName] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<{ id: number; name: string } | null>(null);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [selectedCategory, setSelectedCategory] = useState<any | null>(null);
 
   // Query: Get all categories
   const { 
@@ -73,28 +76,48 @@ export default function JobCategoriesPage() {
     },
   });
 
+  // Local search handler resetting pagination page
+  const handleSearchChange = (val: string) => {
+    setSearch(val);
+    setPage(1);
+  };
+
+  const handlePerPageChange = (val: number) => {
+    setPerPage(val);
+    setPage(1);
+  };
+
   // Local filtering logic for search
   const filteredCategories = useMemo(() => {
     if (!search.trim()) return categories;
     const lowerSearch = search.toLowerCase();
     return categories.filter((c: any) => 
       c.name.toLowerCase().includes(lowerSearch) || 
+      (c.description && c.description.toLowerCase().includes(lowerSearch)) ||
       String(c.id).includes(lowerSearch)
     );
   }, [categories, search]);
 
+  const totalItems = filteredCategories.length;
+  const totalPages = Math.ceil(totalItems / perPage);
+
+  // Client-side pagination slicing
+  const paginatedCategories = useMemo(() => {
+    const startIndex = (page - 1) * perPage;
+    return filteredCategories.slice(startIndex, startIndex + perPage);
+  }, [filteredCategories, page, perPage]);
+
   // Mutation: Create Category
   const createMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const res = await createJobCategoryAction(name);
+    mutationFn: async (payload: { name: string; description?: string; is_active: boolean }) => {
+      const res = await createJobCategoryAction(payload);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["job-categories"] });
-      toast.success("Job category created!");
+      toast.success("Job category created successfully!");
       setCreateOpen(false);
-      setCategoryName("");
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to create category");
@@ -103,17 +126,16 @@ export default function JobCategoriesPage() {
 
   // Mutation: Edit Category
   const editMutation = useMutation({
-    mutationFn: async ({ id, name }: { id: number; name: string }) => {
-      const res = await updateJobCategoryAction(id, name);
+    mutationFn: async ({ id, payload }: { id: number | string; payload: { name: string; description?: string; is_active: boolean } }) => {
+      const res = await updateJobCategoryAction(id, payload);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["job-categories"] });
-      toast.success("Job category updated!");
+      toast.success("Job category updated successfully!");
       setEditOpen(false);
       setSelectedCategory(null);
-      setCategoryName("");
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update category");
@@ -122,13 +144,13 @@ export default function JobCategoriesPage() {
 
   // Mutation: Delete Category
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: number | string) => {
       const res = await deleteJobCategoryAction(id);
       if (!res.success) throw new Error(res.error);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["job-categories"] });
-      toast.success("Job category deleted!");
+      toast.success("Job category deleted successfully!");
       setDeleteOpen(false);
       setSelectedCategory(null);
     },
@@ -137,36 +159,33 @@ export default function JobCategoriesPage() {
     },
   });
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!categoryName.trim()) return;
-    createMutation.mutate(categoryName.trim());
+  const handleCreateSubmit = (payload: { name: string; description?: string; is_active: boolean }) => {
+    createMutation.mutate(payload);
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCategory || !categoryName.trim()) return;
-    editMutation.mutate({ id: selectedCategory.id, name: categoryName.trim() });
+  const handleEditSubmit = (payload: { name: string; description?: string; is_active: boolean }) => {
+    if (!selectedCategory) return;
+    editMutation.mutate({ id: selectedCategory.ulid || selectedCategory.id, payload });
   };
 
   const handleDeleteSubmit = () => {
     if (!selectedCategory) return;
-    deleteMutation.mutate(selectedCategory.id);
+    deleteMutation.mutate(selectedCategory.ulid || selectedCategory.id);
   };
 
-  const openEditDialog = (category: { id: number; name: string }) => {
+  const openEditDialog = (category: any) => {
     setSelectedCategory(category);
-    setCategoryName(category.name);
     setEditOpen(true);
   };
 
-  const openDeleteDialog = (category: { id: number; name: string }) => {
+  const openDeleteDialog = (category: any) => {
     setSelectedCategory(category);
     setDeleteOpen(true);
   };
 
-  const handleClearFilter = () => {
+  const handleClearFilters = () => {
     setSearch("");
+    setPage(1);
   };
 
   return (
@@ -191,30 +210,16 @@ export default function JobCategoriesPage() {
 
       {/* Main Listing Table Container */}
       <div className="table-container p-4">
-        {/* Search & Filters */}
-        <div className="flex flex-wrap items-center gap-3 pb-4">
-          <div className="flex-1 min-w-[200px] max-w-sm">
-            <Input
-              placeholder="Search categories by name or ID..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-
-          {search !== "" && (
-            <div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleClearFilter}
-                className="h-9 px-3 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4 mr-1.5" />
-                Clear Filter
-              </Button>
-            </div>
-          )}
-        </div>
+        {/* Reusable Filters row */}
+        <TableFilters
+          search={search}
+          onSearchChange={handleSearchChange}
+          searchPlaceholder="Search categories by name or description..."
+          hasActiveFilters={search !== ""}
+          onClearFilters={handleClearFilters}
+          perPage={perPage}
+          onPerPageChange={handlePerPageChange}
+        />
 
         {/* Content Area */}
         {isLoading && categories.length === 0 ? (
@@ -254,130 +259,124 @@ export default function JobCategoriesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-16">ID</TableHead>
-                  <TableHead>Category Name</TableHead>
+                  <TableHead className="w-16">#</TableHead>
+                  <TableHead className="w-1/4">Category Name</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="w-24">Status</TableHead>
                   <TableHead className="w-28 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredCategories.map((category: any) => (
-                  <TableRow key={category.id} className={isFetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
-                    <TableCell className="font-mono text-muted-foreground">{category.id}</TableCell>
-                    <TableCell className="font-medium text-foreground">{category.name}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <ActionButton
-                          actionType="edit"
-                          tooltip="Edit category"
-                          onClick={() => openEditDialog(category)}
-                        />
-                        <ActionButton
-                          actionType="delete"
-                          tooltip="Delete category"
-                          onClick={() => openDeleteDialog(category)}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {paginatedCategories.map((category: any, index: number) => {
+                  const absoluteIndex = (page - 1) * perPage + index;
+                  const isActive = category.is_active !== false;
+                  return (
+                    <TableRow key={category.id} className={isFetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
+                      <TableCell className="font-mono text-muted-foreground">{absoluteIndex + 1}</TableCell>
+                      <TableCell className="font-medium text-foreground">{category.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{category.description || "—"}</TableCell>
+                      <TableCell>
+                        <Badge variant={isActive ? "success" : "destructive"}>
+                          {isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <ActionButton
+                            actionType="edit"
+                            tooltip="Edit category"
+                            onClick={() => openEditDialog(category)}
+                          />
+                          <ActionButton
+                            actionType="delete"
+                            tooltip="Delete category"
+                            onClick={() => openDeleteDialog(category)}
+                          />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-border/40 px-4 py-3 shrink-0 bg-muted/5 mt-4">
+                <span className="text-xs text-muted-foreground">
+                  Showing page <strong className="text-foreground">{page}</strong> of{" "}
+                  <strong className="text-foreground">{totalPages}</strong> ({totalItems} categories total)
+                </span>
+                <Pagination className="w-fit mx-0">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        disabled={page === 1}
+                        className="cursor-pointer select-none"
+                      />
+                    </PaginationItem>
+                    {Array.from({ length: totalPages }).map((_, i) => (
+                      <PaginationItem key={i}>
+                        <PaginationLink
+                          isActive={page === i + 1}
+                          onClick={() => setPage(i + 1)}
+                          className="cursor-pointer select-none"
+                        >
+                          {i + 1}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ))}
+                    <PaginationItem>
+                      <PaginationNext
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        disabled={page === totalPages}
+                        className="cursor-pointer select-none"
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {/* CREATE CATEGORY DIALOG */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Job Category</DialogTitle>
-            <DialogDescription>
-              Create a new category name for organizing employment openings.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateSubmit} className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="category-name">Category Name</Label>
-              <Input
-                id="category-name"
-                value={categoryName}
-                onChange={(e) => setCategoryName(e.target.value)}
-                placeholder="e.g. Sales, Marketing, Software Engineering"
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCreateOpen(false)}
-                disabled={createMutation.isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Add Category
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CategoryDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        category={null}
+        onSave={handleCreateSubmit}
+        isSaving={createMutation.isPending}
+      />
 
       {/* EDIT CATEGORY DIALOG */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Job Category</DialogTitle>
-            <DialogDescription>
-              Modify the name of the selected job category.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-category-name">Category Name</Label>
-              <Input
-                id="edit-category-name"
-                value={categoryName}
-                onChange={(e) => setCategoryName(e.target.value)}
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditOpen(false)}
-                disabled={editMutation.isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={editMutation.isPending}>
-                {editMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Save Changes
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CategoryDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        category={selectedCategory}
+        onSave={handleEditSubmit}
+        isSaving={editMutation.isPending}
+      />
 
-{/* DELETE CONFIRMATION DIALOG */}
-<DeleteModal
-  open={deleteOpen}
-  onOpenChange={setDeleteOpen}
-  title="Delete Job Category"
-  itemName={selectedCategory?.name}
-  description={
-    <>
-      Are you sure you want to delete Category{" "}
-      <strong className="text-foreground">"{selectedCategory?.name}"</strong>? 
-      This action cannot be undone and may affect active job postings linked to it.
-    </>
-  }
-  isDeleting={deleteMutation.isPending}
-  onConfirm={handleDeleteSubmit}
-  confirmText="Delete Category"
-/>
+      {/* DELETE CONFIRMATION DIALOG */}
+      <DeleteModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete Job Category"
+        itemName={selectedCategory?.name}
+        description={
+          <>
+            Are you sure you want to delete Category{" "}
+            <strong className="text-foreground">"{selectedCategory?.name}"</strong>? 
+            This action cannot be undone and may affect active job postings linked to it.
+          </>
+        }
+        isDeleting={deleteMutation.isPending}
+        onConfirm={handleDeleteSubmit}
+        confirmText="Delete Category"
+      />
     </div>
   );
 }

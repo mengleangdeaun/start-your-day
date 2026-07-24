@@ -64,11 +64,11 @@ export default function NotFound() {
         </motion.div>
 
         {/* Detailed Descriptions */}
-        <motion.div variants={fadeUp as any} className="space-y-3 mb-10 text-slate-600 font-medium">
+        <motion.div variants={fadeUp as any} className="space-y-3 mb-10 font-medium">
           <p className="text-sm md:text-base leading-relaxed">
             We are currently building and optimizing this section of the SCC Group platform. Stay tuned for exciting additions!
           </p>
-          <p className="text-sm md:text-base font-sans text-slate-400 leading-relaxed border-t border-slate-100 pt-3">
+          <p className="text-sm md:text-base font-sans leading-relaxed border-t pt-3">
             យើងខ្ញុំកំពុងរៀបចំ និងអភិវឌ្ឍន៍ផ្នែកនេះនៃប្រព័ន្ធ SCC Group ដើម្បីបម្រើសេវាកម្មកាន់តែប្រសើរ។ សូមរង់ចាំ!
           </p>
         </motion.div>
@@ -85,7 +85,7 @@ export default function NotFound() {
           
           <Link 
             href="/" 
-            className="w-full sm:flex-1 group flex items-center justify-center gap-2 px-6 py-3  bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:scale-102 active:scale-98 transition-all font-bold text-sm shadow-xs cursor-pointer"
+            className="w-full sm:flex-1 group flex items-center justify-center gap-2 px-6 py-3  bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:scale-102 active:scale-98 transition-all font-bold text-sm cursor-pointer"
           >
             <Home className="w-4 h-4" />
             Return Home

@@ -18,6 +18,7 @@ export interface AssessmentFilters {
   start_date?: string;
   end_date?: string;
   page?: number;
+  per_page?: number;
 }
 
 export function useAssessments(filters: AssessmentFilters) {

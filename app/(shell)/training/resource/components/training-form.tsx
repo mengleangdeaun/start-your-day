@@ -31,7 +31,7 @@ const trainingSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   description: z.string().optional(),
   resource_type: z.string().min(1, "Please select a resource type"),
-  department_id: z.string().optional(),
+  department_id: z.union([z.string(), z.number()]).optional(),
   link: z.string().url("Please enter a valid URL").min(1, "Link is required"),
   embed_code: z.string().optional(),
   status: z.string().min(1, "Please select a status"),
@@ -157,7 +157,7 @@ export function TrainingForm({
     render={({ field }) => (
       <SearchableSelect
         options={departments.map((d) => ({ value: String(d.id), label: d.name }))}
-        value={field.value || ""}
+        value={field.value !== undefined ? String(field.value) : ""}
         onChange={field.onChange}
         placeholder="General / All Departments"
         searchPlaceholder="Search departments..."

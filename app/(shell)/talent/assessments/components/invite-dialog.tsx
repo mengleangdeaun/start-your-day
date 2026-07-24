@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Loader2, Calendar, Clipboard, Users, Layers, ShieldCheck } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { FormSelect } from "@/components/form-select";
+import { getAssessmentTypesAction } from "@/app/actions/talent-actions";
 
 interface InviteDialogProps {
   open: boolean;
@@ -37,6 +39,7 @@ export function InviteDialog({
 }: InviteDialogProps) {
   const [assignType, setAssignType] = useState<"individual" | "branch" | "department">("individual");
   const [quizId, setQuizId] = useState("");
+  const [assessmentTypeId, setAssessmentTypeId] = useState("");
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([]);
   const [branchId, setBranchId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
@@ -49,10 +52,21 @@ export function InviteDialog({
   // Employee search state
   const [empSearch, setEmpSearch] = useState("");
 
+  const { data: assessmentTypes = [] } = useQuery({
+    queryKey: ["assessment-types-all"],
+    queryFn: async () => {
+      const res = await getAssessmentTypesAction({ all: true });
+      if (!res.success) return [];
+      return res.data || [];
+    },
+    enabled: open,
+  });
+
   useEffect(() => {
     if (open) {
       setAssignType("individual");
       setQuizId("");
+      setAssessmentTypeId("");
       setSelectedEmployeeIds([]);
       setBranchId("");
       setDepartmentId("");
@@ -84,11 +98,12 @@ export function InviteDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quizId) return;
+    if (!quizId || !assessmentTypeId) return;
 
     let payload: any = {
       assign_type: assignType,
       quiz_id: quizId,
+      assessment_type_id: Number(assessmentTypeId),
     };
 
     if (assignType === "individual") {
@@ -126,7 +141,7 @@ export function InviteDialog({
   }));
 
   const isFormValid = () => {
-    if (!quizId) return false;
+    if (!quizId || !assessmentTypeId) return false;
     if (assignType === "individual" && selectedEmployeeIds.length === 0) return false;
     if (assignType === "branch" && !branchId) return false;
     if (assignType === "department" && !departmentId) return false;
@@ -157,6 +172,22 @@ export function InviteDialog({
                   onValueChange={(val) => setQuizId(val || "")} 
                   options={quizOptions} 
                   placeholder="Select a quiz to assign..."
+                />
+              </div>
+
+              {/* Assessment Type Selector */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                  <Clipboard className="h-3.5 w-3.5" /> Assessment Type *
+                </Label>
+                <FormSelect 
+                  value={assessmentTypeId} 
+                  onValueChange={(val) => setAssessmentTypeId(val || "")} 
+                  options={assessmentTypes.map((at: any) => ({
+                    value: at.id.toString(),
+                    label: at.name,
+                  }))} 
+                  placeholder="Select assessment type context..."
                 />
               </div>
 

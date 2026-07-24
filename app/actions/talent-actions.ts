@@ -59,11 +59,11 @@ export async function getJobCategoriesAction() {
   }
 }
 
-export async function createJobCategoryAction(name: string) {
+export async function createJobCategoryAction(payload: { name: string; description?: string; is_active?: boolean }) {
   try {
     const response = await fetchWithAuth("/hr/job-categories", {
       method: "POST",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(payload),
     });
     const result = await response.json();
 
@@ -78,11 +78,11 @@ export async function createJobCategoryAction(name: string) {
   }
 }
 
-export async function updateJobCategoryAction(id: number, name: string) {
+export async function updateJobCategoryAction(id: number | string, payload: { name: string; description?: string; is_active?: boolean }) {
   try {
     const response = await fetchWithAuth(`/hr/job-categories/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(payload),
     });
     const result = await response.json();
 
@@ -97,7 +97,7 @@ export async function updateJobCategoryAction(id: number, name: string) {
   }
 }
 
-export async function deleteJobCategoryAction(id: number) {
+export async function deleteJobCategoryAction(id: number | string) {
   try {
     const response = await fetchWithAuth(`/hr/job-categories/${id}`, {
       method: "DELETE",
@@ -123,6 +123,7 @@ export async function deleteJobCategoryAction(id: number) {
 
 export async function getJobPostingsAction(filters?: {
   page?: number;
+  per_page?: number;
   search?: string;
   job_category_id?: string;
   status?: string;
@@ -162,6 +163,7 @@ export async function createJobPostingAction(data: {
   salary_min?: string;
   salary_max?: string;
   status?: string;
+  quiz_id?: string | number | null;
 }) {
   try {
     const response = await fetchWithAuth("/hr/job-postings", {
@@ -191,6 +193,7 @@ export async function updateJobPostingAction(ulid: string, data: {
   salary_min?: string;
   salary_max?: string;
   status?: string;
+  quiz_id?: string | number | null;
 }) {
   try {
     const response = await fetchWithAuth(`/hr/job-postings/${ulid}`, {
@@ -237,6 +240,7 @@ export async function updateJobPostingStatusAction(ulid: string, status: string)
 
 export async function getCandidatesAction(filters?: {
   page?: number;
+  per_page?: number;
   search?: string;
   job_posting_id?: string;
   status?: string;
@@ -479,7 +483,7 @@ export async function sendInterviewEmailAction(ulid: string, subject: string, me
   }
 }
 
-export async function getAssessmentsAction(filters: { search?: string; status?: string; quiz_id?: string; start_date?: string; end_date?: string; page?: number } = {}) {
+export async function getAssessmentsAction(filters: { search?: string; status?: string; quiz_id?: string; start_date?: string; end_date?: string; page?: number; per_page?: number } = {}) {
   try {
     const params = new URLSearchParams();
     if (filters.search) params.append("search", filters.search);
@@ -488,6 +492,7 @@ export async function getAssessmentsAction(filters: { search?: string; status?: 
     if (filters.start_date) params.append("start_date", filters.start_date);
     if (filters.end_date) params.append("end_date", filters.end_date);
     if (filters.page) params.append("page", filters.page.toString());
+    if (filters.per_page) params.append("per_page", filters.per_page.toString());
 
     const queryString = params.toString() ? `?${params.toString()}` : "";
     const response = await fetchWithAuth(`/hr/assessments${queryString}`);
@@ -561,5 +566,71 @@ export async function deleteAssessmentAction(id: string | number) {
   } catch (error: any) {
     console.error("deleteAssessmentAction error:", error);
     return { success: false, error: error.message || "Connection error while deleting assessment" };
+  }
+}
+
+// ============================================================================
+// ASSESSMENT TYPES ACTIONS (SETTINGS)
+// ============================================================================
+
+export async function getAssessmentTypesAction(params?: { search?: string; compact?: boolean; all?: boolean }) {
+  try {
+    const query = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([key, val]) => {
+        if (val !== undefined && val !== null && val !== "") {
+          query.append(key, String(val));
+        }
+      });
+    }
+    const queryString = query.toString() ? `?${query.toString()}` : "";
+    const response = await fetchWithAuth(`/hr/assessment-types${queryString}`);
+    const result = await response.json();
+    if (!response.ok) return { success: false, error: result.message || "Failed to load assessment types" };
+    const data = result.data || result;
+    return { success: true, data: Array.isArray(data) ? data : [] };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function createAssessmentTypeAction(payload: { name: string; description?: string; is_active?: boolean }) {
+  try {
+    const response = await fetchWithAuth("/hr/assessment-types", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, error: result.message || "Failed to create assessment type" };
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateAssessmentTypeAction(ulid: string, payload: { name: string; description?: string; is_active?: boolean }) {
+  try {
+    const response = await fetchWithAuth(`/hr/assessment-types/${ulid}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, error: result.message || "Failed to update assessment type" };
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteAssessmentTypeAction(ulid: string) {
+  try {
+    const response = await fetchWithAuth(`/hr/assessment-types/${ulid}`, { method: "DELETE" });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      return { success: false, error: result.message || "Failed to delete assessment type" };
+    }
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
   }
 }
