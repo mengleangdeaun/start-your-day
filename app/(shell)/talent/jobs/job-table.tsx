@@ -44,7 +44,7 @@ export function JobTable({
   const getJobLink = (slug: string) => {
     if (typeof window === "undefined") return "";
     const origin = window.location.origin;
-    return `${origin}/careers/jobs/${slug}`;
+    return `${origin}/careers/${slug}`;
   };
 
   const handleCopyLink = (job: any) => {

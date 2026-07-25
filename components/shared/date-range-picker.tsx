@@ -211,7 +211,7 @@ export function DateRangePicker({
         <Popover open={isOpen} onOpenChange={setIsOpen}>
           <PopoverTrigger
             className={cn(
-              "flex h-9 w-full items-center justify-start gap-2 border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 py-2 text-xs font-normal transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 rounded-none cursor-pointer",
+              "flex h-8.5 w-full items-center justify-start gap-2 border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 py-2 text-xs font-normal transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 rounded-none cursor-pointer",
               !internalRange?.from && "text-muted-foreground",
               error && "border-destructive"
             )}

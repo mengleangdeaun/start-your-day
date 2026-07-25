@@ -20,7 +20,8 @@ import {
   Calendar,
   Settings,
   CircleDot,
-  LayoutDashboard
+  LayoutDashboard,
+  Clock
 } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,8 @@ import {
 // Main menu items
 const menuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Attendance", url: "/attendance", icon: Clock },
+  { title: "Activity", url: "/activity", icon: ClipboardList },
   { title: "Staff Orientation", url: "/staff-orientation", icon: Users },
   { title: "Department Mission", url: "/department-mission", icon: Target },
   { title: "Learning", url: "/learning", icon: GraduationCap },

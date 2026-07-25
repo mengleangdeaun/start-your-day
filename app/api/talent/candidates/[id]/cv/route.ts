@@ -1,3 +1,5 @@
+"use server";
+
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 
@@ -9,6 +11,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const candidateId = searchParams.get("candidate_id") || id;
+
     const cookieStore = await cookies();
     const token = cookieStore.get("auth_token")?.value;
 
@@ -20,8 +25,8 @@ export async function GET(
     const userAgent = headerStore.get("user-agent") || "";
     const clientIp = headerStore.get("x-forwarded-for") || headerStore.get("x-real-ip") || "";
 
-    // Call Laravel CV download endpoint
-    const response = await fetch(`${API_URL}/hr/candidates/${id}/download-cv`, {
+    // 1. Try candidate endpoint directly with candidateId
+    let response = await fetch(`${API_URL}/hr/candidates/${candidateId}/download-cv`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -31,13 +36,26 @@ export async function GET(
       },
     });
 
+    // 2. If 404 and candidateId was different from id, try using id directly
+    if (!response.ok && candidateId !== id) {
+      response = await fetch(`${API_URL}/hr/candidates/${id}/download-cv`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/pdf, application/json",
+          "User-Agent": userAgent,
+          "X-Forwarded-For": clientIp,
+        },
+      });
+    }
+
     if (!response.ok) {
       return new Response("Failed to retrieve resume PDF from storage server", {
         status: response.status,
       });
     }
 
-    // Capture binary data and return as PDF stream
+    // Capture binary data and return as inline PDF stream
     const pdfBuffer = await response.arrayBuffer();
 
     return new NextResponse(pdfBuffer, {
