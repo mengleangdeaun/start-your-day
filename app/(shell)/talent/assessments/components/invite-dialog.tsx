@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Loader2, Calendar, Clipboard, Users, Layers, ShieldCheck } from "lucide-react";
+import { Loader2, Calendar, Clipboard, Users, Layers, ShieldCheck, Clock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
@@ -13,7 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { FormSelect } from "@/components/form-select";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { DatePicker } from "@/components/shared/date-picker";
+import { TimePicker } from "@/components/shared/time-picker";
 import { getAssessmentTypesAction } from "@/app/actions/talent-actions";
 
 interface InviteDialogProps {
@@ -152,26 +154,29 @@ export function InviteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b border-border/50 shrink-0 bg-muted/10">
+        <DialogHeader className="px-6 py-5 border-b shrink-0">
           <DialogTitle className="flex items-center gap-2 text-lg">
             <ShieldCheck className="h-5 w-5 text-primary" /> Assign Assessment Quiz
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col">
-          <ScrollArea className="max-h-[65vh] px-6 py-4">
-            <div className="space-y-5 pr-2">
+          <ScrollArea className="max-h-[65vh]">
+            <div className="space-y-5 px-6 mb-6">
               
               {/* Quiz Selector */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
                   <Clipboard className="h-3.5 w-3.5" /> Select Quiz *
                 </Label>
-                <FormSelect 
+                <SearchableSelect 
                   value={quizId} 
-                  onValueChange={(val) => setQuizId(val || "")} 
+                  onChange={(val) => setQuizId(val || "")} 
                   options={quizOptions} 
                   placeholder="Select a quiz to assign..."
+                  searchPlaceholder="Search quiz..."
+                  allowClear={false}
+                  className="rounded-none"
                 />
               </div>
 
@@ -180,14 +185,17 @@ export function InviteDialog({
                 <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
                   <Clipboard className="h-3.5 w-3.5" /> Assessment Type *
                 </Label>
-                <FormSelect 
+                <SearchableSelect 
                   value={assessmentTypeId} 
-                  onValueChange={(val) => setAssessmentTypeId(val || "")} 
+                  onChange={(val) => setAssessmentTypeId(val || "")} 
                   options={assessmentTypes.map((at: any) => ({
                     value: at.id.toString(),
                     label: at.name,
                   }))} 
                   placeholder="Select assessment type context..."
+                  searchPlaceholder="Search assessment type..."
+                  allowClear={false}
+                  className="rounded-none"
                 />
               </div>
 
@@ -200,8 +208,8 @@ export function InviteDialog({
                     onClick={() => setAssignType("individual")}
                     className={`py-2 px-3 text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
                       assignType === "individual"
-                        ? "bg-primary/10 border-primary text-primary shadow-sm"
-                        : "border-border/60 hover:bg-muted/40 text-muted-foreground"
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "border hover:bg-muted/40 text-muted-foreground"
                     }`}
                   >
                     <Users className="h-3.5 w-3.5" /> Individual
@@ -211,8 +219,8 @@ export function InviteDialog({
                     onClick={() => setAssignType("branch")}
                     className={`py-2 px-3 text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
                       assignType === "branch"
-                        ? "bg-primary/10 border-primary text-primary shadow-sm"
-                        : "border-border/60 hover:bg-muted/40 text-muted-foreground"
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "border hover:bg-muted/40 text-muted-foreground"
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5" /> Branch
@@ -222,8 +230,8 @@ export function InviteDialog({
                     onClick={() => setAssignType("department")}
                     className={`py-2 px-3 text-xs font-semibold  border transition-all flex items-center justify-center gap-1.5 ${
                       assignType === "department"
-                        ? "bg-primary/10 border-primary text-primary shadow-sm"
-                        : "border-border/60 hover:bg-muted/40 text-muted-foreground"
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "border hover:bg-muted/40 text-muted-foreground"
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5" /> Department
@@ -235,7 +243,7 @@ export function InviteDialog({
               {assignType === "individual" && (
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold text-muted-foreground">Select Employees *</Label>
-                  <div className="border border-input overflow-hidden bg-background">
+                  <div className="border border-input overflow-hidden bg-card">
                     {/* Search filter inside checkbox card */}
                     <div className="p-2 border-b border-border/50 bg-muted/10">
                       <Input
@@ -290,11 +298,14 @@ export function InviteDialog({
               {assignType === "branch" && (
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-muted-foreground">Select Branch *</Label>
-                  <FormSelect
+                  <SearchableSelect
                     value={branchId}
-                    onValueChange={(val) => setBranchId(val || "")}
+                    onChange={(val) => setBranchId(val || "")}
                     options={branchOptions}
                     placeholder="Select target branch..."
+                    searchPlaceholder="Search branch..."
+                    allowClear={false}
+                    className="rounded-none"
                   />
                 </div>
               )}
@@ -302,11 +313,14 @@ export function InviteDialog({
               {assignType === "department" && (
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-muted-foreground">Select Department *</Label>
-                  <FormSelect
+                  <SearchableSelect
                     value={departmentId}
-                    onValueChange={(val) => setDepartmentId(val || "")}
+                    onChange={(val) => setDepartmentId(val || "")}
                     options={deptOptions}
                     placeholder="Select target department..."
+                    searchPlaceholder="Search department..."
+                    allowClear={false}
+                    className="rounded-none"
                   />
                 </div>
               )}
@@ -330,23 +344,22 @@ export function InviteDialog({
                       <Label className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
                         <Calendar className="h-3 w-3" /> Date *
                       </Label>
-                      <Input
-                        type="date"
-                        required={isScheduled}
-                        min={new Date().toISOString().split("T")[0]}
+                      <DatePicker
                         value={scheduledAtDate}
-                        onChange={(e) => setScheduledAtDate(e.target.value)}
-                        className="h-8 text-xs"
+                        onChange={(val) => setScheduledAtDate(val)}
+                        minDate={new Date()}
+                        placeholder="Select date..."
+                        className="h-8 text-xs rounded-none"
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[10px] font-semibold text-muted-foreground">Time *</Label>
-                      <Input
-                        type="time"
-                        required={isScheduled}
+                      <Label className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
+                        <Clock className="h-3 w-3" /> Time *
+                      </Label>
+                      <TimePicker
                         value={scheduledAtTime}
-                        onChange={(e) => setScheduledAtTime(e.target.value)}
-                        className="h-8 text-xs"
+                        onChange={(val) => setScheduledAtTime(val)}
+                        className="h-8 text-xs rounded-none"
                       />
                     </div>
                   </div>
@@ -356,7 +369,7 @@ export function InviteDialog({
             </div>
           </ScrollArea>
 
-          <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 gap-2 bg-background">
+          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
               Cancel
             </Button>

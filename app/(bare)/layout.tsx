@@ -8,7 +8,6 @@ export default function BareLayout({
   return (
     <div className="h-full w-full">
       {children}
-      <FloatingBackButton />
     </div>
   );
 }

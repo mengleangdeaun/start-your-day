@@ -118,10 +118,10 @@ export function TableFilters({
       {onPerPageChange && perPage !== undefined && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground ml-auto shrink-0 select-none">
           <Select value={String(perPage)} onValueChange={(val) => onPerPageChange(Number(val))}>
-            <SelectTrigger size="sm" className=" min-w-[70px]">
+            <SelectTrigger size="sm" className=" min-w-18">
               <SelectValue placeholder={String(perPage)} />
             </SelectTrigger>
-            <SelectContent align="end" side='bottom' >
+            <SelectContent align="end" side='bottom' className=" min-w-18" >
               {perPageOptions.map((opt) => (
                 <SelectItem key={opt} value={String(opt)}>
                   {opt}

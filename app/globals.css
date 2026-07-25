@@ -35,7 +35,7 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
+  --background: oklch(97.015% 0.00011 271.152);
   --foreground: oklch(0.145 0 0);
   --sb-thumb-color: oklch(91.887% 0.0001 271.152);    /* light mode slate-300 */
   --sb-track-color: transparent;
@@ -217,7 +217,7 @@
     scrollbar-width: none;  /* Firefox */
   }
   .table-container{
-    @apply bg-neutral-50 dark:bg-neutral-900  border border-border rounded-none;
+    @apply bg-white dark:bg-neutral-900  border border-border rounded-none;
   }
 
   /* Contenteditable placeholder styling */

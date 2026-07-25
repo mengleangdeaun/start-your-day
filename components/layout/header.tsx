@@ -41,7 +41,7 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky! top-0 z-10 bg-background flex flex-row items-center justify-between px-4 h-14 border-b border-border shrink-0">
+    <header className="bg-sidebar flex flex-row items-center justify-between px-4 h-14 border-b border-border shrink-0">
       <div className="flex items-center gap-3">
         {/* Sidebar trigger */}
         <SidebarTrigger className="-ml-2" />

@@ -690,3 +690,31 @@ export async function getDepartmentsAction() {
     return { success: false, error: error.message || "Connection error while loading departments" };
   }
 }
+
+export async function getHrDashboardAction(filters: {
+  start_date?: string;
+  end_date?: string;
+  branch_id?: string | number;
+  department_id?: string | number;
+}) {
+  try {
+    const params = new URLSearchParams();
+    if (filters.start_date) params.append("start_date", filters.start_date);
+    if (filters.end_date) params.append("end_date", filters.end_date);
+    if (filters.branch_id && filters.branch_id !== "all") params.append("branch_id", String(filters.branch_id));
+    if (filters.department_id && filters.department_id !== "all") params.append("department_id", String(filters.department_id));
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await fetchWithAuth(`/hr/dashboard${queryString}`);
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to load HR dashboard data" };
+    }
+
+    return { success: true, data: result.data || result };
+  } catch (error: any) {
+    console.error("getHrDashboardAction error:", error);
+    return { success: false, error: error.message || "Failed to retrieve HR dashboard metrics" };
+  }
+}

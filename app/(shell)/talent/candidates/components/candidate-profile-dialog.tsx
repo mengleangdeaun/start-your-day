@@ -48,8 +48,8 @@ export function CandidateProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-6xl w-[95vw] h-[90vh] flex flex-col p-0 overflow-hidden bg-background">
-        <DialogHeader className="px-6 py-5 border-b shrink-0 bg-background">
+      <DialogContent className="sm:max-w-6xl w-[95vw] h-[90vh] flex flex-col p-0 overflow-hidden">
+        <DialogHeader className="px-6 py-5 border-b shrink-0">
           <DialogTitle>Candidate Detailed Application</DialogTitle>
         </DialogHeader>
 
@@ -125,9 +125,9 @@ export function CandidateProfileDialog({
                 
                 {/* Cover Letter */}
                 {profile?.cover_letter && (
-                  <div className="bg-card border p-5">
+                  <div className="bg-background border p-5">
                     <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-3">Cover Letter</h4>
-                    <p className="text-sm text-foreground whitespace-pre-line bg-muted/20 p-4 border border-border">
+                    <p className="text-sm text-foreground whitespace-pre-line bg-card p-4 border">
                       {profile.cover_letter}
                     </p>
                   </div>
@@ -148,7 +148,7 @@ export function CandidateProfileDialog({
                   {app.interviews && app.interviews.length > 0 ? (
                     <div className="space-y-3">
                       {app.interviews.map((int: any) => (
-                        <div key={int.id} className="bg-muted/10 border p-2 text-xs space-y-2.5">
+                        <div key={int.id} className="bg-card border p-2 text-xs space-y-2.5">
                           <div className="flex items-center justify-between border-b border-border/80 pb-2">
                             <div className="flex items-center gap-2">
                               <span className="flex items-center gap-1.5 font-bold text-foreground">
@@ -206,7 +206,7 @@ export function CandidateProfileDialog({
                   {app.feedbacks && app.feedbacks.length > 0 ? (
                     <div className="space-y-3">
                       {app.feedbacks.map((f: any, fIdx: number) => (
-                        <div key={fIdx} className="bg-muted/10 border p-2 text-xs space-y-3">
+                        <div key={fIdx} className="bg-card border p-2 text-xs space-y-3">
                           <div className="flex justify-between items-center border-b border-border/80 pb-2">
                             <span className="font-bold text-foreground">Reviewer: {f.interviewer?.full_name || 'System'}</span>
                             <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-background border">

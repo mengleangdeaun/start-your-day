@@ -107,7 +107,7 @@ function PageHeaderDescription({
   children: React.ReactNode;
 }) {
   return (
-    <p className={cn("text-sm text-muted-foreground", className)}>{children}</p>
+    <p className={cn("text-sm text-secondary-foreground", className)}>{children}</p>
   );
 }
 
