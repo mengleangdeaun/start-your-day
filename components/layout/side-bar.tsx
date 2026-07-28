@@ -264,7 +264,7 @@ export function AppSidebar() {
                             className={cn(
                               "flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-colors",
                               isSubActive
-                                ? "bg-primary/10 text-primary font-bold border-l-2 border-primary"
+                                ? "bg-primary/10 text-primary font-bold"
                                 : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                             )}
                           >

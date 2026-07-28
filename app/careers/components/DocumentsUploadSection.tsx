@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useRef } from "react";
-import { Upload, FileText, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Upload, X } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n/use-translation";
 
 interface DocumentsUploadSectionProps {
   cvFile: File | null;
@@ -20,6 +20,7 @@ export default function DocumentsUploadSection({
   coverLetter,
   setCoverLetter,
 }: DocumentsUploadSectionProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -28,15 +29,26 @@ export default function DocumentsUploadSection({
     }
   };
 
+  const getFileIconSrc = (fileName: string) => {
+    const ext = fileName.toLowerCase().split(".").pop();
+    if (ext === "pdf") {
+      return "/vector/PDF.svg";
+    }
+    if (ext === "doc" || ext === "docx") {
+      return "/vector/DOC.svg";
+    }
+    return "/vector/DOC.svg";
+  };
+
   return (
     <div className="space-y-4 p-5 border border-border bg-card">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-        4. Resume / CV & Cover Letter
+      <h3 className="text-xs font-bold uppercase tracking-wider text-primary border-b border-border pb-2">
+         {t("careers.apply.documentsSection.title")}
       </h3>
 
       <div className="space-y-2">
         <Label className="text-xs font-medium">
-          Upload CV / Resume <span className="text-destructive">*</span>
+          {t("careers.apply.documentsSection.resumeLabel")} <span className="text-destructive">*</span>
         </Label>
 
         <input
@@ -49,8 +61,12 @@ export default function DocumentsUploadSection({
 
         {cvFile ? (
           <div className="flex items-center justify-between p-3 border border-border bg-muted/20">
-            <div className="flex items-center gap-2.5">
-              <FileText className="h-5 w-5 text-primary shrink-0" />
+            <div className="flex items-center gap-3">
+              <img
+                src={getFileIconSrc(cvFile.name)}
+                alt="File type icon"
+                className="h-8 w-8 shrink-0 object-contain"
+              />
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-semibold text-foreground truncate">{cvFile.name}</span>
                 <span className="text-[11px] text-muted-foreground">
@@ -74,16 +90,16 @@ export default function DocumentsUploadSection({
             className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border hover:border-primary/50 bg-muted/10 cursor-pointer transition-colors text-center space-y-1.5"
           >
             <Upload className="h-6 w-6 text-muted-foreground" />
-            <span className="text-xs font-semibold text-foreground">Click to upload your CV</span>
-            <span className="text-[11px] text-muted-foreground">Supports PDF, DOC, DOCX (Max 10MB)</span>
+            <span className="text-xs font-semibold text-foreground">{t("careers.apply.documentsSection.dragDropResume")}</span>
+            <span className="text-[11px] text-muted-foreground">{t("careers.apply.documentsSection.resumeDesc")}</span>
           </div>
         )}
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs font-medium">Cover Letter / Additional Note (Optional)</Label>
+        <Label className="text-xs font-medium">{t("careers.apply.documentsSection.coverLetterLabel")}</Label>
         <Textarea
-          placeholder="Introduce yourself and explain why you're a great fit for this position..."
+          placeholder={t("careers.apply.documentsSection.coverLetterPlaceholder")}
           value={coverLetter}
           onChange={(e) => setCoverLetter(e.target.value)}
           rows={4}

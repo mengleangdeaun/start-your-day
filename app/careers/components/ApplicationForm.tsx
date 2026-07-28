@@ -23,7 +23,10 @@ interface ApplicationFormProps {
   slug: string;
 }
 
+import { useTranslation } from "@/lib/i18n/use-translation";
+
 export function ApplicationForm({ slug }: ApplicationFormProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { data: job, isLoading, isError } = usePublicJob(slug);
   const applyMutation = useApplyJob();
@@ -72,9 +75,9 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
       <div className="mx-auto max-w-xl px-4 py-12">
         <EmptyState
           icon={<Briefcase className="h-8 w-8" />}
-          title="Vacancy not available"
-          description="Failed to load vacancy details. Please try again later."
-          actionText="Back to all positions"
+          title={t("careers.jobDetail.notFound")}
+          description={t("careers.jobDetail.notFound")}
+          actionText={t("careers.jobDetail.backToVacancies")}
           actionLink="/careers"
         />
       </div>
@@ -180,9 +183,9 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-xl font-extrabold text-foreground">Application Received</h2>
+            <h2 className="text-xl font-extrabold text-foreground">{t("careers.apply.success.title")}</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Thank you for applying for <strong className="text-foreground">{job.title}</strong>. We have received your submission and will review it shortly.
+              {t("careers.apply.success.description")}
             </p>
           </div>
 
@@ -212,7 +215,7 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
             href="/careers"
             className={cn(buttonVariants({ variant: "default" }), "w-full text-xs font-semibold")}
           >
-            Back to Careers Portal
+            {t("careers.apply.success.backHome")}
           </Link>
         </div>
       </div>
@@ -220,17 +223,17 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
       <Link
         href={`/careers/${slug}`}
         className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
       >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to position
+        <ArrowLeft className="h-3.5 w-3.5" /> {t("careers.jobDetail.backToVacancies")}
       </Link>
 
       <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-foreground">Apply for {job.title}</h1>
-        <p className="text-xs text-muted-foreground">Please fill in your details accurately to proceed.</p>
+        <h1 className="text-2xl font-extrabold text-foreground">{t("careers.apply.submittingFor", { title: job.title })}</h1>
+        <p className="text-xs text-muted-foreground">{t("careers.apply.personalSection.subtitle")}</p>
       </div>
 
       {showChecklist ? (
@@ -320,7 +323,7 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
 
           <div className="flex justify-end">
             <Button type="submit" size="lg" className="w-full sm:w-auto text-xs font-bold uppercase tracking-wider">
-              Review Application
+              {t("careers.apply.steps.review")}
             </Button>
           </div>
         </form>

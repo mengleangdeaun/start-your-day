@@ -12,12 +12,14 @@ import { cn } from "@/lib/utils";
 
 import { useQuizSession, useStartQuiz, useSubmitQuiz } from "../hooks/useQuizEngine";
 import QuizEngineSkeleton from "./skeletons/QuizEngineSkeleton";
+import { useTranslation } from "@/lib/i18n/use-translation";
 
 interface QuizEngineProps {
   token: string;
 }
 
 export function QuizEngine({ token }: QuizEngineProps) {
+  const { t } = useTranslation();
   const { data: sessionData, isLoading, isError } = useQuizSession(token);
   const startQuizMutation = useStartQuiz(token);
   const submitQuizMutation = useSubmitQuiz(token);
@@ -26,8 +28,10 @@ export function QuizEngine({ token }: QuizEngineProps) {
   const [completed, setCompleted] = useState(false);
   const [answers, setAnswers] = useState<Record<number, { selected_options?: number[]; text_answer?: string }>>({});
 
-  const [candidateUlid, setCandidateUlid] = useState<string | null>(null);
-  const [botUsername, setBotUsername] = useState("sccg_bot");
+  const [submitResult, setSubmitResult] = useState<{ candidate_ulid?: string; bot_username?: string } | null>(null);
+
+  const candidateUlid = submitResult?.candidate_ulid || sessionData?.candidate_ulid || null;
+  const botUsername = submitResult?.bot_username || sessionData?.bot_username || "scchiring_bot";
 
   // Timer states
   const [timeRemaining, setTimeRemaining] = useState(0);
@@ -45,23 +49,69 @@ export function QuizEngine({ token }: QuizEngineProps) {
 
   const quizData = sessionData?.quiz;
 
-  useEffect(() => {
-    if (sessionData) {
-      if (sessionData.candidate_ulid) setCandidateUlid(sessionData.candidate_ulid);
-      if (sessionData.bot_username) setBotUsername(sessionData.bot_username);
+  // Sync initial quiz state during render when sessionData loads (React 19 pattern to avoid cascading render effects)
+  const [prevSessionData, setPrevSessionData] = useState<typeof sessionData | null>(null);
 
-      if (sessionData.started_at) {
-        setStarted(true);
-        const startedTime = new Date(sessionData.started_at).getTime();
-        const nowTime = Date.now();
-        const elapsed = Math.floor((nowTime - startedTime) / 1000);
-        const remaining = Math.max(0, (sessionData.quiz?.duration || 0) - elapsed);
-        setTimeRemaining(remaining);
-      } else {
-        setTimeRemaining(sessionData.quiz?.duration || 0);
-      }
+  if (sessionData && sessionData !== prevSessionData) {
+    setPrevSessionData(sessionData);
+
+    if (sessionData.started_at) {
+      setStarted(true);
+      const startedTime = new Date(sessionData.started_at).getTime();
+      const elapsed = Math.floor((Date.now() - startedTime) / 1000);
+      const remaining = Math.max(0, (sessionData.quiz?.duration || 0) - elapsed);
+      setTimeRemaining(remaining);
+    } else if (sessionData.quiz?.duration) {
+      setTimeRemaining(sessionData.quiz.duration);
     }
-  }, [sessionData]);
+  }
+
+  const buildPayload = () => {
+    if (!quizData) return [];
+    return quizData.questions.map((q) => {
+      const ans = answers[q.id] || {};
+      return {
+        question_id: q.id,
+        selected_options: ans.selected_options || [],
+        text_answer: ans.text_answer || "",
+      };
+    });
+  };
+
+  const handleSubmit = async () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    const payload = buildPayload();
+
+    try {
+      const res = await submitQuizMutation.mutateAsync(payload);
+      if (res) setSubmitResult(res);
+      setCompleted(true);
+      toast.success("Test submitted successfully!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to submit quiz");
+    }
+  };
+
+  const handleAutoSubmit = async (
+    reasonMessage: string,
+    isIdle = false,
+    isDisqualified = false
+  ) => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (reasonMessage) toast.warning(reasonMessage, { duration: 5000 });
+
+    const payload = buildPayload();
+    try {
+      const res = await submitQuizMutation.mutateAsync(payload);
+      if (res) setSubmitResult(res);
+
+      if (isDisqualified) setDisqualified(true);
+      else setCompleted(true);
+    } catch {
+      if (isDisqualified) setDisqualified(true);
+      else setCompleted(true);
+    }
+  };
 
   // Main Quiz & Inactivity Timer Interval
   useEffect(() => {
@@ -261,55 +311,6 @@ export function QuizEngine({ token }: QuizEngineProps) {
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
 
-  const buildPayload = () => {
-    if (!quizData) return [];
-    return quizData.questions.map((q) => {
-      const ans = answers[q.id] || {};
-      return {
-        question_id: q.id,
-        selected_options: ans.selected_options || [],
-        text_answer: ans.text_answer || "",
-      };
-    });
-  };
-
-  const handleSubmit = async () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    const payload = buildPayload();
-
-    try {
-      const res = await submitQuizMutation.mutateAsync(payload);
-      if (res?.candidate_ulid) setCandidateUlid(res.candidate_ulid);
-      if (res?.bot_username) setBotUsername(res.bot_username);
-      setCompleted(true);
-      toast.success("Test submitted successfully!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to submit quiz");
-    }
-  };
-
-  const handleAutoSubmit = async (
-    reasonMessage: string,
-    isIdle = false,
-    isDisqualified = false
-  ) => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (reasonMessage) toast.warning(reasonMessage, { duration: 5000 });
-
-    const payload = buildPayload();
-    try {
-      const res = await submitQuizMutation.mutateAsync(payload);
-      if (res?.candidate_ulid) setCandidateUlid(res.candidate_ulid);
-      if (res?.bot_username) setBotUsername(res.bot_username);
-
-      if (isDisqualified) setDisqualified(true);
-      else setCompleted(true);
-    } catch {
-      if (isDisqualified) setDisqualified(true);
-      else setCompleted(true);
-    }
-  };
-
   if (isLoading) return <QuizEngineSkeleton />;
 
   if (isError || !sessionData || !quizData) {
@@ -324,7 +325,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
           href="/careers"
           className={cn(buttonVariants({ variant: "default", size: "sm" }), "text-xs")}
         >
-          Back to Careers Portal
+          {t("careers.apply.success.backHome")}
         </Link>
       </div>
     );
@@ -346,7 +347,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
             href="/careers"
             className={cn(buttonVariants({ variant: "outline" }), "text-xs")}
           >
-            Back to Careers Portal
+            {t("careers.apply.success.backHome")}
           </Link>
         </div>
       </div>
@@ -362,9 +363,9 @@ export function QuizEngine({ token }: QuizEngineProps) {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-extrabold text-foreground">Test Completed</h2>
+            <h2 className="text-2xl font-extrabold text-foreground">{t("careers.apply.success.title")}</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Your answers have been securely recorded. Our HR team will review your application and assessment score.
+              {t("careers.apply.success.description")}
             </p>
           </div>
 
@@ -394,7 +395,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
             href="/careers"
             className={cn(buttonVariants({ variant: "default" }), "w-full text-xs font-semibold")}
           >
-            Back to Careers Portal
+            {t("careers.apply.success.backHome")}
           </Link>
         </div>
       </div>
@@ -407,7 +408,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
         <div className="p-6 border border-border bg-card space-y-4">
           <div className="space-y-1 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">{quizData.title}</h1>
-            <p className="text-xs text-muted-foreground">Capacity Assessment</p>
+            <p className="text-xs text-muted-foreground">{t("careers.apply.quizSection.title")}</p>
           </div>
 
           <div className="p-4 border border-border bg-muted/20 text-xs space-y-2 text-muted-foreground">
@@ -458,7 +459,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
       <div className="p-4 border border-border bg-card flex items-center justify-between">
         <div className="space-y-0.5">
           <span className="text-xs font-bold text-foreground">
-            Question {currentQuestionIndex + 1} of {quizData.questions.length}
+            {t("careers.apply.quizSection.questionCount", { current: currentQuestionIndex + 1, total: quizData.questions.length })}
           </span>
           <span className="text-[11px] text-rose-600 dark:text-rose-400 block font-semibold">
             Focus Warnings: {tabSwitchCount}/3
@@ -528,7 +529,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
           disabled={currentQuestionIndex === 0}
           className="text-xs"
         >
-          Previous
+          {t("careers.apply.quizSection.previousQuestion")}
         </Button>
 
         {currentQuestionIndex < quizData.questions.length - 1 ? (
@@ -536,7 +537,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
             onClick={() => setCurrentQuestionIndex((prev) => prev + 1)}
             className="text-xs font-bold"
           >
-            Next Question
+            {t("careers.apply.quizSection.nextQuestion")}
           </Button>
         ) : (
           <Button
@@ -545,7 +546,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
             className="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white"
           >
             {submitQuizMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Submit Test
+            {t("careers.apply.quizSection.finishQuiz")}
           </Button>
         )}
       </div>

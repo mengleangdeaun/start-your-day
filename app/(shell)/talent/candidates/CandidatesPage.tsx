@@ -9,13 +9,6 @@ import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { TableFilters } from "@/components/shared/table-filters";
 import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import {
   Pagination,
   PaginationContent,
   PaginationItem,

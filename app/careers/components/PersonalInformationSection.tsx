@@ -2,7 +2,9 @@
 
 import React from "react";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { useTranslation } from "@/lib/i18n/use-translation";
 
 interface PersonalInformationSectionProps {
   fullName: string;
@@ -53,128 +55,158 @@ export default function PersonalInformationSection({
   telegram,
   setTelegram,
 }: PersonalInformationSectionProps) {
+  const { t } = useTranslation();
+
   return (
-    <div className="space-y-4 p-5 border border-border bg-card">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-        1. Personal Details & Social Links
+    <div className="space-y-5 p-6 border border-border bg-card">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-primary border-b border-border pb-2">
+        {t("careers.apply.personalSection.title")}
       </h3>
 
+      {/* General Personal Details */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs font-medium">
-            Full Name <span className="text-destructive">*</span>
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">
+            {t("careers.apply.personalSection.fullName")} <span className="text-destructive font-extrabold ml-0.5 text-xs">*</span>
           </Label>
           <Input
-            placeholder="John Doe"
+            type="text"
+            required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            required
             className="text-xs"
+            placeholder={t("careers.apply.personalSection.fullNamePlaceholder")}
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">
-            Email Address <span className="text-destructive">*</span>
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">
+            {t("careers.apply.personalSection.email")}
           </Label>
           <Input
             type="email"
-            placeholder="john@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            required
             className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">
-            Phone Number <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            type="tel"
-            placeholder="+855 12 345 678"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-            className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Age</Label>
-          <Input
-            type="number"
-            placeholder="25"
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Telegram Username</Label>
-          <Input
-            placeholder="@username"
-            value={telegram}
-            onChange={(e) => setTelegram(e.target.value)}
-            className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs font-medium">Current Address</Label>
-          <Input
-            placeholder="Phnom Penh, Cambodia"
-            value={currentAddress}
-            onChange={(e) => setCurrentAddress(e.target.value)}
-            className="text-xs"
+            placeholder={t("careers.apply.personalSection.emailPlaceholder")}
           />
         </div>
       </div>
 
-      <div className="pt-2 border-t border-border/50">
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-3">
-          Social Media & Portfolio Links (Optional)
-        </span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <Label className="text-[11px] text-muted-foreground">LinkedIn Profile</Label>
-            <Input
-              placeholder="https://linkedin.com/in/username"
-              value={linkedin}
-              onChange={(e) => setLinkedin(e.target.value)}
-              className="text-xs"
-            />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="sm:col-span-2 space-y-1">
+          <Label className="text-xs font-medium text-foreground">
+            {t("careers.apply.personalSection.phone")} <span className="text-destructive font-extrabold ml-0.5 text-xs">*</span>
+          </Label>
+          <Input
+            type="tel"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="text-xs"
+            placeholder={t("careers.apply.personalSection.phonePlaceholder")}
+          />
+        </div>
 
-          <div>
-            <Label className="text-[11px] text-muted-foreground">Portfolio / Website</Label>
-            <Input
-              placeholder="https://myportfolio.com"
-              value={portfolio}
-              onChange={(e) => setPortfolio(e.target.value)}
-              className="text-xs"
-            />
-          </div>
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">
+            {t("careers.apply.personalSection.age")}
+          </Label>
+          <Input
+            type="number"
+            min="1"
+            max="120"
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
+            className="text-xs"
+            placeholder="25"
+          />
+        </div>
+      </div>
 
-          <div>
-            <Label className="text-[11px] text-muted-foreground">Facebook</Label>
+      <div className="space-y-1">
+        <Label className="text-xs font-medium text-foreground">
+          {t("careers.apply.personalSection.address")}
+        </Label>
+        <Textarea
+          rows={2}
+          value={currentAddress}
+          onChange={(e) => setCurrentAddress(e.target.value)}
+          className="text-xs resize-y"
+          placeholder={t("careers.apply.personalSection.addressPlaceholder")}
+        />
+      </div>
+
+      {/* Social Media Sub-Section */}
+      <div className="pt-3 border-t border-border/50 space-y-3">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          {t("careers.apply.socialSection.title")}
+        </h4>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <Label className="text-xs font-medium text-muted-foreground">{t("careers.apply.personalSection.facebook")}</Label>
             <Input
-              placeholder="https://facebook.com/username"
+              type="text"
               value={facebook}
               onChange={(e) => setFacebook(e.target.value)}
               className="text-xs"
+              placeholder="https://facebook.com/username"
             />
           </div>
 
-          <div>
-            <Label className="text-[11px] text-muted-foreground">Other Links</Label>
+          <div className="space-y-1">
+            <Label className="text-xs font-medium text-muted-foreground">{t("careers.apply.personalSection.tiktok")}</Label>
             <Input
-              placeholder="GitHub, TikTok, Behance..."
+              type="text"
+              value={tiktok}
+              onChange={(e) => setTiktok(e.target.value)}
+              className="text-xs"
+              placeholder="https://tiktok.com/@username"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs font-medium text-muted-foreground">{t("careers.apply.personalSection.linkedin")}</Label>
+            <Input
+              type="text"
+              value={linkedin}
+              onChange={(e) => setLinkedin(e.target.value)}
+              className="text-xs"
+              placeholder="https://linkedin.com/in/username"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs font-medium text-muted-foreground">{t("careers.apply.personalSection.telegram")}</Label>
+            <Input
+              type="text"
+              value={telegram}
+              onChange={(e) => setTelegram(e.target.value)}
+              className="text-xs"
+              placeholder="@username"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs font-medium text-muted-foreground">{t("careers.apply.personalSection.portfolio")}</Label>
+            <Input
+              type="text"
+              value={portfolio}
+              onChange={(e) => setPortfolio(e.target.value)}
+              className="text-xs"
+              placeholder="https://portfolio.com"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs font-medium text-muted-foreground">{t("careers.apply.personalSection.otherLinks")}</Label>
+            <Input
+              type="text"
               value={otherLinks}
               onChange={(e) => setOtherLinks(e.target.value)}
               className="text-xs"
+              placeholder="https://github.com/username"
             />
           </div>
         </div>

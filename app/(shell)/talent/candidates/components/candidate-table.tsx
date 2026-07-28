@@ -105,6 +105,15 @@ export function CandidateTable({
                 })
               : "—";
 
+            const exp = app.candidate?.years_experience ?? (app as any).years_experience;
+            const curSalary = app.candidate?.current_salary ?? (app as any).current_salary;
+            const expSalary = app.candidate?.expected_salary ?? (app as any).expected_salary;
+
+            const expDisplay = exp !== undefined && exp !== null && exp !== "" ? `${exp} Yrs` : "—";
+            const curDisplay = curSalary !== undefined && curSalary !== null && curSalary !== "" ? `$${Number(curSalary).toLocaleString()}` : "—";
+            const expSalaryDisplay = expSalary !== undefined && expSalary !== null && expSalary !== "" ? `$${Number(expSalary).toLocaleString()}` : "—";
+            const salaryDisplay = (curDisplay === "—" && expSalaryDisplay === "—") ? "—" : `${curDisplay} / ${expSalaryDisplay}`;
+
             return (
               <TableRow key={app.id} className={isFetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
                 <TableCell className="font-mono text-xs text-muted-foreground">{absoluteIndex}</TableCell>
@@ -118,11 +127,10 @@ export function CandidateTable({
                   {app.job_posting?.title || "N/A"}
                 </TableCell>
                 <TableCell className="font-mono text-xs">
-                  {app.candidate?.years_experience ?? "-"}
+                  {expDisplay}
                 </TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">
-                  {app.candidate?.current_salary ? `$${Number(app.candidate.current_salary).toLocaleString()}` : "-"} / 
-                  {app.candidate?.expected_salary ? ` $${Number(app.candidate.expected_salary).toLocaleString()}` : " -"}
+                  {salaryDisplay}
                 </TableCell>
                 <TableCell className="text-center font-mono text-xs">
                   {app.status === 'test_in_progress' ? (

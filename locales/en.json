@@ -1,0 +1,147 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "back": "Back",
+    "submit": "Submit",
+    "saving": "Saving...",
+    "submitting": "Submitting...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "next": "Next Step",
+    "previous": "Previous Step",
+    "optional": "Optional",
+    "required": "Required",
+    "clearFilters": "Clear Filters"
+  },
+  "careers": {
+    "nav": {
+      "title": "SCC Group",
+      "subtitle": "Careers",
+      "allOpenings": "All Openings",
+      "switchLanguage": "Language"
+    },
+    "footer": {
+      "hiring": "SCC Hiring",
+      "joinTeam": "Join our team of professionals.",
+      "contactPhones": "060 239 456 / 089 222 027",
+      "telegram1": "@SCCHiring",
+      "telegram2": "@sccrecruitment",
+      "copyright": "© {{year}} SCC Group. All rights reserved."
+    },
+    "jobList": {
+      "bannerTitle": "Join Our Team",
+      "bannerDescription": "Discover open positions, learn more about each role, and complete our capacity assessment to begin your application.",
+      "searchPlaceholder": "Search positions...",
+      "allCategory": "All",
+      "urgent": "Urgent",
+      "highPriority": "High Priority",
+      "toBeDiscussed": "To be discussed",
+      "viewVacancy": "View Vacancy",
+      "noVacanciesTitle": "No vacancies match your search criteria.",
+      "fetchError": "Failed to load vacancies. Please try again later."
+    },
+    "jobDetail": {
+      "backToVacancies": "Back to Open Vacancies",
+      "applyNow": "Apply for this Position",
+      "applyForPosition": "Apply for this Position",
+      "postedOn": "Posted on",
+      "applyBefore": "Apply before: {{date}}",
+      "salaryRange": "Salary: ${{min}} - ${{max}}",
+      "competitiveSalary": "Competitive salary range",
+      "location": "Location",
+      "employmentType": "Employment Type",
+      "category": "Category",
+      "jobDescription": "Role Description",
+      "requirements": "Key Requirements & Qualifications",
+      "notFound": "Vacancy not found or no longer available."
+    },
+    "apply": {
+      "title": "Application Form",
+      "submittingFor": "Applying for {{title}}",
+      "steps": {
+        "personal": "Personal Info",
+        "professional": "Professional Info",
+        "documents": "Documents Upload",
+        "questions": "Additional Questions",
+        "quiz": "Capacity Quiz",
+        "review": "Review & Submit"
+      },
+      "personalSection": {
+        "title": "1. Personal Information",
+        "subtitle": "Please provide your contact and identity details.",
+        "fullName": "Full Name",
+        "fullNamePlaceholder": "Sok Sabay",
+        "email": "Email (Optional)",
+        "emailPlaceholder": "sabaysok168@gmail.com",
+        "phone": "Phone Number",
+        "phonePlaceholder": "012345678",
+        "age": "Age",
+        "address": "Current Address",
+        "addressPlaceholder": "House No. 123, Street 234, Sangkat Chaktomuk, Khan Daun Penh, Phnom Penh",
+        "facebook": "Facebook Profile",
+        "tiktok": "TikTok Profile",
+        "linkedin": "LinkedIn Profile",
+        "telegram": "Telegram Username",
+        "portfolio": "Portfolio Link",
+        "otherLinks": "Other Links"
+      },
+      "socialSection": {
+        "title": "Social Media & Social Links"
+      },
+      "professionalSection": {
+        "title": "2. Professional Information",
+        "subtitle": "Tell us about your background and qualifications.",
+        "currentPosition": "Current Position",
+        "currentPositionPlaceholder": "e.g. Frontend Developer",
+        "currentCompany": "Current Company",
+        "currentCompanyPlaceholder": "e.g. Tech Solution Co., Ltd",
+        "yearsOfExperience": "Years of Experience",
+        "yearsOfExperiencePlaceholder": "1.5",
+        "currentSalary": "Current Salary (USD)",
+        "currentSalaryPlaceholder": "400",
+        "expectedSalary": "Expected Salary (USD)",
+        "expectedSalaryPlaceholder": "500",
+        "howHeardAbout": "How did you hear about this vacancy?",
+        "selectSource": "Select source",
+        "availableStartDate": "Available Start Date"
+      },
+      "documentsSection": {
+        "title": "3. Documents & Attachments",
+        "subtitle": "Upload your resume/CV and cover letter.",
+        "resumeLabel": "Curriculum Vitae (CV) / Resume",
+        "resumeDesc": "PDF, DOC, DOCX up to 10MB",
+        "dragDropResume": "Drag & drop your CV here, or browse",
+        "coverLetterLabel": "Cover Letter (Optional)",
+        "coverLetterPlaceholder": "Introduce yourself and explain why you're a great fit for this position..."
+      },
+      "questionsSection": {
+        "title": "Additional Questions",
+        "subtitle": "Please answer these job-specific questions.",
+        "noQuestions": "No additional questions for this position."
+      },
+      "quizSection": {
+        "title": "Capacity & Knowledge Assessment",
+        "subtitle": "Complete the short evaluation to demonstrate your skill fit.",
+        "timeRemaining": "Time Remaining",
+        "questionCount": "Question {{current}} of {{total}}",
+        "previousQuestion": "Previous",
+        "nextQuestion": "Next Question",
+        "finishQuiz": "Finish Assessment",
+        "noQuiz": "No quiz assessment required for this role."
+      },
+      "checklistSection": {
+        "title": "Review & Confirm Application",
+        "subtitle": "Please review all information before submitting.",
+        "readyToSubmit": "Ready to Submit Application",
+        "termsNotice": "By clicking submit, you confirm that all provided details are accurate and truthful.",
+        "submitApplication": "Submit Application"
+      },
+      "success": {
+        "title": "Application Submitted Successfully!",
+        "description": "Thank you for applying. Our recruitment team will review your submission and contact you soon.",
+        "backHome": "Back to Careers Home"
+      }
+    }
+  }
+}

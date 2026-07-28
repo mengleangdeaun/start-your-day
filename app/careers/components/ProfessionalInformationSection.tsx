@@ -3,6 +3,7 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useTranslation } from "@/lib/i18n/use-translation";
 
 interface ProfessionalInformationSectionProps {
   currentPosition: string;
@@ -37,80 +38,109 @@ export default function ProfessionalInformationSection({
   availableStartDate,
   setAvailableStartDate,
 }: ProfessionalInformationSectionProps) {
+  const { t } = useTranslation();
+
   return (
-    <div className="space-y-4 p-5 border border-border bg-card">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-        2. Professional Background & Expectation
+    <div className="space-y-4 p-6 border border-border bg-card">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-primary border-b border-border pb-2">
+        {t("careers.apply.professionalSection.title")}
       </h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Current Position / Title</Label>
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.currentPosition")}</Label>
           <Input
-            placeholder="Frontend Developer"
+            type="text"
             value={currentPosition}
             onChange={(e) => setCurrentPosition(e.target.value)}
             className="text-xs"
+            placeholder={t("careers.apply.professionalSection.currentPositionPlaceholder")}
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Current Employer / Company</Label>
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.currentCompany")}</Label>
           <Input
-            placeholder="Tech Solutions Co."
+            type="text"
             value={currentCompany}
             onChange={(e) => setCurrentCompany(e.target.value)}
             className="text-xs"
+            placeholder={t("careers.apply.professionalSection.currentCompanyPlaceholder")}
           />
         </div>
+      </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Years of Experience</Label>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.yearsOfExperience")}</Label>
           <Input
-            placeholder="3 years"
+            type="number"
+            step="0.1"
+            min="0"
             value={yearsExperience}
             onChange={(e) => setYearsExperience(e.target.value)}
             className="text-xs"
+            placeholder={t("careers.apply.professionalSection.yearsOfExperiencePlaceholder")}
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Earliest Available Start Date</Label>
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.currentSalary")}</Label>
+          <Input
+            type="number"
+            min="0"
+            value={currentSalary}
+            onChange={(e) => setCurrentSalary(e.target.value)}
+            className="text-xs"
+            placeholder={t("careers.apply.professionalSection.currentSalaryPlaceholder")}
+          />
+        </div>
+
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.expectedSalary")}</Label>
+          <Input
+            type="number"
+            min="0"
+            value={expectedSalary}
+            onChange={(e) => setExpectedSalary(e.target.value)}
+            className="text-xs"
+            placeholder={t("careers.apply.professionalSection.expectedSalaryPlaceholder")}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">
+            {t("careers.apply.professionalSection.howHeardAbout")}
+          </Label>
+          <select
+            value={howHeardAbout}
+            onChange={(e) => setHowHeardAbout(e.target.value)}
+            className="w-full bg-background border border-border px-3 py-2 text-xs focus:outline-none focus:border-primary transition-colors cursor-pointer rounded-none"
+          >
+            <option value="">{t("careers.apply.professionalSection.selectSource")}</option>
+            <option value="Facebook">Facebook</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Telegram">Telegram</option>
+            <option value="LinkedIn">LinkedIn</option>
+            <option value="Job Board">Job Board</option>
+            <option value="Company Website">Company Website</option>
+            <option value="Khmer24">Khmer24</option>
+            <option value="Referral">Referral</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div className="space-y-1">
+          <Label className="text-xs font-medium text-foreground">
+            {t("careers.apply.professionalSection.availableStartDate")}
+          </Label>
           <Input
             type="date"
             value={availableStartDate}
             onChange={(e) => setAvailableStartDate(e.target.value)}
-            className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Current Salary ($)</Label>
-          <Input
-            placeholder="e.g. $800"
-            value={currentSalary}
-            onChange={(e) => setCurrentSalary(e.target.value)}
-            className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Expected Salary ($)</Label>
-          <Input
-            placeholder="e.g. $1,200"
-            value={expectedSalary}
-            onChange={(e) => setExpectedSalary(e.target.value)}
-            className="text-xs"
-          />
-        </div>
-
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs font-medium">How did you hear about this position?</Label>
-          <Input
-            placeholder="LinkedIn, Referral, Facebook, Job Board..."
-            value={howHeardAbout}
-            onChange={(e) => setHowHeardAbout(e.target.value)}
-            className="text-xs"
+            className="text-xs cursor-pointer"
           />
         </div>
       </div>

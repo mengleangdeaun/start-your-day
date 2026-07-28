@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectTrigger,
-  SelectValue,
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
@@ -24,6 +23,20 @@ interface TrainingFiltersProps {
   departments: Department[];
   onClearFilters: () => void;
 }
+
+const RESOURCE_TYPE_LABELS: Record<string, string> = {
+  google_slide: "Google Slide",
+  canva: "Canva",
+  google_doc: "Google Doc",
+  pdf: "PDF",
+  video: "Video",
+  other: "Other",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  inactive: "Inactive",
+};
 
 export function TrainingFilters({
   search,
@@ -51,8 +64,12 @@ export function TrainingFilters({
 
       <div>
         <Select value={resourceType} onValueChange={(val) => onResourceTypeChange(val || "")}>
-          <SelectTrigger className="h-9 w-fit">
-            <SelectValue placeholder="All Types" />
+          <SelectTrigger className="h-8.5! w-fit min-w-[130px]">
+            {resourceType && RESOURCE_TYPE_LABELS[resourceType] ? (
+              <span className="text-xs text-foreground font-medium">{RESOURCE_TYPE_LABELS[resourceType]}</span>
+            ) : (
+              <span className="text-xs text-muted-foreground">All Types</span>
+            )}
           </SelectTrigger>
           <SelectContent align="end">
             <SelectItem value="">All Types</SelectItem>
@@ -66,24 +83,28 @@ export function TrainingFilters({
         </Select>
       </div>
 
-<div>
-  {departments.length > 0 && (
-    <div className="w-[200px]">
-      <SearchableSelect
-        options={departments.map((d) => ({ value: String(d.id), label: d.name }))}
-        value={departmentId}
-        onChange={onDepartmentChange}
-        placeholder="All Departments"
-        searchPlaceholder="Search departments..."
-      />
-    </div>
-  )}
-</div>
+      <div>
+        {departments.length > 0 && (
+          <div className="w-[200px]">
+            <SearchableSelect
+              options={departments.map((d) => ({ value: String(d.id), label: d.name }))}
+              value={departmentId}
+              onChange={onDepartmentChange}
+              placeholder="All Departments"
+              searchPlaceholder="Search departments..."
+            />
+          </div>
+        )}
+      </div>
 
       <div>
         <Select value={status} onValueChange={(val) => onStatusChange(val || "")}>
-          <SelectTrigger className="h-9 w-fit">
-            <SelectValue placeholder="All Statuses" />
+          <SelectTrigger className="h-8.5! w-fit min-w-[120px]">
+            {status && STATUS_LABELS[status] ? (
+              <span className="text-xs text-foreground font-medium">{STATUS_LABELS[status]}</span>
+            ) : (
+              <span className="text-xs text-muted-foreground">All Statuses</span>
+            )}
           </SelectTrigger>
           <SelectContent align="end">
             <SelectItem value="">All Statuses</SelectItem>
@@ -98,7 +119,7 @@ export function TrainingFilters({
           variant="ghost" 
           size="sm" 
           onClick={onClearFilters} 
-          className="h-9 px-3 text-muted-foreground hover:text-foreground"
+          className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <X className="h-4 w-4 mr-1.5" />
           Clear Filters

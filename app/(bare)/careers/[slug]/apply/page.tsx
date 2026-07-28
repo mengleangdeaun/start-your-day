@@ -1,13 +1,20 @@
+import type { Metadata } from "next";
 import { Navbar } from "@/app/careers/components/Navbar";
 import { Footer } from "@/app/careers/components/Footer";
 import { ApplicationForm } from "@/app/careers/components/ApplicationForm";
 
-export const metadata = {
-  title: "Submit Job Application",
-};
-
 interface ApplicationPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: ApplicationPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const formattedSlug = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+  return {
+    title: `Apply for ${formattedSlug} — Start Your Day`,
+    description: `Submit your job application for ${formattedSlug}. Fill in your personal details, upload your CV, and complete the assessment.`,
+  };
 }
 
 export default async function ApplicationPage({ params }: ApplicationPageProps) {

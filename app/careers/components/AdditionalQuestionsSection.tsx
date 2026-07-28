@@ -14,17 +14,20 @@ interface AdditionalQuestionsSectionProps {
   onAnswerChange: (label: string, value: any) => void;
 }
 
+import { useTranslation } from "@/lib/i18n/use-translation";
+
 export default function AdditionalQuestionsSection({
   customQuestions = [],
   customAnswers,
   onAnswerChange,
 }: AdditionalQuestionsSectionProps) {
+  const { t } = useTranslation();
   if (customQuestions.length === 0) return null;
 
   return (
     <div className="space-y-4 p-5 border border-border bg-card">
       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-        3. Position-Specific Questions
+        {t("careers.apply.questionsSection.title")}
       </h3>
 
       <div className="space-y-4">

@@ -1,16 +1,18 @@
-import React, { useState } from "react";
-import { FileText, Star, Calendar, MapPin, Notebook, ArrowDownToLine, Loader2, Maximize2 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { FileText, Star, Calendar, MapPin, Notebook, ArrowDownToLine, Loader2, Maximize2, AlertCircle, Globe, Send, Link2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ActionButton } from "@/components/shared/action-button";
 import { FormSelect } from "@/components/form-select";
 import { PdfPreview } from "@/components/shared/pdf-preview";
 import { Application } from "../types";
+import { cn } from "@/lib/utils";
 
 interface CandidateProfileDialogProps {
   open: boolean;
@@ -34,14 +36,91 @@ export function CandidateProfileDialog({
   onDeleteInterview,
 }: CandidateProfileDialogProps) {
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
-
-  if (!app && !isLoading) return null;
+  const [cvBlobUrl, setCvBlobUrl] = useState<string | null>(null);
+  const [isDocFileType, setIsDocFileType] = useState(false);
+  const [cvError, setCvError] = useState(false);
 
   const profile = app?.candidate;
   const cvCandidateId = app?.candidate_id || app?.candidate?.id || app?.id;
-  const cvUrl = profile?.cv_url || (cvCandidateId
-    ? `/api/talent/candidates/${cvCandidateId}/cv?candidate_id=${cvCandidateId}`
-    : "");
+  const rawCvUrl = profile?.cv_url || "";
+  const candidateName = profile?.full_name || "Candidate";
+  const hasCv = Boolean(rawCvUrl || cvCandidateId);
+
+  // Pass candidate name and cv_url as query params so proxy sets correct CandidateName_CV.pdf/docx filename
+  const cvUrl = cvCandidateId
+    ? `/api/talent/candidates/${cvCandidateId}/cv?candidate_id=${cvCandidateId}&name=${encodeURIComponent(candidateName)}&cv_url=${encodeURIComponent(rawCvUrl)}`
+    : (rawCvUrl ? `/api/talent/candidates/preview/cv?name=${encodeURIComponent(candidateName)}&cv_url=${encodeURIComponent(rawCvUrl)}` : "");
+
+  // Derived loading state to avoid calling setState synchronously within an effect body (React 19 pattern)
+  const isCvLoading = Boolean(open && cvUrl && hasCv && !cvBlobUrl && !cvError);
+
+  // Load PDF / Document as in-memory Blob to prevent browser auto-downloads when embedding in iframe
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+
+    if (open && cvUrl && hasCv) {
+      fetch(cvUrl)
+        .then((res) => {
+          if (!res.ok) {
+            if (active) setCvError(true);
+            return null;
+          }
+          const contentType = (res.headers.get("content-type") || "").toLowerCase();
+          const isDoc =
+            contentType.includes("word") ||
+            contentType.includes("officedocument") ||
+            contentType.includes("msword") ||
+            rawCvUrl.toLowerCase().endsWith(".doc") ||
+            rawCvUrl.toLowerCase().endsWith(".docx");
+
+          if (isDoc && active) {
+            setIsDocFileType(true);
+          }
+          return res.blob();
+        })
+        .then((blob) => {
+          if (!active || !blob) return;
+          const isDoc =
+            blob.type.includes("word") ||
+            blob.type.includes("officedocument") ||
+            blob.type.includes("msword") ||
+            rawCvUrl.toLowerCase().endsWith(".doc") ||
+            rawCvUrl.toLowerCase().endsWith(".docx");
+
+          if (isDoc) {
+            setIsDocFileType(true);
+          }
+
+          const pdfBlob = new Blob([blob], {
+            type: isDoc ? blob.type : "application/pdf",
+          });
+
+          createdUrl = URL.createObjectURL(pdfBlob);
+          setCvBlobUrl(createdUrl);
+        })
+        .catch((err) => {
+          if (!active) return;
+          console.warn("CV loading warning:", err);
+          setCvError(true);
+        });
+    } else {
+      setCvBlobUrl(null);
+      setIsDocFileType(false);
+      setCvError(false);
+    }
+
+    return () => {
+      active = false;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [open, cvUrl, hasCv, rawCvUrl]);
+
+  if (!app && !isLoading) return null;
+
+  const downloadFileName = `${candidateName}_CV.${isDocFileType ? "docx" : "pdf"}`;
 
   const renderStars = (value: number) => {
     return (
@@ -68,9 +147,9 @@ export function CandidateProfileDialog({
             <ScrollArea className="flex-1 overflow-y-auto">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4">
                 
-                {/* COL 1: Meta Profile */}
+                {/* COL 1: Meta Profile & Inline CV Viewer */}
                 <div className="space-y-4">
-                  <div className="bg-background border b p-5">
+                  <div className="bg-background border p-5">
                     <div className="space-y-1 mb-4">
                       <h3 className="text-xl font-bold text-foreground">{profile?.full_name}</h3>
                       <p className="text-xs text-muted-foreground">{profile?.email}</p>
@@ -78,10 +157,91 @@ export function CandidateProfileDialog({
                     </div>
 
                     <div className="space-y-2.5 text-xs text-muted-foreground pt-4 border-t border-border/50">
-                      <p><strong className="text-foreground">Applying For:</strong> {app.job_posting?.title}</p>
-                      <p><strong className="text-foreground">Experience:</strong> {profile?.years_experience ? `${profile.years_experience} Years` : 'N/A'}</p>
-                      <p><strong className="text-foreground">Salary (Cur/Exp):</strong> ${profile?.current_salary || 0} / ${profile?.expected_salary || 0}</p>
-                      <p><strong className="text-foreground">Source:</strong> {profile?.how_heard_about || 'N/A'}</p>
+                      <p><strong className="text-foreground">Applying For:</strong> {app.job_posting?.title || "N/A"}</p>
+                      <p><strong className="text-foreground">Applied Date:</strong> {app.created_at ? new Date(app.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "N/A"}</p>
+                      {profile?.age && <p><strong className="text-foreground">Age:</strong> {profile.age} Years</p>}
+                      {profile?.current_address && <p><strong className="text-foreground">Current Address:</strong> {profile.current_address}</p>}
+                      {(profile?.current_position || profile?.current_company) && (
+                        <p><strong className="text-foreground">Current Job:</strong> {profile.current_position || "—"} {profile.current_company ? `(${profile.current_company})` : ""}</p>
+                      )}
+                      <p><strong className="text-foreground">Experience:</strong> {profile?.years_experience ? `${profile.years_experience} Years` : "N/A"}</p>
+                      <p>
+                        <strong className="text-foreground">Salary (Cur/Exp):</strong>{" "}
+                        {profile?.current_salary ? `$${Number(profile.current_salary).toLocaleString()}` : "—"} /{" "}
+                        {profile?.expected_salary ? `$${Number(profile.expected_salary).toLocaleString()}` : "—"}
+                      </p>
+                      <p><strong className="text-foreground">Source:</strong> {profile?.how_heard_about || "N/A"}</p>
+                      <p><strong className="text-foreground">Available Start Date:</strong> {profile?.available_start_date ? new Date(profile.available_start_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : (profile?.available_start_date || "N/A")}</p>
+                    </div>
+
+                    <div className="pt-4 mt-4 border-t border-border/50 space-y-2">
+                      <p className="text-xs font-semibold text-foreground">Social Links & Networks</p>
+                      {Boolean(profile?.facebook || profile?.telegram || profile?.linkedin || profile?.tiktok || profile?.portfolio || profile?.other_links) ? (
+                        <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
+                          {profile?.facebook && (
+                            <a
+                              href={profile.facebook.startsWith("http") ? profile.facebook : `https://${profile.facebook}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary font-medium hover:underline inline-flex items-center gap-1"
+                            >
+                              <Globe className="h-3.5 w-3.5" /> Facebook
+                            </a>
+                          )}
+                          {profile?.linkedin && (
+                            <a
+                              href={profile.linkedin.startsWith("http") ? profile.linkedin : `https://${profile.linkedin}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary font-medium hover:underline inline-flex items-center gap-1"
+                            >
+                              <Globe className="h-3.5 w-3.5" /> LinkedIn
+                            </a>
+                          )}
+                          {profile?.telegram && (
+                            <a
+                              href={profile.telegram.startsWith("http") ? profile.telegram : `https://t.me/${profile.telegram.replace("@", "")}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary font-medium hover:underline inline-flex items-center gap-1"
+                            >
+                              <Send className="h-3.5 w-3.5" /> Telegram
+                            </a>
+                          )}
+                          {profile?.tiktok && (
+                            <a
+                              href={profile.tiktok.startsWith("http") ? profile.tiktok : `https://${profile.tiktok}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary font-medium hover:underline inline-flex items-center gap-1"
+                            >
+                              <Globe className="h-3.5 w-3.5" /> TikTok
+                            </a>
+                          )}
+                          {profile?.portfolio && (
+                            <a
+                              href={profile.portfolio.startsWith("http") ? profile.portfolio : `https://${profile.portfolio}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary font-medium hover:underline inline-flex items-center gap-1"
+                            >
+                              <Link2 className="h-3.5 w-3.5" /> Portfolio
+                            </a>
+                          )}
+                          {profile?.other_links && (
+                            <a
+                              href={profile.other_links.startsWith("http") ? profile.other_links : `https://${profile.other_links}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary font-medium hover:underline inline-flex items-center gap-1"
+                            >
+                              <Link2 className="h-3.5 w-3.5" /> Other Link
+                            </a>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground italic">No social accounts linked.</p>
+                      )}
                     </div>
 
                     <div className="pt-4 mt-4 border-t border-border/50 space-y-2">
@@ -102,37 +262,79 @@ export function CandidateProfileDialog({
                     </div>
                   </div>
 
-                  {/* Inline CV Viewer */}
-                  {profile?.cv_url && cvUrl && (
+                  {/* Inline CV Viewer Box */}
+                  {hasCv && cvUrl && (
                     <div className="bg-background border border-border p-4 h-[400px] flex flex-col">
                       <div className="flex items-center justify-between mb-3">
                         <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                           <FileText className="h-4 w-4 text-primary" /> CV / Resume
                         </p>
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPdfPreviewOpen(true)}
-                            className="text-[10px] text-primary hover:underline flex items-center cursor-pointer"
-                          >
-                            <Maximize2 className="h-3 w-3 mr-1" /> Expand
-                          </button>
+                          {!isDocFileType && (
+                            <button
+                              type="button"
+                              onClick={() => setPdfPreviewOpen(true)}
+                              className="text-[10px] text-primary hover:underline flex items-center cursor-pointer"
+                            >
+                              <Maximize2 className="h-3 w-3 mr-1" /> Expand
+                            </button>
+                          )}
                           <a 
                             href={cvUrl}
-                            download={`${profile?.full_name}_CV.pdf`}
+                            download={downloadFileName}
                             className="text-[10px] text-primary hover:underline flex items-center"
                           >
                             <ArrowDownToLine className="h-3 w-3 mr-1" /> Download
                           </a>
                         </div>
                       </div>
-                      <div className="flex-1 border overflow-hidden bg-muted/20 relative">
-                        <iframe 
-                          src={`${cvUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`} 
-                          scrolling="no"
-                          className="w-[calc(100%+14px)]! -mr-[14px]! h-full border-0" 
-                        />
-                      </div>
+
+                      {/* Content Area */}
+                      {isCvLoading ? (
+                        <div className="flex-1 flex flex-col items-center justify-center bg-muted/20 border text-center space-y-2">
+                          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                          <span className="text-xs text-muted-foreground">Loading document...</span>
+                        </div>
+                      ) : cvError ? (
+                        <div className="flex-1 flex flex-col items-center justify-center p-4 bg-muted/20 border text-center space-y-2">
+                          <AlertCircle className="h-6 w-6 text-destructive" />
+                          <p className="text-xs font-semibold text-foreground">CV File Unavailable</p>
+                          <a
+                            href={cvUrl}
+                            download={downloadFileName}
+                            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs cursor-pointer")}
+                          >
+                            <ArrowDownToLine className="h-3.5 w-3.5 mr-1" /> Download File Directly
+                          </a>
+                        </div>
+                      ) : isDocFileType ? (
+                        <div className="flex-1 flex flex-col items-center justify-center p-6 bg-muted/20 border text-center space-y-3">
+                          <img src="/vector/DOC.svg" alt="Word Document" className="h-12 w-12 object-contain" />
+                          <div className="space-y-1">
+                            <p className="text-xs font-bold text-foreground">Word Resume (.doc/.docx)</p>
+                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                              Word documents cannot be displayed inline in browser frames.
+                            </p>
+                          </div>
+                          <a
+                            href={cvUrl}
+                            download={downloadFileName}
+                            className={cn(buttonVariants({ variant: "default", size: "sm" }), "text-xs cursor-pointer")}
+                          >
+                            <ArrowDownToLine className="h-3.5 w-3.5 mr-1" /> Download Document
+                          </a>
+                        </div>
+                      ) : (
+                        <div className="flex-1 border overflow-hidden bg-muted/20 relative">
+                          {cvBlobUrl && (
+                            <iframe 
+                              src={`${cvBlobUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`} 
+                              scrolling="no"
+                              className="w-[calc(100%+14px)]! -mr-[14px]! h-full border-0" 
+                            />
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -259,13 +461,13 @@ export function CandidateProfileDialog({
       </Dialog>
 
       {/* Shared Reusable PDF Preview Modal */}
-      {cvUrl && (
+      {cvBlobUrl && !isDocFileType && (
         <PdfPreview
           open={pdfPreviewOpen}
           onOpenChange={setPdfPreviewOpen}
-          pdfUrl={cvUrl}
-          title={`${profile?.full_name || "Candidate"} — CV / Resume`}
-          downloadFileName={`${profile?.full_name || "Candidate"}_CV.pdf`}
+          pdfUrl={cvBlobUrl}
+          title={`${candidateName} — CV / Resume`}
+          downloadFileName={downloadFileName}
         />
       )}
     </>

@@ -104,7 +104,7 @@ export function CandidateFeedbackDialog({
 
         <form onSubmit={handleSubmit} className="flex flex-col min-h-[400px]">
           <ScrollArea className="flex-1 px-6 py-4">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4 pr-3">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-4 ">
               
               {Object.entries({
                 technical_knowledge: "Technical Knowledge",

@@ -1,13 +1,20 @@
+import type { Metadata } from "next";
 import { Navbar } from "@/app/careers/components/Navbar";
 import { Footer } from "@/app/careers/components/Footer";
 import { JobDetail } from "@/app/careers/components/JobDetail";
 
-export const metadata = {
-  title: "Job Vacancy Specification",
-};
-
 interface JobDetailPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: JobDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const formattedSlug = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+  return {
+    title: `${formattedSlug} — Career Opportunity`,
+    description: `Apply for ${formattedSlug} position at Start Your Day. Explore job requirements and submit your application online.`,
+  };
 }
 
 export default async function JobDetailPage({ params }: JobDetailPageProps) {

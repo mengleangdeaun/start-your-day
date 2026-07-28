@@ -1,4 +1,5 @@
-import { Geist_Mono, Kantumruy_Pro, Inter } from "next/font/google";
+import localFont from "next/font/local";
+import { Geist_Mono, Kantumruy_Pro } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/providers";
 import { cn } from "@/lib/utils";
@@ -6,7 +7,24 @@ import { getCurrentUserAction } from "@/app/actions/auth-actions";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const googleSans = localFont({
+  src: [
+    { path: "../public/fonts/GoogleSans-Regular.ttf", weight: "400", style: "normal" },
+    { path: "../public/fonts/GoogleSans-Italic.ttf", weight: "400", style: "italic" },
+    { path: "../public/fonts/GoogleSans-Medium.ttf", weight: "500", style: "normal" },
+    { path: "../public/fonts/GoogleSans-MediumItalic.ttf", weight: "500", style: "italic" },
+    { path: "../public/fonts/GoogleSans-SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "../public/fonts/GoogleSans-SemiBoldItalic.ttf", weight: "600", style: "italic" },
+    { path: "../public/fonts/GoogleSans-Bold.ttf", weight: "700", style: "normal" },
+    { path: "../public/fonts/GoogleSans-BoldItalic.ttf", weight: "700", style: "italic" },
+  ],
+  variable: "--font-sans",
+});
+
+const kantumruyPro = Kantumruy_Pro({
+  subsets: ["khmer"],
+  variable: "--font-khmer",
+});
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -35,7 +53,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased font-sans", fontMono.variable, "font-sans", inter.variable)}
+      className={cn("antialiased font-sans", googleSans.variable, kantumruyPro.variable, fontMono.variable)}
     >
       <body>
         <Providers initialUser={user}>{children}</Providers>

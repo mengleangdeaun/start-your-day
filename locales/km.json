@@ -1,0 +1,147 @@
+{
+  "common": {
+    "loading": "កំពុងផ្ទុក...",
+    "error": "មានកំហុសបានកើតឡើង",
+    "back": "ត្រឡប់ក្រោយ",
+    "submit": "ដាក់ពាក្យ",
+    "saving": "កំពុងរក្សាទុក...",
+    "submitting": "កំពុងផ្ញើពាក្យសុំ...",
+    "cancel": "បោះបង់",
+    "close": "បិទ",
+    "next": "វគ្គបន្ទាប់",
+    "previous": "វគ្គមុន",
+    "optional": "ស្រេចចិត្ត",
+    "required": "ចាំបាច់",
+    "clearFilters": "លុបការតម្រង"
+  },
+  "careers": {
+    "nav": {
+      "title": "SCC Group",
+      "subtitle": "ការងារ",
+      "allOpenings": "ឱកាសការងារទាំងអស់",
+      "switchLanguage": "ភាសា"
+    },
+    "footer": {
+      "hiring": "SCC ជ្រើសរើសបុគ្គលិក",
+      "joinTeam": "ចូលរួមជាមួយក្រុមការងារអាជីពរបស់យើង។",
+      "contactPhones": "060 239 456 / 089 222 027",
+      "telegram1": "@SCCHiring",
+      "telegram2": "@sccrecruitment",
+      "copyright": "© {{year}} SCC Group. រក្សាសិទ្ធិគ្រប់យ៉ាង។"
+    },
+    "jobList": {
+      "bannerTitle": "ចូលរួមជាមួយក្រុមការងារយើង",
+      "bannerDescription": "ស្វែងរកមុខតំណែងដែលកំពុងជ្រើសរើស ស្វែងយល់បន្ថែមអំពីតួនាទីនីមួយៗ និងបំពេញការវាយតម្លៃសមត្ថភាពដើម្បីចាប់ផ្តើមពាក្យសុំធ្វើការរបស់អ្នក។",
+      "searchPlaceholder": "ស្វែងរកមុខតំណែងការងារ...",
+      "allCategory": "ទាំងអស់",
+      "urgent": "ប្រញាប់",
+      "highPriority": "អាទិភាពខ្ពស់",
+      "toBeDiscussed": "ចរចា",
+      "viewVacancy": "មើលលម្អិត",
+      "noVacanciesTitle": "មិនមានការងារដែលត្រូវគ្នានឹងការស្វែងរករបស់អ្នកទេ។",
+      "fetchError": "បរាជ័យក្នុងការផ្ទុកទិន្នន័យការងារ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។"
+    },
+    "jobDetail": {
+      "backToVacancies": "ត្រឡប់ទៅឱកាសការងារទាំងអស់",
+      "applyNow": "ដាក់ពាក្យសម្រាប់មុខតំណែងនេះ",
+      "applyForPosition": "ដាក់ពាក្យសម្រាប់មុខតំណែងនេះ",
+      "postedOn": "កាលបរិច្ឆេទផ្សាយ",
+      "applyBefore": "ឈប់ទទួលពាក្យត្រឹម៖ {{date}}",
+      "salaryRange": "ប្រាក់បៀវត្សរ៍៖ ${{min}} - ${{max}}",
+      "competitiveSalary": "ប្រាក់បៀវត្សរ៍តាមការចរចា",
+      "location": "ទីតាំង",
+      "employmentType": "ប្រភេទការងារ",
+      "category": "ផ្នែក/ជំនាញ",
+      "jobDescription": "ការពិពណ៌នាការងារ និងការទទួលខុសត្រូវ",
+      "requirements": "តម្រូវការ និងគុណវុឌ្ឍិ",
+      "notFound": "មិនរកឃើញមុខតំណែងការងារនេះ ឬត្រូវបានបិទហើយ។"
+    },
+    "apply": {
+      "title": "ទម្រង់បែបបទដាក់ពាក្យ",
+      "submittingFor": "កំពុងដាក់ពាក្យសម្រាប់មុខតំណែង {{title}}",
+      "steps": {
+        "personal": "ព័ត៌មានផ្ទាល់ខ្លួន",
+        "professional": "បទពិសោធន៍ការងារ",
+        "documents": "ឯកសារភ្ជាប់",
+        "questions": "សំណួរបន្ថែម",
+        "quiz": "ការធ្វើតេស្តសមត្ថភាព",
+        "review": "ពិនិត្យ និងផ្ញើពាក្យសុំ"
+      },
+      "personalSection": {
+        "title": "១.ព័ត៌មានផ្ទាល់ខ្លួន",
+        "subtitle": "សូមផ្តល់ព័ត៌មានទំនាក់ទំនង និងអត្តសញ្ញាណរបស់អ្នក។",
+        "fullName": "ឈ្មោះពេញ",
+        "fullNamePlaceholder": "សុខ សប្បាយ",
+        "email": "អ៊ីមែល (ជម្រើសរើស)",
+        "emailPlaceholder": "sabaysok168@gmail.com",
+        "phone": "លេខទូរស័ព្ទ",
+        "phonePlaceholder": "012345678",
+        "age": "អាយុ",
+        "address": "អាសយដ្ឋានបច្ចុប្បន្ន",
+        "addressPlaceholder": "ផ្ទះលេខ 123, ផ្លូវ 234, សង្កាត់ចតុមុខ ខ័ណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+        "facebook": "គណនី Facebook",
+        "tiktok": "គណនី TikTok",
+        "linkedin": "គណនី LinkedIn",
+        "telegram": "ឈ្មោះគណនី Telegram",
+        "portfolio": "តំណភ្ជាប់ Portfolio",
+        "otherLinks": "តំណភ្ជាប់ផ្សេងៗ"
+      },
+      "socialSection": {
+        "title": "បណ្តាញសង្គម និងតំណភ្ជាប់"
+      },
+      "professionalSection": {
+        "title": "២.ព័ត៌មានបទពិសោធន៍ការងារ",
+        "subtitle": "ប្រាប់យើងអំពីកម្រិតសិក្សា និងបទពិសោធន៍ការងាររបស់អ្នក។",
+        "currentPosition": "មុខតំណែងបច្ចុប្បន្ន",
+        "currentPositionPlaceholder": "ឧ. Frontend Developer",
+        "currentCompany": "ក្រុមហ៊ុន/ស្ថាប័នបច្ចុប្បន្ន",
+        "currentCompanyPlaceholder": "ឧ. Tech Solution Co., Ltd",
+        "yearsOfExperience": "បទពិសោធន៍ការងារ (ឆ្នាំ)",
+        "yearsOfExperiencePlaceholder": "1.5",
+        "currentSalary": "ប្រាក់បៀវត្សរ៍បច្ចុប្បន្ន (ដុល្លារ)",
+        "currentSalaryPlaceholder": "400",
+        "expectedSalary": "ប្រាក់បៀវត្សរ៍រំពឹងទុក (ដុល្លារ)",
+        "expectedSalaryPlaceholder": "500",
+        "howHeardAbout": "តើអ្នកបានដឹងពីឱកាសការងារនេះតាមរយៈណា?",
+        "selectSource": "ជ្រើសរើសប្រភព",
+        "availableStartDate": "ថ្ងៃដែលអាចចាប់ផ្តើមការងារបាន"
+      },
+      "documentsSection": {
+        "title": "៣.ឯកសារភ្ជាប់ និងប្រវត្តិរូប",
+        "subtitle": "សូមបង្ហោះប្រវត្តិរូបសង្ខេប (CV) និងលិខិតអម (Cover Letter) របស់អ្នក។",
+        "resumeLabel": "ប្រវត្តិរូបសង្ខេប (CV / Resume)",
+        "resumeDesc": "ឯកសារ PDF, DOC, DOCX ទំហំអតិបរមា 10MB",
+        "dragDropResume": "អូស & ទម្លាក់ឯកសារ CV នៅទីនេះ ឬ ចុចជ្រើសរើស",
+        "coverLetterLabel": "សុីវី (មិនតម្រូវ)",
+        "coverLetterPlaceholder": "រៀបរាប់បង្ហាញពីខ្លួនអ្នក និងមូលហេតុដែលអ្នកស័ក្តិសមសម្រាប់មុខតំណែងនេះ..."
+      },
+      "questionsSection": {
+        "title": "សំណួរបន្ថែម",
+        "subtitle": "សូមឆ្លើយសំណួរជាក់លាក់សម្រាប់មុខតំណែងនេះ។",
+        "noQuestions": "មិនមានសំណួរបន្ថែមសម្រាប់មុខតំណែងនេះទេ។"
+      },
+      "quizSection": {
+        "title": "ការធ្វើតេស្តសមត្ថភាព និងចំណេះដឹង",
+        "subtitle": "សូមបំពេញការវាយតម្លៃខ្លីនេះដើម្បីបង្ហាញពីសមត្ថភាព និងជំនាញរបស់អ្នក។",
+        "timeRemaining": "រយៈពេលនៅសល់",
+        "questionCount": "សំណួរទី {{current}} នៃ {{total}}",
+        "previousQuestion": "សំណួរមុន",
+        "nextQuestion": "សំណួរខ្នាប់បន្ទាប់",
+        "finishQuiz": "បញ្ចប់ការធ្វើតេស្ត",
+        "noQuiz": "មិនមានការធ្វើតេស្តសម្រាប់មុខតំណែងនេះទេ។"
+      },
+      "checklistSection": {
+        "title": "ពិនិត្យ និងបញ្ជាក់ពាក្យសុំ",
+        "subtitle": "សូមពិនិត្យមើលព័ត៌មានទាំងអស់ឡើងវិញមុននឹងផ្ញើពាក្យសុំ។",
+        "readyToSubmit": "រួមរាល់ក្នុងការផ្ញើពាក្យសុំ",
+        "termsNotice": "ដោយចុចប៊ូតុងផ្ញើពាក្យសុំ អ្នកបញ្ជាក់ថាព័ត៌មានដែលបានផ្តល់ទាំងអស់គឺត្រឹមត្រូវ និងពិតប្រាកដ។",
+        "submitApplication": "ផ្ញើពាក្យសុំការងារ"
+      },
+      "success": {
+        "title": "ពាក្យសុំរបស់អ្នកត្រូវបានផ្ញើដោយជោគជ័យ!",
+        "description": "សូមអរគុណសម្រាប់ការដាក់ពាក្យ។ ក្រុមការងាររបស់យើងនឹងពិនិត្យមើលពាក្យសុំរបស់អ្នក និងទាក់ទងទៅអ្នកក្នុងពេលឆាប់ៗនេះ។",
+        "backHome": "ត្រឡប់ទៅទំព័រដើមការងារ"
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ import {
 import { TrainingResource } from "../types";
 import { TableLoading } from "@/components/shared/table-loading";
 import { TableEmpty } from "@/components/shared/table-empty";
+import { Badge } from "@/components/ui/badge";
 
 interface TrainingTableProps {
   resources: TrainingResource[];
@@ -44,9 +45,11 @@ const formatResourceType = (type: string) => {
 };
 
   const getStatusBadge = (status: string) => {
-    return status === "active" 
-      ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-500/10 text-green-600 border border-green-500/25">Active</span>
-      : <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">Inactive</span>;
+    return status === "active" ? (
+      <Badge variant="success">Active</Badge>
+    ) : (
+      <Badge variant="destructive">Inactive</Badge>
+    );
   };
 
 if (isLoading && resources.length === 0) {

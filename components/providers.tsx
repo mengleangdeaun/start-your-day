@@ -33,6 +33,8 @@ function getQueryClient() {
   }
 }
 
+import { LanguageProvider } from "@/lib/i18n/context";
+
 export default function Providers({ 
   children,
   initialUser = null,
@@ -45,12 +47,14 @@ export default function Providers({
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-        <AuthProvider initialUser={initialUser}>
-          <BreadcrumbProvider>
-            {children}
-          </BreadcrumbProvider>
-        </AuthProvider>
-        <Toaster richColors />
+        <LanguageProvider>
+          <AuthProvider initialUser={initialUser}>
+            <BreadcrumbProvider>
+              {children}
+            </BreadcrumbProvider>
+          </AuthProvider>
+          <Toaster position="top-center" richColors />
+        </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
