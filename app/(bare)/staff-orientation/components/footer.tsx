@@ -7,7 +7,7 @@ import Image from "next/image";
 // Sample data for the QR codes. Replace the 'src' with your actual image paths.
 const qrCodes = [
   { id: 1, platform: "Website", src: "/images/website.svg" },
-  { id: 2, platform: "LinkedIn", src: "/images/linkedin.png" },
+  { id: 2, platform: "LinkedIn", src: "/images/Linkedin.svg" },
   { id: 3, platform: "Facebook", src: "/images/facebook.svg" },
   { id: 4, platform: "Telegram", src: "/images/telegram.svg" },
 ];

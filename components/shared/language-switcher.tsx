@@ -28,7 +28,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         <img
           src={activeLang.flagSrc}
           alt={activeLang.label}
-          className="h-3.5 w-5 object-cover shrink-0 rounded-2xs border border-border/40"
+          width={20}
+          height={14}
+          className="h-3.5 w-5 object-cover shrink-0 rounded-xs border border-border/40"
         />
         <span className="hidden sm:inline-block font-semibold text-foreground">{activeLang.label}</span>
         <span className="sm:hidden uppercase font-semibold text-foreground">{activeLang.code}</span>
@@ -46,7 +48,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             <img
               src={lang.flagSrc}
               alt={lang.label}
-              className="h-3.5 w-5 object-cover shrink-0 rounded-2xs border border-border/40"
+              width={20}
+              height={14}
+              className="h-3.5 w-5 object-cover shrink-0 rounded-xs border border-border/40"
             />
             <span>{lang.label}</span>
           </DropdownMenuItem>

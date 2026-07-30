@@ -21,7 +21,7 @@ const cultureItems = [
     descEn: "Embracing cutting-edge tools and systems to scale capabilities.",
     descKh: "ប្រើប្រាស់ប្រព័ន្ធបច្ចេកវិទ្យាទំនើប ដើម្បីបង្កើនសមត្ថភាពការងារ។",
     icon: Cpu,
-    span: "md:col-span-1",
+    span: "md:col-span-2",
     color: "from-blue-500/10 via-cyan-500/5 to-transparent",
     borderColor: "hover:border-blue-500/50",
     iconColor: "text-blue-500 bg-blue-500/10",
@@ -143,33 +143,6 @@ export default function WorkCultureSection() {
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full auto-rows-fr">
           
-          {/* Card 0: SVG Illustration (Clean floating display, no card container wrapper) */}
-          <motion.div
-            variants={itemVariants as any}
-            className="relative md:col-span-1 flex flex-col items-center justify-center min-h-[140px] select-none pointer-events-none"
-          >
-            <motion.div
-              animate={{
-                y: [-6, 6, -6],
-                rotate: [0, 0.5, 0, -0.5, 0],
-              }}
-              transition={{
-                repeat: Infinity,
-                duration: 6,
-                ease: "easeInOut",
-              }}
-              className="relative w-full h-full max-h-[150px] md:max-h-[180px] aspect-square flex items-center justify-center"
-            >
-              <Image
-                src="/images/work-culture.svg"
-                alt="Work Culture Illustration"
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 300px"
-                className="object-contain"
-              />
-            </motion.div>
-          </motion.div>
 
           {/* Cards 1 to 7: Culture Values */}
           {cultureItems.map((item) => {

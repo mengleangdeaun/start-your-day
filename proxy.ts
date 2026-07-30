@@ -5,9 +5,11 @@ import type { NextRequest } from "next/server";
 const PUBLIC_PATHS = [
   "/login",
   "/careers",
-  "/staff-orientation",
   "/test",
   "/services",
+  "/images",
+  "/fonts",
+  "/vector",
 ];
 
 export function proxy(request: NextRequest) {
@@ -36,9 +38,9 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// Apply proxy to all pages except API routes, static files, next assets, and typical metadata
+// Apply proxy to all pages except API routes, static files, next assets, images, and typical metadata
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|ttf|woff2?)$).*)",
   ],
 };

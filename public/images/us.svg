@@ -1,9 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-us" viewBox="0 0 640 480">
-  <path fill="#bd3d44" d="M0 0h640v480H0"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480" width="640" height="480">
+  <path fill="#bd3d44" d="M0 0h640v480H0z"/>
   <path stroke="#fff" stroke-width="37" d="M0 55.3h640M0 129h640M0 203h640M0 277h640M0 351h640M0 425h640"/>
-  <path fill="#192f5d" d="M0 0h364.8v258.5H0"/>
-  <marker id="us-a" markerHeight="30" markerWidth="30">
-    <path fill="#fff" d="m14 0 9 27L0 10h28L5 27z"/>
-  </marker>
-  <path fill="none" marker-mid="url(#us-a)" d="m0 0 16 11h61 61 61 61 60L47 37h61 61 60 61L16 63h61 61 61 61 60L47 89h61 61 60 61L16 115h61 61 61 61 60L47 141h61 61 60 61L16 166h61 61 61 61 60L47 192h61 61 60 61L16 218h61 61 61 61 60z"/>
+  <path fill="#192f5d" d="M0 0h256v258.5H0z"/>
+  <g fill="#fff">
+    <g id="us-s">
+      <polygon points="12,3 15,12 24,12 17,17 19,26 12,21 5,26 7,17 0,12 9,12"/>
+    </g>
+    <use xlink:href="#us-s" x="32"/>
+    <use xlink:href="#us-s" x="64"/>
+    <use xlink:href="#us-s" x="96"/>
+    <use xlink:href="#us-s" x="128"/>
+    <use xlink:href="#us-s" x="160"/>
+    <use xlink:href="#us-s" x="192"/>
+    <use xlink:href="#us-s" x="224"/>
+    <use xlink:href="#us-s" x="16" y="24"/>
+    <use xlink:href="#us-s" x="48" y="24"/>
+    <use xlink:href="#us-s" x="80" y="24"/>
+    <use xlink:href="#us-s" x="112" y="24"/>
+    <use xlink:href="#us-s" x="144" y="24"/>
+    <use xlink:href="#us-s" x="176" y="24"/>
+    <use xlink:href="#us-s" x="208" y="24"/>
+    <use xlink:href="#us-s" y="48"/>
+    <use xlink:href="#us-s" x="32" y="48"/>
+    <use xlink:href="#us-s" x="64" y="48"/>
+    <use xlink:href="#us-s" x="96" y="48"/>
+    <use xlink:href="#us-s" x="128" y="48"/>
+    <use xlink:href="#us-s" x="160" y="48"/>
+    <use xlink:href="#us-s" x="192" y="48"/>
+    <use xlink:href="#us-s" x="224" y="48"/>
+    <use xlink:href="#us-s" x="16" y="72"/>
+    <use xlink:href="#us-s" x="48" y="72"/>
+    <use xlink:href="#us-s" x="80" y="72"/>
+    <use xlink:href="#us-s" x="112" y="72"/>
+    <use xlink:href="#us-s" x="144" y="72"/>
+    <use xlink:href="#us-s" x="176" y="72"/>
+    <use xlink:href="#us-s" x="208" y="72"/>
+    <use xlink:href="#us-s" y="96"/>
+    <use xlink:href="#us-s" x="32" y="96"/>
+    <use xlink:href="#us-s" x="64" y="96"/>
+    <use xlink:href="#us-s" x="96" y="96"/>
+    <use xlink:href="#us-s" x="128" y="96"/>
+    <use xlink:href="#us-s" x="160" y="96"/>
+    <use xlink:href="#us-s" x="192" y="96"/>
+    <use xlink:href="#us-s" x="224" y="96"/>
+    <use xlink:href="#us-s" x="16" y="120"/>
+    <use xlink:href="#us-s" x="48" y="120"/>
+    <use xlink:href="#us-s" x="80" y="120"/>
+    <use xlink:href="#us-s" x="112" y="120"/>
+    <use xlink:href="#us-s" x="144" y="120"/>
+    <use xlink:href="#us-s" x="176" y="120"/>
+    <use xlink:href="#us-s" x="208" y="120"/>
+    <use xlink:href="#us-s" y="144"/>
+    <use xlink:href="#us-s" x="32" y="144"/>
+    <use xlink:href="#us-s" x="64" y="144"/>
+    <use xlink:href="#us-s" x="96" y="144"/>
+    <use xlink:href="#us-s" x="128" y="144"/>
+    <use xlink:href="#us-s" x="160" y="144"/>
+    <use xlink:href="#us-s" x="192" y="144"/>
+    <use xlink:href="#us-s" x="224" y="144"/>
+    <use xlink:href="#us-s" x="16" y="168"/>
+    <use xlink:href="#us-s" x="48" y="168"/>
+    <use xlink:href="#us-s" x="80" y="168"/>
+    <use xlink:href="#us-s" x="112" y="168"/>
+    <use xlink:href="#us-s" x="144" y="168"/>
+    <use xlink:href="#us-s" x="176" y="168"/>
+    <use xlink:href="#us-s" x="208" y="168"/>
+    <use xlink:href="#us-s" y="192"/>
+    <use xlink:href="#us-s" x="32" y="192"/>
+    <use xlink:href="#us-s" x="64" y="192"/>
+    <use xlink:href="#us-s" x="96" y="192"/>
+    <use xlink:href="#us-s" x="128" y="192"/>
+    <use xlink:href="#us-s" x="160" y="192"/>
+    <use xlink:href="#us-s" x="192" y="192"/>
+    <use xlink:href="#us-s" x="224" y="192"/>
+  </g>
 </svg>

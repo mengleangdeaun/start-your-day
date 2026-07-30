@@ -30,9 +30,9 @@ const companyData = {
   tagline: "KEEP DOING, KEEP CREATING.",
   about: "Established in 2007 through a strategic collaboration between Cambodian and Singaporean investors, SCC Group was founded with a singular mandate: to solve the most pressing environmental infrastructure challenges within the Kingdom.",
   business:[
+    {name: "S-COOL CAMBODIA", desc: "Premium architectural/automotive heat rejection and paint protection films", img: "/images/s-cool.png"},
     {name: "SCC HIRING", desc: "Streamlined recruitment and talent acquisition platform", img: "/images/scc_hiring.jpg"},
     {name: "EZ Market", desc: "Marketplace for quality construction materials", img: "/images/ez-market.JPG"},
-    {name: "S-COOL CAMBODIA", desc: "Premium architectural/automotive heat rejection and paint protection films", img: "/images/s-cool.png"},
     {name: "GO GREEN", desc: "FRP Roofing , Polycarbonate, Hallow Sheet, UPVC Roofing, Shingle Roofing and Antique Roofing", img: "/images/go-green.jpg"},
     {name: "Cool House Trading ", desc: "We are supply all products related to cooling materials/products, energy efficient and green products.", img: "/images/cool-house.png"},
     {name: "Depo456 ", desc: "Supply wholesale of construction materials", img: "/images/depo456.jpg"}
