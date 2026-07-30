@@ -2,6 +2,7 @@ import localFont from "next/font/local";
 import { Geist_Mono, Kantumruy_Pro } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/providers";
+import { DisableDevTools } from "@/components/disable-devtools";
 import { cn } from "@/lib/utils";
 import { getCurrentUserAction } from "@/app/actions/auth-actions";
 import { cookies } from "next/headers";
@@ -56,7 +57,10 @@ export default async function RootLayout({
       className={cn("antialiased font-sans", googleSans.variable, kantumruyPro.variable, fontMono.variable)}
     >
       <body>
-        <Providers initialUser={user}>{children}</Providers>
+        <Providers initialUser={user}>
+          <DisableDevTools />
+          {children}
+        </Providers>
       </body>
     </html>
   );

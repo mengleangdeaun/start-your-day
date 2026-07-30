@@ -1,13 +1,27 @@
 "use server";
 
+import { headers } from "next/headers";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
 // Public fetch helper (no Auth token required for public candidate portal)
 async function fetchPublic(endpoint: string, options: RequestInit = {}) {
+  let clientHeaders: Record<string, string> = {};
+  try {
+    const headerStore = await headers();
+    const clientIp = headerStore.get("x-forwarded-for") || headerStore.get("x-real-ip") || "";
+    const userAgent = headerStore.get("user-agent") || "";
+    if (clientIp) clientHeaders["X-Forwarded-For"] = clientIp;
+    if (userAgent) clientHeaders["User-Agent"] = userAgent;
+  } catch (e) {
+    // Ignore if called outside request context
+  }
+
   const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers: {
       Accept: "application/json",
+      ...clientHeaders,
       ...options.headers,
     },
     cache: "no-store",
@@ -50,10 +64,22 @@ export async function getPublicJobAction(slug: string) {
 
 export async function applyJobAction(formData: FormData) {
   try {
+    let clientHeaders: Record<string, string> = {};
+    try {
+      const headerStore = await headers();
+      const clientIp = headerStore.get("x-forwarded-for") || headerStore.get("x-real-ip") || "";
+      const userAgent = headerStore.get("user-agent") || "";
+      if (clientIp) clientHeaders["X-Forwarded-For"] = clientIp;
+      if (userAgent) clientHeaders["User-Agent"] = userAgent;
+    } catch (e) {
+      // Ignore
+    }
+
     const response = await fetch(`${API_URL}/public/careers/apply`, {
       method: "POST",
       headers: {
         Accept: "application/json",
+        ...clientHeaders,
       },
       body: formData,
       cache: "no-store",

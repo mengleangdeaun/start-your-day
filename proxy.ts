@@ -1,15 +1,25 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+// Define public paths that don't require authentication
+const PUBLIC_PATHS = [
+  "/login",
+  "/careers",
+  "/staff-orientation",
+  "/test",
+  "/services",
+];
+
 export function proxy(request: NextRequest) {
   const token = request.cookies.get("auth_token")?.value;
   const { pathname } = request.nextUrl;
 
-  // Define public paths that don't require authentication
-  const isPublicPath = pathname === "/login";
+  const isPublicPath = PUBLIC_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  );
 
   // If the path is /login and we have a valid-looking session token, redirect to dashboard /
-  if (isPublicPath && token) {
+  if (pathname.startsWith("/login") && token) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
