@@ -45,12 +45,12 @@ export function PermissionGuard({ permission, children }: PermissionGuardProps) 
               <ArrowLeft className="w-3.5 h-3.5" />
               Go Back
             </Button>
-            <Button size="sm" asChild className="gap-2 text-xs">
-              <Link href="/dashboard">
+            <Link href="/dashboard">
+              <Button size="sm" className="gap-2 text-xs">
                 <Home className="w-3.5 h-3.5" />
                 Dashboard
-              </Link>
-            </Button>
+              </Button>
+            </Link>
           </div>
         </div>
       </div>
