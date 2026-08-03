@@ -102,10 +102,19 @@ export function useImportBankQuestions() {
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["question-bank"] });
       queryClient.invalidateQueries({ queryKey: ["question-bank-metadata"] });
-      toast.success("Questions imported to central bank successfully.");
+      const importedCount = data?.imported_count ?? (Array.isArray(data) ? data.length : 0);
+      const skippedCount = data?.skipped_count ?? 0;
+
+      if (skippedCount > 0) {
+        toast.info(
+          `Import finished: ${importedCount} imported, ${skippedCount} skipped as duplicate(s).`
+        );
+      } else {
+        toast.success(`Successfully imported ${importedCount} question(s).`);
+      }
     },
     onError: (error: any) => {
       toast.error(error.message || "Import failed. Please check JSON layout parameters.");

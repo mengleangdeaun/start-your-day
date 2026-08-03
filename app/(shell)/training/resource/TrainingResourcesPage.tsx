@@ -14,6 +14,7 @@ import { TrainingTable } from "./components/training-table";
 import { TrainingForm } from "./components/training-form";
 import { TrainingViewer } from "./components/training-viewer";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
 import { 
   useTrainingResources, 
   useCreateTrainingResource, 
@@ -24,6 +25,14 @@ import { TrainingResource, TrainingPayload } from "./types";
 import { getDepartmentsAction } from "@/app/actions/training-actions";
 
 export default function TrainingResourcesPage() {
+  return (
+    <PermissionGuard permission="view_training_resources">
+      <TrainingResourcesPageContent />
+    </PermissionGuard>
+  );
+}
+
+function TrainingResourcesPageContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Learning" },

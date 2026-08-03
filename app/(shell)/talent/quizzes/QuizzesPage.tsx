@@ -21,6 +21,7 @@ import { PaginationPages } from "@/components/shared/pagination-pages";
 import { QuizTable } from "./components/quiz-table";
 import { QuizDialog } from "./components/quiz-dialog";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
 import { 
   useQuizzes, 
   useCreateQuiz, 
@@ -30,6 +31,14 @@ import {
 import { Quiz, QuizPayload } from "../types/quiz";
 
 export default function QuizzesPage() {
+  return (
+    <PermissionGuard permission="view_quizzes">
+      <QuizzesPageContent />
+    </PermissionGuard>
+  );
+}
+
+function QuizzesPageContent() {
   const router = useRouter();
 
   useBreadcrumbs([

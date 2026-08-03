@@ -28,6 +28,7 @@ import { QuestionBankTable } from "./components/question-bank-table";
 import { GoogleFormImportDialog } from "./components/google-form-import-dialog";
 import { QuestionBankDialog } from "./components/question-bank-dialog";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
 import { 
   useQuestionBank, 
   useQuestionBankMetadata, 
@@ -36,6 +37,14 @@ import {
 import { BankQuestion } from "../types/quiz";
 
 export default function QuestionBankPage() {
+  return (
+    <PermissionGuard permission="view_question_bank">
+      <QuestionBankPageContent />
+    </PermissionGuard>
+  );
+}
+
+function QuestionBankPageContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },

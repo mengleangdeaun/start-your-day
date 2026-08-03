@@ -27,6 +27,7 @@ export function GoogleFormImportDialog({ open, onOpenChange }: GoogleFormImportD
   const [importJson, setImportJson] = useState("");
   const [category, setCategory] = useState("");
   const [difficulty, setDifficulty] = useState("medium");
+  const [duplicateStrategy, setDuplicateStrategy] = useState("skip");
   const [showGuide, setShowGuide] = useState(false);
 
   const appsScriptCode = `function exportFormToJson() {
@@ -68,12 +69,14 @@ export function GoogleFormImportDialog({ open, onOpenChange }: GoogleFormImportD
           questions: questionsArray,
           category: category.trim() || undefined,
           difficulty,
+          duplicate_strategy: duplicateStrategy,
         },
         {
           onSuccess: () => {
             setImportJson("");
             setCategory("");
             setDifficulty("medium");
+            setDuplicateStrategy("skip");
             onOpenChange(false);
           },
         }
@@ -129,7 +132,7 @@ export function GoogleFormImportDialog({ open, onOpenChange }: GoogleFormImportD
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1.5">
                   <Label>Assign Category (Optional)</Label>
                   <Input value={category} onChange={e => setCategory(e.target.value)} placeholder="e.g. JavaScript" />
@@ -143,6 +146,18 @@ export function GoogleFormImportDialog({ open, onOpenChange }: GoogleFormImportD
                       { value: "easy", label: "Easy" },
                       { value: "medium", label: "Medium" },
                       { value: "hard", label: "Hard" }
+                    ]}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Duplicate Handling</Label>
+                  <FormSelect 
+                    value={duplicateStrategy} 
+                    onValueChange={(val) => setDuplicateStrategy(val || "skip")} 
+                    options={[
+                      { value: "skip", label: "Skip Duplicates" },
+                      { value: "overwrite", label: "Overwrite Existing" },
+                      { value: "allow", label: "Allow Duplicates" }
                     ]}
                   />
                 </div>

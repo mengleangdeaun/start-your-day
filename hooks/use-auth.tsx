@@ -117,6 +117,7 @@ export function AuthProvider({
 
   const hasPermission = (permission: string): boolean => {
     if (!user) return false;
+    if (user.roles.some((role) => role.slug === "super-admin")) return true;
     return user.permissions.includes(permission);
   };
 

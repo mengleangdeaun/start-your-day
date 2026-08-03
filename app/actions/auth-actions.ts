@@ -25,29 +25,32 @@ export interface User {
 function normalizeUser(rawUser: any, topLevelPermissions?: string[]): User {
   const permissionsSet = new Set<string>();
 
-  // Add top-level permissions (found in GET /user)
-  if (Array.isArray(topLevelPermissions)) {
-    topLevelPermissions.forEach((p) => permissionsSet.add(p));
-  }
+  // If backend provided a computed permissions array (which incorporates role permissions + explicit user grants/denials), use it as primary
+  const explicitPermissions = topLevelPermissions || (Array.isArray(rawUser.permissions) ? rawUser.permissions : null);
 
-  // Collect from roles permissions (found in POST /login)
-  if (Array.isArray(rawUser.roles)) {
+  if (Array.isArray(explicitPermissions)) {
+    explicitPermissions.forEach((p: any) => {
+      if (typeof p === "string") {
+        permissionsSet.add(p);
+      } else if (p && typeof p === "object" && p.slug) {
+        permissionsSet.add(p.slug);
+      }
+    });
+  } else if (Array.isArray(rawUser.roles)) {
+    // Fallback: extract from role permissions if no pre-computed permissions array exists
     rawUser.roles.forEach((role: any) => {
       if (Array.isArray(role.permissions)) {
         role.permissions.forEach((p: any) => {
           if (typeof p === "string") {
             permissionsSet.add(p);
+          } else if (p && typeof p === "object" && p.slug) {
+            permissionsSet.add(p.slug);
           } else if (p && typeof p === "object" && p.name) {
             permissionsSet.add(p.name);
           }
         });
       }
     });
-  }
-
-  // Also collect top-level permissions on rawUser if present
-  if (Array.isArray(rawUser.permissions)) {
-    rawUser.permissions.forEach((p: any) => permissionsSet.add(p));
   }
 
   return {
