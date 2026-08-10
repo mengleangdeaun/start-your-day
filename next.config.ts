@@ -7,6 +7,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: normalizedRoot,
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
+  },
 }
 
 export default nextConfig
+

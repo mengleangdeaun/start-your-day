@@ -99,6 +99,11 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
       return;
     }
 
+    if (cvFile && cvFile.size > 10 * 1024 * 1024) {
+      toast.error("CV file size exceeds the 10MB limit. Please upload a smaller file.");
+      return;
+    }
+
     const customQs = job.custom_questions || [];
     for (const q of customQs) {
       if (
