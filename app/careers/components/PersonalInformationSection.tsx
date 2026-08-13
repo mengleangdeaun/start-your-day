@@ -74,7 +74,7 @@ export default function PersonalInformationSection({
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.personalSection.fullNamePlaceholder")}
           />
         </div>
@@ -87,7 +87,7 @@ export default function PersonalInformationSection({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.personalSection.emailPlaceholder")}
           />
         </div>
@@ -103,7 +103,7 @@ export default function PersonalInformationSection({
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.personalSection.phonePlaceholder")}
           />
         </div>
@@ -118,7 +118,7 @@ export default function PersonalInformationSection({
             max="120"
             value={age}
             onChange={(e) => setAge(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder="25"
           />
         </div>
@@ -132,7 +132,7 @@ export default function PersonalInformationSection({
           rows={2}
           value={currentAddress}
           onChange={(e) => setCurrentAddress(e.target.value)}
-          className="text-xs resize-y"
+          className="text-base sm:text-xs resize-y"
           placeholder={t("careers.apply.personalSection.addressPlaceholder")}
         />
       </div>
@@ -150,7 +150,7 @@ export default function PersonalInformationSection({
               type="text"
               value={facebook}
               onChange={(e) => setFacebook(e.target.value)}
-              className="text-xs"
+              className="text-base sm:text-xs"
               placeholder="https://facebook.com/username"
             />
           </div>
@@ -161,7 +161,7 @@ export default function PersonalInformationSection({
               type="text"
               value={tiktok}
               onChange={(e) => setTiktok(e.target.value)}
-              className="text-xs"
+              className="text-base sm:text-xs"
               placeholder="https://tiktok.com/@username"
             />
           </div>
@@ -172,7 +172,7 @@ export default function PersonalInformationSection({
               type="text"
               value={linkedin}
               onChange={(e) => setLinkedin(e.target.value)}
-              className="text-xs"
+              className="text-base sm:text-xs"
               placeholder="https://linkedin.com/in/username"
             />
           </div>
@@ -183,7 +183,7 @@ export default function PersonalInformationSection({
               type="text"
               value={telegram}
               onChange={(e) => setTelegram(e.target.value)}
-              className="text-xs"
+              className="text-base sm:text-xs"
               placeholder="@username"
             />
           </div>
@@ -194,7 +194,7 @@ export default function PersonalInformationSection({
               type="text"
               value={portfolio}
               onChange={(e) => setPortfolio(e.target.value)}
-              className="text-xs"
+              className="text-base sm:text-xs"
               placeholder="https://portfolio.com"
             />
           </div>
@@ -205,7 +205,7 @@ export default function PersonalInformationSection({
               type="text"
               value={otherLinks}
               onChange={(e) => setOtherLinks(e.target.value)}
-              className="text-xs"
+              className="text-base sm:text-xs"
               placeholder="https://github.com/username"
             />
           </div>

@@ -38,8 +38,21 @@ import {
   deleteJobCategoryAction,
 } from "@/app/actions/talent-actions";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function JobCategoriesPage() {
-  // Set breadcrumbs in topbar
+  return (
+    <PermissionGuard permission="view_job_categories">
+      <JobCategoriesContent />
+    </PermissionGuard>
+  );
+}
+
+function JobCategoriesContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_job_categories");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },

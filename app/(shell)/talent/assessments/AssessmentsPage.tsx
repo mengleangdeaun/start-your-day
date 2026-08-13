@@ -38,7 +38,17 @@ import {
 } from "./hooks/use-assessments";
 
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+
 export default function AssessmentsPage() {
+  return (
+    <PermissionGuard permission={["view_assessments", "assign_assessments", "manage_assessments"]}>
+      <AssessmentsContent />
+    </PermissionGuard>
+  );
+}
+
+function AssessmentsContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },
@@ -46,10 +56,11 @@ export default function AssessmentsPage() {
   ]);
 
   // Auth & Permissions
-  const { hasPermission } = useAuth();
-  const canView = hasPermission("view_assessments");
+  const { user, hasPermission, isLoading: isAuthLoading } = useAuth();
+  const canView = hasPermission(["view_assessments", "assign_assessments", "manage_assessments"]);
   const canAssign = hasPermission("assign_assessments");
   const canViewResults = hasPermission("view_assessment_results");
+  const canManage = hasPermission("manage_assessments");
 
   // Filters State
   const [search, setSearch] = useState("");
@@ -161,19 +172,6 @@ export default function AssessmentsPage() {
 
 
 
-  // Deny page load if view permission is lacking
-  if (!canView) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
-        <ShieldAlert className="h-14 w-14 text-destructive mb-3" />
-        <h2 className="text-xl font-bold text-foreground mb-1">Access Restricted</h2>
-        <p className="text-sm text-muted-foreground max-w-sm">
-          You do not have the required permission <code className="text-destructive font-mono bg-destructive/10 px-1 py-0.5 text-xs">view_assessments</code> to access this panel.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
@@ -240,6 +238,7 @@ export default function AssessmentsPage() {
           isLoading={isLoading}
           isFetching={isFetching}
           canViewResults={canViewResults}
+          canManage={canManage}
           page={page}
           perPage={perPage}
           onOpenResponses={handleOpenResponses}

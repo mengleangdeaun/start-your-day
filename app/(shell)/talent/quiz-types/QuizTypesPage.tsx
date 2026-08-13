@@ -52,8 +52,21 @@ import {
 } from "@/app/actions/quiz-actions";
 import { QuizType } from "../types/quiz";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function QuizTypesPage() {
-  // Set breadcrumbs in topbar
+  return (
+    <PermissionGuard permission="view_quizzes">
+      <QuizTypesContent />
+    </PermissionGuard>
+  );
+}
+
+function QuizTypesContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_quizzes");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },

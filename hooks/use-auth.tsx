@@ -28,7 +28,7 @@ interface AuthContextType {
     error?: string;
   }>;
   logout: () => Promise<void>;
-  hasPermission: (permission: string) => boolean;
+  hasPermission: (permission: string | string[]) => boolean;
   hasRole: (roleSlug: string) => boolean;
 }
 
@@ -115,9 +115,12 @@ export function AuthProvider({
     }
   };
 
-  const hasPermission = (permission: string): boolean => {
+  const hasPermission = (permission: string | string[]): boolean => {
     if (!user) return false;
     if (user.roles.some((role) => role.slug === "super-admin")) return true;
+    if (Array.isArray(permission)) {
+      return permission.some((p) => user.permissions.includes(p));
+    }
     return user.permissions.includes(permission);
   };
 

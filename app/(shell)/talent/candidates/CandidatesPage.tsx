@@ -39,7 +39,21 @@ import {
 import { Application, InterviewFeedbackPayload, InterviewPayload } from "./types";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function CandidatesPage() {
+  return (
+    <PermissionGuard permission="view_candidates">
+      <CandidatesContent />
+    </PermissionGuard>
+  );
+}
+
+function CandidatesContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_candidates");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },

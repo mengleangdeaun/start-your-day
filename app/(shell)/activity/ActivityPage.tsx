@@ -33,7 +33,20 @@ import {
 import { getBranchesAction } from "@/app/actions/talent-actions";
 import { HrActivity, ActivityStatus } from "./types";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function ActivityPage() {
+  return (
+    <PermissionGuard permission="view_hr_activity_log">
+      <ActivityContent />
+    </PermissionGuard>
+  );
+}
+
+function ActivityContent() {
+  const { hasPermission } = useAuth();
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Activity" },

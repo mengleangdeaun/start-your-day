@@ -18,6 +18,7 @@ interface AssessmentTableProps {
   isLoading: boolean;
   isFetching?: boolean;
   canViewResults: boolean;
+  canManage?: boolean;
   page?: number;
   perPage?: number;
   onOpenResponses: (id: string | number) => void;
@@ -29,6 +30,7 @@ export function AssessmentTable({
   isLoading,
   isFetching,
   canViewResults,
+  canManage = false,
   page = 1,
   perPage = 10,
   onOpenResponses,
@@ -205,11 +207,13 @@ export function AssessmentTable({
                         className="text-primary hover:text-primary hover:bg-primary/10"
                       />
                     )}
-                    <ActionButton 
-                      actionType="delete" 
-                      tooltip="Delete Record" 
-                      onClick={() => onDelete(assessment)}
-                    />
+                    {canManage && (
+                      <ActionButton 
+                        actionType="delete" 
+                        tooltip="Delete Record" 
+                        onClick={() => onDelete(assessment)}
+                      />
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

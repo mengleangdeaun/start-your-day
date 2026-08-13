@@ -516,7 +516,7 @@ export function QuizEngine({ token }: QuizEngineProps) {
             value={userAns.text_answer || ""}
             onChange={(e) => handleTextChange(currentQuestion.id, e.target.value)}
             placeholder="Write your explanation here..."
-            className="text-xs"
+            className="text-base sm:text-xs"
           />
         )}
       </div>

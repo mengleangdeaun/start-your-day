@@ -74,7 +74,7 @@ export function JobDetail({ slug }: JobDetailProps) {
       </Link>
 
       {/* Header Specification Box */}
-      <div className="p-8 border border-border/50 shadow-xs bg-card mb-8">
+      <div className="p-5 sm:p-8 border border-border/50 shadow-xs bg-card mb-8">
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {job.category?.name && (
@@ -95,9 +95,9 @@ export function JobDetail({ slug }: JobDetailProps) {
             )}
           </div>
 
-          <h1 className="text-2xl font-light text-foreground">{job.title}</h1>
+          <h1 className="text-xl sm:text-2xl font-light text-foreground">{job.title}</h1>
 
-          <div className="flex flex-wrap gap-6 text-xs text-muted-foreground pt-2">
+          <div className="flex flex-wrap gap-4 sm:gap-6 text-xs text-muted-foreground pt-2">
             <span className="flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               {job.branch?.name || t("careers.jobList.toBeDiscussed")}
@@ -143,12 +143,12 @@ export function JobDetail({ slug }: JobDetailProps) {
 
       {/* Description Section */}
       {job.description && (
-        <div className="p-6 border border-border/50 bg-card shadow-xs space-y-3">
+        <div className="p-4 sm:p-6 border border-border/50 bg-card shadow-xs space-y-3 overflow-hidden">
           <h3 className="text-sm font-bold text-foreground uppercase border-b border-border pb-2">
             {t("careers.jobDetail.jobDescription")}
           </h3>
           <div
-            className="prose dark:prose-invert max-w-none text-xs text-foreground/90 leading-relaxed"
+            className="quill-content prose dark:prose-invert max-w-none text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-x-auto"
             dangerouslySetInnerHTML={{ __html: job.description }}
           />
         </div>
@@ -156,12 +156,12 @@ export function JobDetail({ slug }: JobDetailProps) {
 
       {/* Requirements Section */}
       {job.requirements && (
-        <div className="p-6 border border-border/50 bg-card shadow-xs space-y-3">
+        <div className="p-4 sm:p-6 border border-border/50 bg-card shadow-xs space-y-3 overflow-hidden">
           <h3 className="text-sm font-bold text-foreground uppercase border-b border-border pb-2">
             {t("careers.jobDetail.requirements")}
           </h3>
           <div
-            className="prose dark:prose-invert max-w-none text-xs text-foreground/90 leading-relaxed"
+            className="quill-content prose dark:prose-invert max-w-none text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-x-auto"
             dangerouslySetInnerHTML={{ __html: job.requirements }}
           />
         </div>
@@ -169,12 +169,12 @@ export function JobDetail({ slug }: JobDetailProps) {
 
       {/* Benefits Section */}
       {job.benefits && (
-        <div className="p-6 border border-border/50 bg-card shadow-2xs space-y-3">
+        <div className="p-4 sm:p-6 border border-border/50 bg-card shadow-2xs space-y-3 overflow-hidden">
           <h3 className="text-sm font-bold text-foreground uppercase border-b border-border pb-2">
             Benefits
           </h3>
           <div
-            className="prose dark:prose-invert max-w-none text-xs text-foreground/90 leading-relaxed"
+            className="quill-content prose dark:prose-invert max-w-none text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-x-auto"
             dangerouslySetInnerHTML={{ __html: job.benefits }}
           />
         </div>

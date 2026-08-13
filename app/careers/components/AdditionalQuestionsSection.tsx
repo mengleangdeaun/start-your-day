@@ -44,7 +44,7 @@ export default function AdditionalQuestionsSection({
                 <Input
                   value={value || ""}
                   onChange={(e) => onAnswerChange(q.label, e.target.value)}
-                  className="text-xs"
+                  className="text-base sm:text-xs"
                 />
               )}
 
@@ -53,13 +53,13 @@ export default function AdditionalQuestionsSection({
                   value={value || ""}
                   onChange={(e) => onAnswerChange(q.label, e.target.value)}
                   rows={3}
-                  className="text-xs"
+                  className="text-base sm:text-xs"
                 />
               )}
 
               {q.type === "select" && (
                 <Select value={value || ""} onValueChange={(val) => onAnswerChange(q.label, val)}>
-                  <SelectTrigger className="h-9 text-xs rounded-none">
+                  <SelectTrigger className="h-9 text-base sm:text-xs rounded-none">
                     <SelectValue placeholder="Select option" />
                   </SelectTrigger>
                   <SelectContent className="rounded-none">

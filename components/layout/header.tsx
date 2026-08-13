@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { User, LogOut, ChevronDown, Shield } from "lucide-react";
+import { LogOut, ChevronDown, Shield } from "lucide-react";
 
 export default function Header() {
   const breadcrumbs = useBreadcrumbsValue();
@@ -84,10 +84,7 @@ export default function Header() {
                   {getInitials(user.name)}
                 </div>
                 <div className="hidden md:flex flex-col items-start text-left leading-tight">
-                  <span className="text-xs font-semibold max-w-[120px] truncate">{user.name}</span>
-                  <span className="text-[10px] text-muted-foreground max-w-[120px] truncate">
-                    {user.roles?.[0]?.name || "Employee"}
-                  </span>
+                  <span className="text-xs font-semibold max-w-30 truncate">{user.name}</span>
                 </div>
                 <ChevronDown className="h-3 w-3 opacity-60" />
               </Button>
@@ -100,21 +97,6 @@ export default function Header() {
                   <span className="text-xs text-muted-foreground truncate leading-none mt-1 font-normal">
                     {user.email}
                   </span>
-                  
-                  {/* Role tags */}
-                  {user.roles && user.roles.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-2.5">
-                      {user.roles.map((role) => (
-                        <span
-                          key={role.id}
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5  text-[9px] font-medium bg-primary/10 text-primary border border-primary/20"
-                        >
-                          <Shield className="h-2 w-2" />
-                          {role.name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
 

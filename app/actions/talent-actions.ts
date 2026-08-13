@@ -421,7 +421,7 @@ export async function deleteInterviewAction(ulid: string) {
 
 export async function getActiveEmployeesCompactAction() {
   try {
-    const response = await fetchWithAuth("/hr/employees?compact=true");
+    const response = await fetchWithAuth("/hr/employees?compact=true&without_branch_isolation=true");
     const result = await response.json();
 
     if (!response.ok) {

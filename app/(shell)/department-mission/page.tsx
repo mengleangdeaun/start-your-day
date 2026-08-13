@@ -1,13 +1,15 @@
-import DepartmentMission from "../../(bare)/staff-orientation/components/department-mission";
+"use client";
 
-export const metadata = {
-  title: "Department Mission",
-};
+import DepartmentMission from "../../(bare)/staff-orientation/components/department-mission";
+import { PermissionGuard } from "@/components/shared/permission-guard";
 
 export default function DepartmentMissionPage() {
   return (
-    <div className="w-full min-h-screen bg-background">
-      <DepartmentMission />
-    </div>
+    <PermissionGuard permission="view_department_mission">
+      <div className="w-full min-h-screen bg-background">
+        <DepartmentMission />
+      </div>
+    </PermissionGuard>
   );
 }
+

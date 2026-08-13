@@ -51,7 +51,21 @@ import {
   useSendEmailNotification,
 } from "./hooks/use-interviews";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function InterviewsPage() {
+  return (
+    <PermissionGuard permission="view_interviews">
+      <InterviewsContent />
+    </PermissionGuard>
+  );
+}
+
+function InterviewsContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_interviews");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },

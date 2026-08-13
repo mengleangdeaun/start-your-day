@@ -41,6 +41,8 @@ export default function LoginPage() {
     }
   }, [searchParams]);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   // Handle Login submission
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,16 +51,20 @@ export default function LoginPage() {
       return;
     }
 
-    const res = await login(email, password, remember);
-    if (res.success) {
-      if (res.requires_2fa && res.user_id) {
-        setUserId(res.user_id);
-        setStep("2fa");
-        // Focus first OTP field
-        setTimeout(() => {
-          otpInputsRef.current[0]?.focus();
-        }, 300);
+    setIsSubmitting(true);
+    try {
+      const res = await login(email, password, remember);
+      if (res.success) {
+        if (res.requires_2fa && res.user_id) {
+          setUserId(res.user_id);
+          setStep("2fa");
+          setTimeout(() => {
+            otpInputsRef.current[0]?.focus();
+          }, 300);
+        }
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -251,10 +257,10 @@ export default function LoginPage() {
                 {/* Submit Login */}
                 <Button
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isSubmitting}
                   className="w-full h-11 mt-4 font-semibold active:scale-[0.98] transition-all duration-150 cursor-pointer"
                 >
-                  {isLoading ? (
+                  {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Authenticating...

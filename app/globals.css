@@ -229,3 +229,44 @@
     display: block;
   }
 }
+
+/* Prevent auto-zoom on mobile browsers when focusing inputs/selects */
+@media (max-width: 639px) {
+  input, select, textarea, [role="combobox"] {
+    font-size: 16px !important;
+  }
+}
+
+/* Quill rich-text HTML rendering styles */
+.quill-content {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.quill-content .ql-align-center { text-align: center; }
+.quill-content .ql-align-right { text-align: right; }
+.quill-content .ql-align-justify { text-align: justify; }
+.quill-content ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.75rem; }
+.quill-content ol { list-style-type: decimal; padding-left: 1.25rem; margin-bottom: 0.75rem; }
+.quill-content li { margin-bottom: 0.25rem; }
+.quill-content img, .quill-content video, .quill-content iframe { max-width: 100%; height: auto; }
+.quill-content table { width: 100%; overflow-x: auto; display: block; }
+@media (max-width: 639px) {
+  .quill-content .ql-indent-1 { padding-left: 1rem; }
+  .quill-content .ql-indent-2 { padding-left: 1.75rem; }
+  .quill-content .ql-indent-3 { padding-left: 2.5rem; }
+  .quill-content .ql-indent-4 { padding-left: 3.25rem; }
+  .quill-content .ql-indent-5 { padding-left: 4rem; }
+  .quill-content .ql-indent-6 { padding-left: 4.75rem; }
+  .quill-content .ql-indent-7 { padding-left: 5.5rem; }
+  .quill-content .ql-indent-8 { padding-left: 6.25rem; }
+}
+@media (min-width: 640px) {
+  .quill-content .ql-indent-1 { padding-left: 3em; }
+  .quill-content .ql-indent-2 { padding-left: 6em; }
+  .quill-content .ql-indent-3 { padding-left: 9em; }
+  .quill-content .ql-indent-4 { padding-left: 12em; }
+  .quill-content .ql-indent-5 { padding-left: 15em; }
+  .quill-content .ql-indent-6 { padding-left: 18em; }
+  .quill-content .ql-indent-7 { padding-left: 21em; }
+  .quill-content .ql-indent-8 { padding-left: 24em; }
+}

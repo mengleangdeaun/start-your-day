@@ -53,7 +53,7 @@ export default function ProfessionalInformationSection({
             type="text"
             value={currentPosition}
             onChange={(e) => setCurrentPosition(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.professionalSection.currentPositionPlaceholder")}
           />
         </div>
@@ -64,7 +64,7 @@ export default function ProfessionalInformationSection({
             type="text"
             value={currentCompany}
             onChange={(e) => setCurrentCompany(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.professionalSection.currentCompanyPlaceholder")}
           />
         </div>
@@ -79,7 +79,7 @@ export default function ProfessionalInformationSection({
             min="0"
             value={yearsExperience}
             onChange={(e) => setYearsExperience(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.professionalSection.yearsOfExperiencePlaceholder")}
           />
         </div>
@@ -91,7 +91,7 @@ export default function ProfessionalInformationSection({
             min="0"
             value={currentSalary}
             onChange={(e) => setCurrentSalary(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.professionalSection.currentSalaryPlaceholder")}
           />
         </div>
@@ -103,7 +103,7 @@ export default function ProfessionalInformationSection({
             min="0"
             value={expectedSalary}
             onChange={(e) => setExpectedSalary(e.target.value)}
-            className="text-xs"
+            className="text-base sm:text-xs"
             placeholder={t("careers.apply.professionalSection.expectedSalaryPlaceholder")}
           />
         </div>
@@ -117,7 +117,7 @@ export default function ProfessionalInformationSection({
           <select
             value={howHeardAbout}
             onChange={(e) => setHowHeardAbout(e.target.value)}
-            className="w-full bg-background border border-border px-3 py-2 text-xs focus:outline-none focus:border-primary transition-colors cursor-pointer rounded-none"
+            className="w-full bg-background border border-border px-3 py-2 text-base sm:text-xs focus:outline-none focus:border-primary transition-colors cursor-pointer rounded-none"
           >
             <option value="">{t("careers.apply.professionalSection.selectSource")}</option>
             <option value="Facebook">Facebook</option>
@@ -140,7 +140,7 @@ export default function ProfessionalInformationSection({
             type="date"
             value={availableStartDate}
             onChange={(e) => setAvailableStartDate(e.target.value)}
-            className="text-xs cursor-pointer"
+            className="text-base sm:text-xs cursor-pointer"
           />
         </div>
       </div>

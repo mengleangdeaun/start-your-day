@@ -51,13 +51,13 @@ export function JobList() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-8">
       {/* Header Banner */}
-      <div className="relative overflow-hidden border border-border/50 bg-card shadow-xs px-8 py-12 text-center">
-        <div className="absolute left-6 top-0 h-12 w-6 bg-primary" />
+      <div className="relative overflow-hidden border border-border/50 bg-card shadow-xs px-4 py-8 sm:px-8 sm:py-12 text-center">
+        <div className="absolute left-4 sm:left-6 top-0 h-10 sm:h-12 w-4 sm:w-6 bg-primary" />
         <div className="mx-auto max-w-2xl space-y-3">
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             {t("careers.jobList.bannerTitle")}
           </h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
             {t("careers.jobList.bannerDescription")}
           </p>
         </div>
@@ -73,7 +73,7 @@ export function JobList() {
             placeholder={t("careers.jobList.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 pr-9 h-10 text-xs w-full bg-card border-border/50 shadow-xs focus-visible:ring-1"
+            className="pl-10 pr-9 h-10 text-base sm:text-xs w-full bg-card border-border/50 shadow-xs focus-visible:ring-1"
           />
           {search && (
             <button
@@ -87,7 +87,7 @@ export function JobList() {
         </div>
 
         {/* Row 2: Category Pills Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar border-b border-border/40">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar touch-pan-x border-b border-border/40">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -122,7 +122,7 @@ export function JobList() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="border border-border/50 shadow-xs bg-card p-6 transition-all hover:border-primary/50 flex flex-col md:flex-row md:items-center justify-between gap-6"
+              className="border border-border/50 shadow-xs bg-card p-4 sm:p-6 transition-all hover:border-primary/50 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6"
             >
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">

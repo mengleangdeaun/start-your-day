@@ -35,7 +35,21 @@ import {
 } from "@/app/actions/talent-actions";
 import { AttendanceRecord } from "./types";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function AttendancePage() {
+  return (
+    <PermissionGuard permission={["view_attendance_records", "view_attendance"]}>
+      <AttendanceContent />
+    </PermissionGuard>
+  );
+}
+
+function AttendanceContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_attendance_records");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Attendance" },

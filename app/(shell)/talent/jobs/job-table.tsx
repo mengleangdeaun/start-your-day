@@ -21,6 +21,7 @@ import { TableLoading } from "@/components/shared/table-loading";
 import { TableEmpty } from "@/components/shared/table-empty";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 interface JobTableProps {
   postings: any[];
@@ -41,6 +42,9 @@ export function JobTable({
   onStatusChange,
   isStatusChanging,
 }: JobTableProps) {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_job_postings");
+
   const getJobLink = (slug: string) => {
     if (typeof window === "undefined") return "";
     const origin = window.location.origin;
@@ -163,43 +167,56 @@ export function JobTable({
                   {job.applications_count ?? 0}
                 </TableCell>
                 <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      disabled={isStatusChanging}
+                  {canManage ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        disabled={isStatusChanging}
+                        className={cn(
+                          "inline-flex items-center justify-center border px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider transition-all duration-200 outline-none cursor-pointer gap-1",
+                          val === "published" && "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20",
+                          val === "closed" && "bg-destructive/10 border-destructive/30 text-destructive hover:bg-destructive/20",
+                          val === "draft" && "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+                        )}
+                      >
+                        {val === "published" ? "Active" : val}
+                        <ChevronDown className="h-3 w-3 opacity-70" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-32 z-50">
+                        <DropdownMenuItem
+                          onClick={() => onStatusChange(job.ulid, "draft")}
+                          className="flex items-center gap-2 cursor-pointer text-xs font-semibold py-1.5 text-amber-600"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-amber-500" />
+                          Draft
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onStatusChange(job.ulid, "published")}
+                          className="flex items-center gap-2 cursor-pointer text-xs font-semibold py-1.5 text-emerald-600"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                          Active
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onStatusChange(job.ulid, "closed")}
+                          className="flex items-center gap-2 cursor-pointer text-xs font-semibold py-1.5 text-rose-600"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-rose-500" />
+                          Closed
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <span
                       className={cn(
-                        "inline-flex items-center justify-center border px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider transition-all duration-200 outline-none cursor-pointer gap-1",
-                        val === "published" && "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20",
-                        val === "closed" && "bg-destructive/10 border-destructive/30 text-destructive hover:bg-destructive/20",
-                        val === "draft" && "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+                        "inline-flex items-center justify-center border px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider",
+                        val === "published" && "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400",
+                        val === "closed" && "bg-destructive/10 border-destructive/30 text-destructive",
+                        val === "draft" && "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400"
                       )}
                     >
                       {val === "published" ? "Active" : val}
-                      <ChevronDown className="h-3 w-3 opacity-70" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-32 z-50">
-                      <DropdownMenuItem
-                        onClick={() => onStatusChange(job.ulid, "draft")}
-                        className="flex items-center gap-2 cursor-pointer text-xs font-semibold py-1.5 text-amber-600"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-amber-500" />
-                        Draft
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => onStatusChange(job.ulid, "published")}
-                        className="flex items-center gap-2 cursor-pointer text-xs font-semibold py-1.5 text-emerald-600"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                        Active
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => onStatusChange(job.ulid, "closed")}
-                        className="flex items-center gap-2 cursor-pointer text-xs font-semibold py-1.5 text-rose-600"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-rose-500" />
-                        Closed
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {job.priority === 2 ? (
@@ -223,16 +240,20 @@ export function JobTable({
                         onClick={() => handleCopyLink(job)}
                       />
                     )}
-                    <ActionButton
-                      actionType="edit"
-                      tooltip="Edit vacancy details"
-                      onClick={() => onEdit(job)}
-                    />
-                    <ActionButton
-                      actionType="delete"
-                      tooltip="Delete job posting"
-                      onClick={() => onDelete(job)}
-                    />
+                    {canManage && (
+                      <>
+                        <ActionButton
+                          actionType="edit"
+                          tooltip="Edit vacancy details"
+                          onClick={() => onEdit(job)}
+                        />
+                        <ActionButton
+                          actionType="delete"
+                          tooltip="Delete job posting"
+                          onClick={() => onDelete(job)}
+                        />
+                      </>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

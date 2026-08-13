@@ -8,45 +8,45 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 interface PermissionGuardProps {
-  permission: string;
+  permission: string | string[];
   children: React.ReactNode;
 }
 
 export function PermissionGuard({ permission, children }: PermissionGuardProps) {
-  const { hasPermission, isLoading } = useAuth();
+  const { user, hasPermission, isLoading } = useAuth();
   const router = useRouter();
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return null;
   }
 
   if (!hasPermission(permission)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-full max-w-md p-8 rounded-lg border border-border bg-card space-y-6">
-          <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" />
+        <div className="w-full max-w-md p-6 border border-border bg-card space-y-5 rounded-none shadow-none">
+          <div className="mx-auto w-10 h-10 border border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-center rounded-none">
+            <ShieldAlert className="w-5 h-5" />
           </div>
 
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold text-foreground">Access Denied</h2>
-            <p className="text-sm text-muted-foreground">
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold text-foreground tracking-tight">Access Denied</h2>
+            <p className="text-xs text-muted-foreground leading-normal">
               You do not have permission to access this page. If you believe this is an error, please contact your system administrator.
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-3 pt-2">
+          <div className="flex items-center justify-center gap-2 pt-1">
             <Button
               variant="outline"
               size="sm"
               onClick={() => router.back()}
-              className="gap-2 text-xs"
+              className="gap-2 text-xs rounded-none"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Go Back
             </Button>
             <Link href="/dashboard">
-              <Button size="sm" className="gap-2 text-xs">
+              <Button size="sm" className="gap-2 text-xs rounded-none">
                 <Home className="w-3.5 h-3.5" />
                 Dashboard
               </Button>

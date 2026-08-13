@@ -40,8 +40,21 @@ import {
   getDepartmentsAction,
   deleteJobPostingAction,
 } from "@/app/actions/talent-actions";
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function JobPostingsPage() {
+  return (
+    <PermissionGuard permission="view_job_postings">
+      <JobPostingsContent />
+    </PermissionGuard>
+  );
+}
+
+function JobPostingsContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_job_postings");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },
@@ -218,10 +231,12 @@ export default function JobPostingsPage() {
               <RefreshCcw className={`h-4 w-4 mr-2 ${isPostingsFetching ? "animate-spin" : ""}`} />
               Refresh
             </Button>
-            <Button onClick={handleOpenCreateDialog}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Posting
-            </Button>
+            {canManage && (
+              <Button onClick={handleOpenCreateDialog}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Posting
+              </Button>
+            )}
           </>
         }
       />

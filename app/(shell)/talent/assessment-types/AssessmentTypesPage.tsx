@@ -52,8 +52,21 @@ import {
 } from "@/app/actions/talent-actions";
 import { AssessmentType } from "../types/quiz";
 
+import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
+
 export default function AssessmentTypesPage() {
-  // Set breadcrumbs in topbar
+  return (
+    <PermissionGuard permission="view_assessments">
+      <AssessmentTypesContent />
+    </PermissionGuard>
+  );
+}
+
+function AssessmentTypesContent() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_assessments");
+
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },

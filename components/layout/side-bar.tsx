@@ -42,31 +42,31 @@ import {
 // Main menu items with optional permissions
 const menuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Attendance", url: "/attendance", icon: Clock, permission: "view_attendance" },
-  { title: "Activity", url: "/activity", icon: ClipboardList, permission: "view_hr_activity_log" },
-  { title: "Staff Orientation", url: "/staff-orientation", icon: Users, permission: "view_staff_orientation" },
-  { title: "Department Mission", url: "/department-mission", icon: Target, permission: "view_department_mission" },
-  { title: "Learning", url: "/learning", icon: GraduationCap, permission: "view_learning" },
+  { title: "Attendance", url: "/attendance", icon: Clock, permission: ["view_attendance_records", "view_attendance", "manage_attendance_records"] },
+  { title: "Activity", url: "/activity", icon: ClipboardList, permission: ["view_hr_activity_log"] },
+  { title: "Staff Orientation", url: "/staff-orientation", icon: Users, permission: ["view_staff_orientation", "manage_staff_orientation"] },
+  { title: "Department Mission", url: "/department-mission", icon: Target, permission: ["view_department_mission", "manage_department_mission"] },
+  { title: "Learning", url: "/learning", icon: GraduationCap, permission: ["view_learning", "manage_learning"] },
 ];
 
 const talentMenuItems = [
-  { title: "Job Postings", url: "/talent/jobs", icon: Briefcase, permission: "view_job_postings" },
-  { title: "Candidates", url: "/talent/candidates", icon: UserCheck, permission: "view_candidates" },
-  { title: "Interviews", url: "/talent/interviews", icon: Calendar, permission: "view_interviews" },
-  { title: "Assessments", url: "/talent/assessments", icon: ClipboardList, permission: "view_assessments" },
-  { title: "Question Bank", url: "/talent/question-bank", icon: Database, permission: "view_question_bank" },
-  { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion, permission: "view_quizzes" },
+  { title: "Job Postings", url: "/talent/jobs", icon: Briefcase, permission: ["view_job_postings", "manage_job_postings"] },
+  { title: "Candidates", url: "/talent/candidates", icon: UserCheck, permission: ["view_candidates", "manage_candidates"] },
+  { title: "Interviews", url: "/talent/interviews", icon: Calendar, permission: ["view_interviews", "manage_interviews"] },
+  { title: "Assessments", url: "/talent/assessments", icon: ClipboardList, permission: ["view_assessments", "assign_assessments", "manage_assessments"] },
+  { title: "Question Bank", url: "/talent/question-bank", icon: Database, permission: ["view_question_bank", "manage_question_bank"] },
+  { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion, permission: ["view_quizzes", "manage_quizzes"] },
 ];
 
 const talentSettingsMenuItems = [
-  { title: "Job Category", url: "/talent/categories", icon: CircleDot, permission: "view_job_categories" },
-  { title: "Quiz Type", url: "/talent/quiz-types", icon: CircleDot, permission: "view_quizzes" },
-  { title: "Assessment Type", url: "/talent/assessment-types", icon: CircleDot, permission: "view_assessments" },
+  { title: "Job Category", url: "/talent/categories", icon: CircleDot, permission: ["view_job_categories", "manage_job_categories"] },
+  { title: "Quiz Type", url: "/talent/quiz-types", icon: CircleDot, permission: ["view_quizzes", "manage_quizzes"] },
+  { title: "Assessment Type", url: "/talent/assessment-types", icon: CircleDot, permission: ["view_assessments", "manage_assessments"] },
 ];
 
 // Training submenu items
 const trainingMenuItems = [
-  { title: "Resources", url: "/training/resource", icon: BookOpen, permission: "view_training_resources" },
+  { title: "Resources", url: "/training/resource", icon: BookOpen, permission: ["view_training_resources", "manage_training_resources"] },
 ];
 
 export function AppSidebar() {

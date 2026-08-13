@@ -15,6 +15,7 @@ import { TrainingForm } from "./components/training-form";
 import { TrainingViewer } from "./components/training-viewer";
 
 import { PermissionGuard } from "@/components/shared/permission-guard";
+import { useAuth } from "@/hooks/use-auth";
 import { 
   useTrainingResources, 
   useCreateTrainingResource, 
@@ -125,6 +126,9 @@ const { data: departments = [] } = useQuery({
     });
   };
 
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("manage_training_resources");
+
   return (
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
@@ -136,10 +140,12 @@ const { data: departments = [] } = useQuery({
               <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
             </Button>
-            <Button onClick={handleOpenCreate}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Material
-            </Button>
+            {canManage && (
+              <Button onClick={handleOpenCreate}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Material
+              </Button>
+            )}
           </>
         }
       />

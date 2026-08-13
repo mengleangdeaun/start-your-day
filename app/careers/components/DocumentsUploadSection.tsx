@@ -103,7 +103,7 @@ export default function DocumentsUploadSection({
           value={coverLetter}
           onChange={(e) => setCoverLetter(e.target.value)}
           rows={4}
-          className="text-xs"
+          className="text-base sm:text-xs"
         />
       </div>
     </div>
