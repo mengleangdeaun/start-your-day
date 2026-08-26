@@ -14,7 +14,7 @@ export default async function QuizPage({ params }: QuizPageProps) {
   const { token } = await params;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background select-none">
+    <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
       <main className="flex-1">
         <QuizEngine token={token} />

@@ -60,7 +60,7 @@ export default function AdditionalQuestionsSection({
               {q.type === "select" && (
                 <Select value={value || ""} onValueChange={(val) => onAnswerChange(q.label, val)}>
                   <SelectTrigger className="h-9 text-base sm:text-xs rounded-none">
-                    <SelectValue placeholder="Select option" />
+                    <SelectValue placeholder={t("careers.apply.questionsSection.selectOption")} />
                   </SelectTrigger>
                   <SelectContent className="rounded-none">
                     {(q.options || []).map((opt) => (

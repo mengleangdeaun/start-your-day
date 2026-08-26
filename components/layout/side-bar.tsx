@@ -170,7 +170,7 @@ export function AppSidebar() {
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="overflow-hidden space-y-1 mt-1 mb-1 ml-2 pl-3 border-l border-sidebar-primary"
+                        className="overflow-hidden space-y-1 mt-1 mb-1 ml-3.5 pl-2 border-l border-sidebar-border"
                       >
                         {visibleTalentMenuItems.map((subItem) => {
                           const isSubActive = pathname === subItem.url;
@@ -179,7 +179,7 @@ export function AppSidebar() {
                               key={subItem.title}
                               href={subItem.url as any}
                               className={cn(
-                                "flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-colors",
+                                "flex items-center gap-2 px-2 py-2 text-[13px] font-medium transition-colors",
                                 isSubActive
                                   ? "bg-primary/10 text-primary font-bold"
                                   : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -198,13 +198,13 @@ export function AppSidebar() {
                               type="button"
                               onClick={() => setIsSettingsOpen(!isSettingsOpen)}
                               className={cn(
-                                "w-full flex items-center justify-between px-3 py-2 text-[13px] font-medium transition-colors",
+                                "w-full flex items-center justify-between px-2 py-2 text-[13px] font-medium transition-colors",
                                 isSettingsActive
                                   ? "text-primary font-bold bg-primary/10"
                                   : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                               )}
                             >
-                              <div className="flex items-center gap-2.5">
+                              <div className="flex items-center gap-2">
                                 <Settings className={cn("h-3.5 w-3.5 shrink-0 transition-colors", isSettingsActive ? "text-primary font-bold" : "text-muted-foreground")} />
                                 <span className={cn(isSettingsActive && "text-primary font-bold")}>Settings</span>
                               </div>
@@ -221,7 +221,7 @@ export function AppSidebar() {
                                   animate={{ height: "auto", opacity: 1 }}
                                   exit={{ height: 0, opacity: 0 }}
                                   transition={{ duration: 0.15, ease: "easeInOut" }}
-                                  className="overflow-hidden space-y-1 mt-0.5 ml-2 pl-3 border-l border-sidebar-border/50"
+                                  className="overflow-hidden space-y-1 mt-1 mb-1 ml-0 pl-2 border-l border-sidebar-border"
                                 >
                                   {visibleTalentSettingsMenuItems.map((setSubItem) => {
                                     const isSetSubActive = pathname === setSubItem.url;
@@ -230,7 +230,7 @@ export function AppSidebar() {
                                         key={setSubItem.title}
                                         href={setSubItem.url as any}
                                         className={cn(
-                                          "flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium transition-colors",
+                                          "flex items-center gap-2 px-2 py-1.5 text-[12px] font-medium transition-colors",
                                           isSetSubActive
                                             ? "text-primary font-bold bg-primary/10"
                                             : "text-muted-foreground hover:text-foreground"
@@ -280,7 +280,7 @@ export function AppSidebar() {
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="overflow-hidden space-y-1 mt-1 mb-1 ml-2 pl-2 border-l border-sidebar-primary"
+                        className="overflow-hidden space-y-1 mt-1 mb-1 ml-3.5 pl-2 border-l border-sidebar-border"
                       >
                         {visibleTrainingMenuItems.map((subItem) => {
                           const isSubActive = pathname === subItem.url;
@@ -289,7 +289,7 @@ export function AppSidebar() {
                               key={subItem.title}
                               href={subItem.url as any}
                               className={cn(
-                                "flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-colors",
+                                "flex items-center gap-2 px-2 py-2 text-[13px] font-medium transition-colors",
                                 isSubActive
                                   ? "bg-primary/10 text-primary font-bold"
                                   : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

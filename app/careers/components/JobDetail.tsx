@@ -171,7 +171,7 @@ export function JobDetail({ slug }: JobDetailProps) {
       {job.benefits && (
         <div className="p-4 sm:p-6 border border-border/50 bg-card shadow-2xs space-y-3 overflow-hidden">
           <h3 className="text-sm font-bold text-foreground uppercase border-b border-border pb-2">
-            Benefits
+            {t("careers.jobDetail.benefits")}
           </h3>
           <div
             className="quill-content prose dark:prose-invert max-w-none text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-x-auto"

@@ -120,15 +120,15 @@ export default function ProfessionalInformationSection({
             className="w-full bg-background border border-border px-3 py-2 text-base sm:text-xs focus:outline-none focus:border-primary transition-colors cursor-pointer rounded-none"
           >
             <option value="">{t("careers.apply.professionalSection.selectSource")}</option>
-            <option value="Facebook">Facebook</option>
-            <option value="TikTok">TikTok</option>
-            <option value="Telegram">Telegram</option>
-            <option value="LinkedIn">LinkedIn</option>
-            <option value="Job Board">Job Board</option>
-            <option value="Company Website">Company Website</option>
-            <option value="Khmer24">Khmer24</option>
-            <option value="Referral">Referral</option>
-            <option value="Other">Other</option>
+            <option value="Facebook">{t("careers.apply.professionalSection.sources.facebook")}</option>
+            <option value="TikTok">{t("careers.apply.professionalSection.sources.tiktok")}</option>
+            <option value="Telegram">{t("careers.apply.professionalSection.sources.telegram")}</option>
+            <option value="LinkedIn">{t("careers.apply.professionalSection.sources.linkedin")}</option>
+            <option value="Job Board">{t("careers.apply.professionalSection.sources.jobBoard")}</option>
+            <option value="Company Website">{t("careers.apply.professionalSection.sources.companyWebsite")}</option>
+            <option value="Khmer24">{t("careers.apply.professionalSection.sources.khmer24")}</option>
+            <option value="Referral">{t("careers.apply.professionalSection.sources.referral")}</option>
+            <option value="Other">{t("careers.apply.professionalSection.sources.other")}</option>
           </select>
         </div>
 

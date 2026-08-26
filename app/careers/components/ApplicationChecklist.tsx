@@ -184,7 +184,7 @@ export default function ApplicationChecklist({
             )}
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-foreground text-xs">{t("careers.apply.documentsSection.resumeLabel")}</span>
-              <span className="text-muted-foreground text-xs truncate">{cvFile ? cvFile.name : "No file attached"}</span>
+              <span className="text-muted-foreground text-xs truncate">{cvFile ? cvFile.name : t("careers.apply.checklistSection.noFileAttached")}</span>
               {cvFile && (
                 <span className="text-[11px] text-muted-foreground">
                   {(cvFile.size / (1024 * 1024)).toFixed(2)} MB

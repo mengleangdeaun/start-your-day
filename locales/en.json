@@ -54,6 +54,7 @@
       "category": "Category",
       "jobDescription": "Role Description",
       "requirements": "Key Requirements & Qualifications",
+      "benefits": "Benefits & Perks",
       "notFound": "Vacancy not found or no longer available."
     },
     "apply": {
@@ -104,7 +105,18 @@
         "expectedSalaryPlaceholder": "500",
         "howHeardAbout": "How did you hear about this vacancy?",
         "selectSource": "Select source",
-        "availableStartDate": "Available Start Date"
+        "availableStartDate": "Available Start Date",
+        "sources": {
+          "facebook": "Facebook",
+          "tiktok": "TikTok",
+          "telegram": "Telegram",
+          "linkedin": "LinkedIn",
+          "jobBoard": "Job Board",
+          "companyWebsite": "Company Website",
+          "khmer24": "Khmer24",
+          "referral": "Referral",
+          "other": "Other"
+        }
       },
       "documentsSection": {
         "title": "3. Documents & Attachments",
@@ -118,24 +130,58 @@
       "questionsSection": {
         "title": "Additional Questions",
         "subtitle": "Please answer these job-specific questions.",
+        "selectOption": "Select an option",
         "noQuestions": "No additional questions for this position."
       },
       "quizSection": {
         "title": "Capacity & Knowledge Assessment",
         "subtitle": "Complete the short evaluation to demonstrate your skill fit.",
+        "specifications": "Quiz Specifications:",
+        "questionsCount": "Questions: {{count}}",
+        "timerMode": "Timer Mode:",
+        "overallTimer": "Overall Test Timer",
+        "perQuestionTimer": "Per-Question Timer",
+        "timeLimit": "Time Limit: {{time}}",
+        "hours": "Hours",
+        "hour": "Hour",
+        "minutes": "Minutes",
+        "minute": "Minute",
+        "seconds": "Seconds",
+        "second": "Second",
+        "startQuiz": "Start Capacity Check",
         "timeRemaining": "Time Remaining",
         "questionCount": "Question {{current}} of {{total}}",
         "previousQuestion": "Previous",
         "nextQuestion": "Next Question",
         "finishQuiz": "Finish Assessment",
-        "noQuiz": "No quiz assessment required for this role."
+        "textPlaceholder": "Write your explanation here...",
+        "noQuiz": "No quiz assessment required for this role.",
+        "invalidSession": "Invalid Test Session",
+        "invalidSessionDesc": "This test session is completed, timed out, or does not exist.",
+        "submittedSuccess": "Test submitted successfully!",
+        "submitError": "Failed to submit quiz",
+        "timeExpired": "Time expired! Submitting answers automatically...",
+        "startError": "Failed to start quiz session"
       },
       "checklistSection": {
         "title": "Review & Confirm Application",
         "subtitle": "Please review all information before submitting.",
+        "noFileAttached": "No file attached",
         "readyToSubmit": "Ready to Submit Application",
         "termsNotice": "By clicking submit, you confirm that all provided details are accurate and truthful.",
         "submitApplication": "Submit Application"
+      },
+      "telegramUpdates": {
+        "title": "Get Application Updates via Telegram",
+        "description": "Connect with our HR bot to receive real-time status updates and interview schedules.",
+        "linkButton": "Link Telegram Bot"
+      },
+      "validation": {
+        "requiredFields": "Please fill in all required fields (Name, Phone, and CV file).",
+        "cvSizeLimit": "CV file size exceeds the 10MB limit. Please upload a smaller file.",
+        "missingField": "Required field missing: {{label}}",
+        "submitSuccess": "Application submitted successfully!",
+        "submitError": "Failed to submit application"
       },
       "success": {
         "title": "Application Submitted Successfully!",

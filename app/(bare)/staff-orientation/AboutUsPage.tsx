@@ -4,8 +4,16 @@ import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { 
-  Lightbulb, ShieldCheck, Zap,
-  Truck, BarChart3, Laptop, Rocket
+  ShieldCheck, 
+  Scale, 
+  Compass, 
+  Target, 
+  HandHeart, 
+  Eye,
+  Truck, 
+  BarChart3, 
+  Laptop, 
+  Rocket 
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -45,12 +53,12 @@ const companyData = {
   ],
 
   values: [
-    { title: "Integrity", desc: "We do what we say. No gap between our words and actions", icon: Lightbulb },
-    { title: "Faireness", desc: "Every stakeholder is treated with equal respect and impartiality.", icon: ShieldCheck },
-    { title: "Ethic", desc: "Optimizing workflows for faster, smarter results.", icon: Zap },
-    { title: "Accountability", desc: "We own our outcomes - successes and failures alike. The foundation of trust inside and outside our organization", icon: Zap },
-    { title: "Responsibility", desc: "We take owwnership of our impact on every community we touch.", icon: Zap },
-    { title: "Transparency", desc: "Open communication with every partner, client, and community we serve.", icon: Zap },
+    { title: "Integrity", desc: "We do what we say. No gap between our words and actions.", icon: ShieldCheck },
+    { title: "Fairness", desc: "Every stakeholder is treated with equal respect and impartiality.", icon: Scale },
+    { title: "Ethics", desc: "Optimizing workflows for faster, smarter results.", icon: Compass },
+    { title: "Accountability", desc: "We own our outcomes - successes and failures alike. The foundation of trust inside and outside our organization.", icon: Target },
+    { title: "Responsibility", desc: "We take ownership of our impact on every community we touch.", icon: HandHeart },
+    { title: "Transparency", desc: "Open communication with every partner, client, and community we serve.", icon: Eye },
   ],
   milestones: [
     { year: "2023", event: "Core Operations Established" },

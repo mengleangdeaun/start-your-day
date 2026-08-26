@@ -217,7 +217,7 @@
     scrollbar-width: none;  /* Firefox */
   }
   .table-container{
-    @apply bg-white dark:bg-neutral-900  border border-border rounded-none;
+    @apply bg-white dark:bg-neutral-900  border border-border shadow-2xs rounded-none;
   }
 
   /* Contenteditable placeholder styling */
@@ -269,4 +269,4 @@
   .quill-content .ql-indent-6 { padding-left: 18em; }
   .quill-content .ql-indent-7 { padding-left: 21em; }
   .quill-content .ql-indent-8 { padding-left: 24em; }
-}
+}

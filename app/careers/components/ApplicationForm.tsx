@@ -95,12 +95,12 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
     e.preventDefault();
 
     if (!fullName || !phone || !cvFile) {
-      toast.error("Please fill in all required fields (Name, Phone, and CV file).");
+      toast.error(t("careers.apply.validation.requiredFields"));
       return;
     }
 
     if (cvFile && cvFile.size > 10 * 1024 * 1024) {
-      toast.error("CV file size exceeds the 10MB limit. Please upload a smaller file.");
+      toast.error(t("careers.apply.validation.cvSizeLimit"));
       return;
     }
 
@@ -111,7 +111,7 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
         (!customAnswers[q.label] ||
           (Array.isArray(customAnswers[q.label]) && customAnswers[q.label].length === 0))
       ) {
-        toast.error(`Required field missing: ${q.label}`);
+        toast.error(t("careers.apply.validation.missingField", { label: q.label }));
         return;
       }
     }
@@ -164,7 +164,7 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
 
     try {
       const res = await applyMutation.mutateAsync(formData);
-      toast.success("Application submitted successfully!");
+      toast.success(t("careers.apply.validation.submitSuccess"));
 
       if (res.quiz_token) {
         // Redirect instantly to proctored quiz engine
@@ -175,7 +175,7 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
         setSubmittedSuccessfully(true);
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to submit application");
+      toast.error(err.message || t("careers.apply.validation.submitError"));
     }
   };
 
@@ -199,11 +199,11 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
               <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400">
                 <Send className="h-4 w-4" />
                 <span className="text-xs font-bold uppercase tracking-wider">
-                  Get Application Updates via Telegram
+                  {t("careers.apply.telegramUpdates.title")}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Connect with our HR bot to receive real-time application status updates and interview schedules.
+                {t("careers.apply.telegramUpdates.description")}
               </p>
               <a
                 href={`https://t.me/${botUsername}?start=cand_${candidateUlid}`}
@@ -211,7 +211,7 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
                 rel="noreferrer"
                 className={cn(buttonVariants({ variant: "default", size: "sm" }), "w-full text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white")}
               >
-                Link Telegram Bot
+                {t("careers.apply.telegramUpdates.linkButton")}
               </a>
             </div>
           )}
