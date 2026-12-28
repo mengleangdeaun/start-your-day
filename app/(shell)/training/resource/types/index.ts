@@ -58,3 +58,17 @@ export interface TrainingPayload {
   embed_code?: string;
   status: string;
 }
+
+export const resourceTypeLabels: Record<ResourceType, string> = {
+  google_slide: "Google Slides",
+  canva: "Canva",
+  google_doc: "Google Docs",
+  pdf: "PDF",
+  video: "Video",
+  other: "Other",
+};
+
+export const resourceTypeOptions = Object.entries(resourceTypeLabels).map(([value, label]) => ({
+  value,
+  label,
+}));

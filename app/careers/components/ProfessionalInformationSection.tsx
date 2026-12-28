@@ -1,149 +1,95 @@
 "use client";
 
 import React from "react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Controller, useFormContext } from "react-hook-form";
+import { FormSelect } from "@/components/form-select";
+import { DatePicker } from "@/components/shared/date-picker";
 import { useTranslation } from "@/lib/i18n/use-translation";
+import { getToday } from "@/lib/today";
+import { ApplicationValues } from "../types";
+import { FieldRow, TextField } from "./FormFields";
 
-interface ProfessionalInformationSectionProps {
-  currentPosition: string;
-  setCurrentPosition: (val: string) => void;
-  currentCompany: string;
-  setCurrentCompany: (val: string) => void;
-  yearsExperience: string;
-  setYearsExperience: (val: string) => void;
-  currentSalary: string;
-  setCurrentSalary: (val: string) => void;
-  expectedSalary: string;
-  setExpectedSalary: (val: string) => void;
-  howHeardAbout: string;
-  setHowHeardAbout: (val: string) => void;
-  availableStartDate: string;
-  setAvailableStartDate: (val: string) => void;
-}
+/** What the CRM stores, and its name under `professionalSection.sources`. */
+export const SOURCES = {
+  Facebook: "facebook",
+  TikTok: "tiktok",
+  Telegram: "telegram",
+  LinkedIn: "linkedin",
+  "Job Board": "jobBoard",
+  "Company Website": "companyWebsite",
+  Khmer24: "khmer24",
+  Referral: "referral",
+  Other: "other",
+};
 
-export default function ProfessionalInformationSection({
-  currentPosition,
-  setCurrentPosition,
-  currentCompany,
-  setCurrentCompany,
-  yearsExperience,
-  setYearsExperience,
-  currentSalary,
-  setCurrentSalary,
-  expectedSalary,
-  setExpectedSalary,
-  howHeardAbout,
-  setHowHeardAbout,
-  availableStartDate,
-  setAvailableStartDate,
-}: ProfessionalInformationSectionProps) {
+const MAX_SALARY = 1_000_000;
+
+export default function ProfessionalInformationSection() {
   const { t } = useTranslation();
+  const { control } = useFormContext<ApplicationValues>();
+  const text = (key: string) => t(`careers.apply.professionalSection.${key}`);
 
   return (
-    <div className="space-y-4 p-6 border border-border bg-card">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-primary border-b border-border pb-2">
-        {t("careers.apply.professionalSection.title")}
-      </h3>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.currentPosition")}</Label>
-          <Input
-            type="text"
-            value={currentPosition}
-            onChange={(e) => setCurrentPosition(e.target.value)}
-            className="text-base sm:text-xs"
-            placeholder={t("careers.apply.professionalSection.currentPositionPlaceholder")}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.currentCompany")}</Label>
-          <Input
-            type="text"
-            value={currentCompany}
-            onChange={(e) => setCurrentCompany(e.target.value)}
-            className="text-base sm:text-xs"
-            placeholder={t("careers.apply.professionalSection.currentCompanyPlaceholder")}
-          />
-        </div>
+    <>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField name="current_position" placeholder={text("currentPositionPlaceholder")} />
+        <TextField name="current_company" placeholder={text("currentCompanyPlaceholder")} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.yearsOfExperience")}</Label>
-          <Input
-            type="number"
-            step="0.1"
-            min="0"
-            value={yearsExperience}
-            onChange={(e) => setYearsExperience(e.target.value)}
-            className="text-base sm:text-xs"
-            placeholder={t("careers.apply.professionalSection.yearsOfExperiencePlaceholder")}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.currentSalary")}</Label>
-          <Input
-            type="number"
-            min="0"
-            value={currentSalary}
-            onChange={(e) => setCurrentSalary(e.target.value)}
-            className="text-base sm:text-xs"
-            placeholder={t("careers.apply.professionalSection.currentSalaryPlaceholder")}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">{t("careers.apply.professionalSection.expectedSalary")}</Label>
-          <Input
-            type="number"
-            min="0"
-            value={expectedSalary}
-            onChange={(e) => setExpectedSalary(e.target.value)}
-            className="text-base sm:text-xs"
-            placeholder={t("careers.apply.professionalSection.expectedSalaryPlaceholder")}
-          />
-        </div>
+      <div className="grid items-end gap-5 sm:grid-cols-3">
+        <TextField
+          name="years_experience"
+          range={[0, 99.9]}
+          placeholder={text("yearsOfExperiencePlaceholder")}
+        />
+        <TextField
+          name="current_salary"
+          range={[0, MAX_SALARY]}
+          placeholder={text("currentSalaryPlaceholder")}
+        />
+        <TextField
+          name="expected_salary"
+          range={[0, MAX_SALARY]}
+          placeholder={text("expectedSalaryPlaceholder")}
+        />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">
-            {t("careers.apply.professionalSection.howHeardAbout")}
-          </Label>
-          <select
-            value={howHeardAbout}
-            onChange={(e) => setHowHeardAbout(e.target.value)}
-            className="w-full bg-background border border-border px-3 py-2 text-base sm:text-xs focus:outline-none focus:border-primary transition-colors cursor-pointer rounded-none"
-          >
-            <option value="">{t("careers.apply.professionalSection.selectSource")}</option>
-            <option value="Facebook">{t("careers.apply.professionalSection.sources.facebook")}</option>
-            <option value="TikTok">{t("careers.apply.professionalSection.sources.tiktok")}</option>
-            <option value="Telegram">{t("careers.apply.professionalSection.sources.telegram")}</option>
-            <option value="LinkedIn">{t("careers.apply.professionalSection.sources.linkedin")}</option>
-            <option value="Job Board">{t("careers.apply.professionalSection.sources.jobBoard")}</option>
-            <option value="Company Website">{t("careers.apply.professionalSection.sources.companyWebsite")}</option>
-            <option value="Khmer24">{t("careers.apply.professionalSection.sources.khmer24")}</option>
-            <option value="Referral">{t("careers.apply.professionalSection.sources.referral")}</option>
-            <option value="Other">{t("careers.apply.professionalSection.sources.other")}</option>
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <Label className="text-xs font-medium text-foreground">
-            {t("careers.apply.professionalSection.availableStartDate")}
-          </Label>
-          <Input
-            type="date"
-            value={availableStartDate}
-            onChange={(e) => setAvailableStartDate(e.target.value)}
-            className="text-base sm:text-xs cursor-pointer"
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FieldRow name="how_heard_about">
+          <Controller
+            control={control}
+            name="how_heard_about"
+            render={({ field }) => (
+              <FormSelect
+                id="how_heard_about"
+                value={field.value}
+                onValueChange={(value) => field.onChange(value ?? "")}
+                placeholder={text("selectSource")}
+                options={Object.entries(SOURCES).map(([value, key]) => ({
+                  value,
+                  label: text(`sources.${key}`),
+                }))}
+              />
+            )}
           />
-        </div>
+        </FieldRow>
+        <FieldRow name="available_start_date">
+          <Controller
+            control={control}
+            name="available_start_date"
+            render={({ field }) => (
+              <DatePicker
+                id="available_start_date"
+                value={field.value}
+                onChange={field.onChange}
+                minDate={getToday().from}
+                placeholder={text("pickDate")}
+                allowClear
+              />
+            )}
+          />
+        </FieldRow>
       </div>
-    </div>
+    </>
   );
 }

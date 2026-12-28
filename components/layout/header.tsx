@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { LogOut, ChevronDown, Shield } from "lucide-react";
+import { LogOut, ChevronDown } from "lucide-react";
 
 export default function Header() {
   const breadcrumbs = useBreadcrumbsValue();
@@ -41,10 +41,10 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-sidebar flex flex-row items-center justify-between px-4 h-14 border-b border-border shrink-0">
-      <div className="flex items-center gap-3">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-2 sm:px-4">
+      <div className="flex min-w-0 items-center gap-2">
         {/* Sidebar trigger */}
-        <SidebarTrigger className="-ml-2" />
+        <SidebarTrigger className="text-muted-foreground" />
 
         {/* Breadcrumbs — only shown when a page provides them */}
         {breadcrumbs.length > 0 && (
@@ -54,7 +54,7 @@ export default function Header() {
                 const isLast = index === breadcrumbs.length - 1;
                 return (
                   <React.Fragment key={segment.label}>
-                    <BreadcrumbItem>
+                    <BreadcrumbItem className={isLast ? undefined : "max-sm:hidden"}>
                       {isLast || !segment.href ? (
                         <BreadcrumbPage>{segment.label}</BreadcrumbPage>
                       ) : (
@@ -63,7 +63,7 @@ export default function Header() {
                         </BreadcrumbLink>
                       )}
                     </BreadcrumbItem>
-                    {!isLast && <BreadcrumbSeparator />}
+                    {!isLast && <BreadcrumbSeparator className="max-sm:hidden" />}
                   </React.Fragment>
                 );
               })}
@@ -73,41 +73,34 @@ export default function Header() {
       </div>
 
       {/* User Session Settings & Profile */}
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1">
         <ModeToggle />
-        
+
         {user && (
           <DropdownMenu>
             <DropdownMenuTrigger render={
-              <Button variant="ghost" className="flex items-center hover:bg-transparent gap-2 h-9 px-2">
-                <div className="w-7 h-7 rounded-full bg-linear-to-tr from-primary to-indigo-600 flex items-center justify-center text-[11px] font-bold text-white select-none">
+              <Button variant="ghost" className="px-2">
+                <div className="flex size-7 items-center justify-center rounded-full bg-primary-soft text-xs font-medium text-primary">
                   {getInitials(user.name)}
                 </div>
-                <div className="hidden md:flex flex-col items-start text-left leading-tight">
-                  <span className="text-xs font-semibold max-w-30 truncate">{user.name}</span>
-                </div>
-                <ChevronDown className="h-3 w-3 opacity-60" />
+                <span className="hidden max-w-40 truncate md:block">{user.name}</span>
+                <ChevronDown className="text-muted-foreground" />
               </Button>
             } />
 
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuGroup>
-                <DropdownMenuLabel className="flex flex-col gap-0.5 p-3">
-                  <span className="text-sm font-semibold truncate leading-none">{user.name}</span>
-                  <span className="text-xs text-muted-foreground truncate leading-none mt-1 font-normal">
-                    {user.email}
-                  </span>
+                <DropdownMenuLabel className="flex flex-col px-2.5 py-2">
+                  <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
+                  <span className="truncate">{user.email}</span>
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
 
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem 
-                onClick={logout}
-                className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer flex items-center justify-between"
-              >
-                <span>Sign Out</span>
-                <LogOut className="h-4 w-4" />
+              <DropdownMenuItem onClick={logout} className="cursor-pointer">
+                <LogOut className="text-muted-foreground" />
+                Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

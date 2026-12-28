@@ -23,17 +23,17 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={`h-8 gap-2 px-2.5 text-xs font-medium border border-border bg-card hover:bg-accent cursor-pointer inline-flex items-center justify-center rounded-none transition-colors ${className || ""}`}
+        className={`inline-flex h-8 items-center justify-center gap-2 rounded-lg bg-secondary px-2.5 text-sm font-medium transition-colors duration-120 hover:bg-secondary-hover pointer-coarse:min-h-11 ${className || ""}`}
       >
         <img
           src={activeLang.flagSrc}
           alt={activeLang.label}
           width={20}
           height={14}
-          className="h-3.5 w-5 object-cover shrink-0 rounded-xs border border-border/40"
+          className="h-3.5 w-5 object-cover shrink-0 rounded-xs"
         />
-        <span className="hidden sm:inline-block font-semibold text-foreground">{activeLang.label}</span>
-        <span className="sm:hidden uppercase font-semibold text-foreground">{activeLang.code}</span>
+        <span className="hidden sm:inline-block">{activeLang.label}</span>
+        <span className="sm:hidden uppercase">{activeLang.code}</span>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="min-w-[130px]">
@@ -41,16 +41,14 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           <DropdownMenuItem
             key={lang.code}
             onClick={() => setLocale(lang.code)}
-            className={`flex items-center gap-2.5 text-xs cursor-pointer py-1.5 ${
-              locale === lang.code ? "font-bold text-primary bg-accent/50" : ""
-            }`}
+            className={`cursor-pointer ${locale === lang.code ? "font-medium text-primary" : ""}`}
           >
             <img
               src={lang.flagSrc}
               alt={lang.label}
               width={20}
               height={14}
-              className="h-3.5 w-5 object-cover shrink-0 rounded-xs border border-border/40"
+              className="h-3.5 w-5 object-cover shrink-0 rounded-xs"
             />
             <span>{lang.label}</span>
           </DropdownMenuItem>

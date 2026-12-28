@@ -7,10 +7,11 @@ import { CSS } from "@dnd-kit/utilities";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Option } from "../../../types/quiz";
 
 export interface OptionWithTempId extends Option {
-  tempId?: string;
+  tempId: string;
 }
 
 interface SortableOptionItemProps {
@@ -21,6 +22,8 @@ interface SortableOptionItemProps {
   onOptionChange: (qIdx: number, oIdx: number, field: keyof Option, value: any) => void;
   onRemoveOption: (qIdx: number, oIdx: number) => void;
   isDisableRemove: boolean;
+  /** The checkbox is not a native control, so it does not follow a disabled fieldset */
+  disabled: boolean;
 }
 
 export function SortableOptionItem({
@@ -31,68 +34,59 @@ export function SortableOptionItem({
   onOptionChange,
   onRemoveOption,
   isDisableRemove,
+  disabled,
 }: SortableOptionItemProps) {
-  const id = opt.tempId || opt.ulid || opt.id?.toString() || `opt_${qIdx}_${oIdx}`;
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id });
-
-  const style = {
-    transform: CSS.Translate.toString(transform),
-    transition,
-  };
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: opt.tempId,
+    disabled,
+  });
+  const letter = String.fromCharCode(65 + oIdx);
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      className={`flex gap-3 items-center p-2.5 bg-background border border-border/60 transition-all ${
-        isDragging
-          ? "shadow-lg border-primary/50 opacity-80 scale-[1.01] z-20 bg-muted/50"
-          : "hover:shadow-xs hover:border-border"
-      }`}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(
+        "flex items-center gap-2 rounded-lg",
+        isDragging && "relative z-20 bg-card shadow-md"
+      )}
     >
-      <div
+      <button
+        type="button"
         {...attributes}
         {...listeners}
-        className="text-muted-foreground hover:text-foreground transition-colors cursor-grab active:cursor-grabbing p-1.5 hover:bg-muted shrink-0"
-        title="Drag to reorder"
+        aria-label={`Move option ${letter}`}
+        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing disabled:opacity-50"
       >
-        <GripVertical className="h-4 w-4" />
-      </div>
+        <GripVertical className="size-4" />
+      </button>
 
       <Checkbox
         checked={opt.is_correct}
-        onCheckedChange={(checked) => onOptionChange(qIdx, oIdx, "is_correct", !!checked)}
-        className={questionType === "single_choice" ? "rounded-full" : ""}
-        title="Mark as correct answer"
+        disabled={disabled}
+        onCheckedChange={(checked) => onOptionChange(qIdx, oIdx, "is_correct", checked)}
+        className={questionType === "single_choice" ? "rounded-full" : undefined}
+        aria-label={`Option ${letter} is correct`}
       />
 
       <Input
-        type="text"
-        required
-        placeholder={`Option ${String.fromCharCode(65 + oIdx)}`}
+        placeholder={`Option ${letter}`}
+        aria-label={`Option ${letter}`}
         value={opt.option_text}
         onChange={(e) => onOptionChange(qIdx, oIdx, "option_text", e.target.value)}
-        className="h-9 flex-1 bg-background text-sm"
+        className="flex-1"
       />
 
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         disabled={isDisableRemove}
         onClick={() => onRemoveOption(qIdx, oIdx)}
-        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
-        title="Remove Option"
+        aria-label={`Remove option ${letter}`}
+        className="text-muted-foreground"
       >
-        <Trash2 className="h-4 w-4" />
+        <Trash2 />
       </Button>
     </div>
   );

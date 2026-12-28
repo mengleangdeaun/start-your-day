@@ -10,7 +10,6 @@ import {
   Target, 
   GraduationCap, 
   Briefcase, 
-  ChevronDown, 
   ChevronRight, 
   ClipboardList,
   BookOpen,
@@ -19,9 +18,9 @@ import {
   FileQuestion,
   Calendar,
   Settings,
-  CircleDot,
   LayoutDashboard,
-  Clock
+  Clock,
+  type LucideIcon
 } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 import { cn } from "@/lib/utils";
@@ -37,19 +36,29 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 
+interface NavItem {
+  title: string;
+  url: string;
+  icon?: LucideIcon;
+  permission?: string[];
+}
+
 // Main menu items with optional permissions
-const menuItems = [
+const menuItems: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Attendance", url: "/attendance", icon: Clock, permission: ["view_attendance_records", "view_attendance", "manage_attendance_records"] },
+  { title: "Attendance", url: "/attendance", icon: Clock, permission: ["view_attendance_records", "manage_attendance_records"] },
   { title: "Activity", url: "/activity", icon: ClipboardList, permission: ["view_hr_activity_log"] },
   { title: "Staff Orientation", url: "/staff-orientation", icon: Users, permission: ["view_staff_orientation", "manage_staff_orientation"] },
   { title: "Department Mission", url: "/department-mission", icon: Target, permission: ["view_department_mission", "manage_department_mission"] },
   { title: "Learning", url: "/learning", icon: GraduationCap, permission: ["view_learning", "manage_learning"] },
 ];
 
-const talentMenuItems = [
+const talentMenuItems: NavItem[] = [
   { title: "Job Postings", url: "/talent/jobs", icon: Briefcase, permission: ["view_job_postings", "manage_job_postings"] },
   { title: "Candidates", url: "/talent/candidates", icon: UserCheck, permission: ["view_candidates", "manage_candidates"] },
   { title: "Interviews", url: "/talent/interviews", icon: Calendar, permission: ["view_interviews", "manage_interviews"] },
@@ -58,16 +67,57 @@ const talentMenuItems = [
   { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion, permission: ["view_quizzes", "manage_quizzes"] },
 ];
 
-const talentSettingsMenuItems = [
-  { title: "Job Category", url: "/talent/categories", icon: CircleDot, permission: ["view_job_categories", "manage_job_categories"] },
-  { title: "Quiz Type", url: "/talent/quiz-types", icon: CircleDot, permission: ["view_quizzes", "manage_quizzes"] },
-  { title: "Assessment Type", url: "/talent/assessment-types", icon: CircleDot, permission: ["view_assessments", "manage_assessments"] },
+const talentSettingsMenuItems: NavItem[] = [
+  { title: "Job Category", url: "/talent/categories", permission: ["view_job_categories", "manage_job_categories"] },
+  { title: "Quiz Type", url: "/talent/quiz-types", permission: ["view_quizzes", "manage_quizzes"] },
+  { title: "Assessment Type", url: "/talent/assessment-types", permission: ["view_assessments", "manage_assessments"] },
 ];
 
 // Training submenu items
-const trainingMenuItems = [
+const trainingMenuItems: NavItem[] = [
   { title: "Resources", url: "/training/resource", icon: BookOpen, permission: ["view_training_resources", "manage_training_resources"] },
 ];
+
+/** Opens and closes the list under a menu group. */
+function NavCollapse({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.2, ease: "easeInOut" }}
+          className="overflow-hidden"
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function NavChevron({ open }: { open: boolean }) {
+  return (
+    <ChevronRight className={cn("ml-auto text-muted-foreground transition-transform duration-120", open && "rotate-90")} />
+  );
+}
+
+function SubLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
+  return items.map((item) => (
+    <SidebarMenuSubItem key={item.title}>
+      <SidebarMenuSubButton
+        isActive={pathname === item.url}
+        render={
+          <Link href={item.url as any}>
+            {item.icon && <item.icon />}
+            <span>{item.title}</span>
+          </Link>
+        }
+      />
+    </SidebarMenuSubItem>
+  ));
+}
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -116,196 +166,87 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="h-14 border-b border-sidebar-border px-6 flex flex-row items-center justify-center gap-2">
-        <Image src={logoLandscape} alt="SCC Group Logo" className="h-9 w-auto select-none" priority />
+      <SidebarHeader className="h-16 items-center justify-center border-b px-6">
+        <Image src={logoLandscape} alt="SCC Group" className="h-9 w-auto select-none" priority />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {visibleMenuItems.map((item) => {
-                const isActive = pathname === item.url || (item.url !== "/" && pathname?.startsWith(item.url));
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      className={cn(isActive && "bg-primary/10 data-active:bg-primary/10")}
-                      render={
-                        <Link href={item.url as any} className="flex items-center gap-2 w-full">
-                          <item.icon className={cn("h-4 w-4 shrink-0 transition-colors", isActive ? "text-primary" : "text-muted-foreground")} />
-                          <span className={cn("font-medium", isActive && "text-primary font-bold")}>{item.title}</span>
-                        </Link>
-                      }
-                    />
-                  </SidebarMenuItem>
-                );
-              })}
+            <SidebarMenu className="gap-0.5">
+              {visibleMenuItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    isActive={pathname?.startsWith(item.url)}
+                    render={
+                      <Link href={item.url as any}>
+                        {item.icon && <item.icon />}
+                        <span>{item.title}</span>
+                      </Link>
+                    }
+                  />
+                </SidebarMenuItem>
+              ))}
 
-              {/* Collapsible Talent & Growth Group */}
+              {/* A closed group is highlighted when the current page is inside it */}
               {hasTalentAccess && (
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    isActive={isTalentActive}
+                    isActive={isTalentActive && !isTalentOpen}
+                    aria-expanded={isTalentOpen}
                     onClick={() => setIsTalentOpen(!isTalentOpen)}
-                    className={cn("w-full flex items-center justify-between cursor-pointer", isTalentActive && "bg-primary/10 data-active:bg-primary/10")}
-                    render={
-                      <button type="button" className="w-full flex items-center justify-between text-left">
-                        <div className="flex items-center gap-2">
-                          <Briefcase className={cn("h-4 w-4 shrink-0 transition-colors", isTalentActive ? "text-primary" : "text-muted-foreground")} />
-                          <span className={cn("font-medium", isTalentActive && "text-primary font-bold")}>Talent & Growth</span>
-                        </div>
-                        {isTalentOpen ? (
-                          <ChevronDown className={cn("h-3.5 w-3.5 ml-auto transition-transform", isTalentActive ? "text-primary opacity-100" : "opacity-60")} />
-                        ) : (
-                          <ChevronRight className={cn("h-3.5 w-3.5 ml-auto transition-transform", isTalentActive ? "text-primary opacity-100" : "opacity-60")} />
-                        )}
-                      </button>
-                    }
-                  />
-                  <AnimatePresence initial={false}>
-                    {isTalentOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="overflow-hidden space-y-1 mt-1 mb-1 ml-3.5 pl-2 border-l border-sidebar-border"
-                      >
-                        {visibleTalentMenuItems.map((subItem) => {
-                          const isSubActive = pathname === subItem.url;
-                          return (
-                            <Link
-                              key={subItem.title}
-                              href={subItem.url as any}
-                              className={cn(
-                                "flex items-center gap-2 px-2 py-2 text-[13px] font-medium transition-colors",
-                                isSubActive
-                                  ? "bg-primary/10 text-primary font-bold"
-                                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                              )}
-                            >
-                              <subItem.icon className={cn("h-3.5 w-3.5 shrink-0 transition-colors", isSubActive ? "text-primary font-bold" : "text-muted-foreground")} />
-                              <span className={cn(isSubActive && "text-primary font-bold")}>{subItem.title}</span>
-                            </Link>
-                          );
-                        })}
+                  >
+                    <Briefcase />
+                    <span>Talent & Growth</span>
+                    <NavChevron open={isTalentOpen} />
+                  </SidebarMenuButton>
+                  <NavCollapse open={isTalentOpen}>
+                    <SidebarMenuSub>
+                      <SubLinks items={visibleTalentMenuItems} pathname={pathname} />
 
-                        {/* Collapsible Settings Submenu */}
-                        {visibleTalentSettingsMenuItems.length > 0 && (
-                          <div className="w-full flex flex-col">
-                            <button
-                              type="button"
-                              onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                              className={cn(
-                                "w-full flex items-center justify-between px-2 py-2 text-[13px] font-medium transition-colors",
-                                isSettingsActive
-                                  ? "text-primary font-bold bg-primary/10"
-                                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                              )}
-                            >
-                              <div className="flex items-center gap-2">
-                                <Settings className={cn("h-3.5 w-3.5 shrink-0 transition-colors", isSettingsActive ? "text-primary font-bold" : "text-muted-foreground")} />
-                                <span className={cn(isSettingsActive && "text-primary font-bold")}>Settings</span>
-                              </div>
-                              {isSettingsOpen ? (
-                                <ChevronDown className={cn("h-3 w-3 ml-auto", isSettingsActive ? "text-primary opacity-100" : "opacity-60")} />
-                              ) : (
-                                <ChevronRight className={cn("h-3 w-3 ml-auto", isSettingsActive ? "text-primary opacity-100" : "opacity-60")} />
-                              )}
-                            </button>
-                            <AnimatePresence initial={false}>
-                              {isSettingsOpen && (
-                                <motion.div
-                                  initial={{ height: 0, opacity: 0 }}
-                                  animate={{ height: "auto", opacity: 1 }}
-                                  exit={{ height: 0, opacity: 0 }}
-                                  transition={{ duration: 0.15, ease: "easeInOut" }}
-                                  className="overflow-hidden space-y-1 mt-1 mb-1 ml-0 pl-2 border-l border-sidebar-border"
-                                >
-                                  {visibleTalentSettingsMenuItems.map((setSubItem) => {
-                                    const isSetSubActive = pathname === setSubItem.url;
-                                    return (
-                                      <Link
-                                        key={setSubItem.title}
-                                        href={setSubItem.url as any}
-                                        className={cn(
-                                          "flex items-center gap-2 px-2 py-1.5 text-[12px] font-medium transition-colors",
-                                          isSetSubActive
-                                            ? "text-primary font-bold bg-primary/10"
-                                            : "text-muted-foreground hover:text-foreground"
-                                        )}
-                                      >
-                                        <setSubItem.icon className={cn("h-3 w-3 shrink-0 transition-colors", isSetSubActive ? "text-primary opacity-100 font-bold" : "opacity-70")} />
-                                        <span className={cn(isSetSubActive && "text-primary font-bold")}>{setSubItem.title}</span>
-                                      </Link>
-                                    );
-                                  })}
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                      {visibleTalentSettingsMenuItems.length > 0 && (
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton
+                            isActive={isSettingsActive && !isSettingsOpen}
+                            aria-expanded={isSettingsOpen}
+                            onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                            className="w-full"
+                            render={<button type="button" />}
+                          >
+                            <Settings />
+                            <span>Settings</span>
+                            <NavChevron open={isSettingsOpen} />
+                          </SidebarMenuSubButton>
+                          <NavCollapse open={isSettingsOpen}>
+                            <SidebarMenuSub>
+                              <SubLinks items={visibleTalentSettingsMenuItems} pathname={pathname} />
+                            </SidebarMenuSub>
+                          </NavCollapse>
+                        </SidebarMenuSubItem>
+                      )}
+                    </SidebarMenuSub>
+                  </NavCollapse>
                 </SidebarMenuItem>
               )}
 
-              {/* Collapsible Training Group */}
               {hasTrainingAccess && (
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    isActive={isTrainingActive}
+                    isActive={isTrainingActive && !isTrainingOpen}
+                    aria-expanded={isTrainingOpen}
                     onClick={() => setIsTrainingOpen(!isTrainingOpen)}
-                    className={cn("w-full flex items-center justify-between cursor-pointer", isTrainingActive && "bg-primary/10 data-active:bg-primary/10")}
-                    render={
-                      <button type="button" className="w-full flex items-center justify-between text-left">
-                        <div className="flex items-center gap-2">
-                          <GraduationCap className={cn("h-4 w-4 shrink-0 transition-colors", isTrainingActive ? "text-primary" : "text-muted-foreground")} />
-                          <span className={cn("font-medium", isTrainingActive && "text-primary font-bold")}>Training</span>
-                        </div>
-                        {isTrainingOpen ? (
-                          <ChevronDown className={cn("h-3.5 w-3.5 ml-auto transition-transform", isTrainingActive ? "text-primary opacity-100" : "opacity-60")} />
-                        ) : (
-                          <ChevronRight className={cn("h-3.5 w-3.5 ml-auto transition-transform", isTrainingActive ? "text-primary opacity-100" : "opacity-60")} />
-                        )}
-                      </button>
-                    }
-                  />
-                  <AnimatePresence initial={false}>
-                    {isTrainingOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="overflow-hidden space-y-1 mt-1 mb-1 ml-3.5 pl-2 border-l border-sidebar-border"
-                      >
-                        {visibleTrainingMenuItems.map((subItem) => {
-                          const isSubActive = pathname === subItem.url;
-                          return (
-                            <Link
-                              key={subItem.title}
-                              href={subItem.url as any}
-                              className={cn(
-                                "flex items-center gap-2 px-2 py-2 text-[13px] font-medium transition-colors",
-                                isSubActive
-                                  ? "bg-primary/10 text-primary font-bold"
-                                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                              )}
-                            >
-                              <subItem.icon className={cn("h-3.5 w-3.5 shrink-0 transition-colors", isSubActive ? "text-primary font-bold" : "text-muted-foreground")} />
-                              <span className={cn(isSubActive && "text-primary font-bold")}>{subItem.title}</span>
-                            </Link>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  >
+                    <GraduationCap />
+                    <span>Training</span>
+                    <NavChevron open={isTrainingOpen} />
+                  </SidebarMenuButton>
+                  <NavCollapse open={isTrainingOpen}>
+                    <SidebarMenuSub>
+                      <SubLinks items={visibleTrainingMenuItems} pathname={pathname} />
+                    </SidebarMenuSub>
+                  </NavCollapse>
                 </SidebarMenuItem>
               )}
-
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

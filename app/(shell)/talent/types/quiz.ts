@@ -12,6 +12,41 @@ export type QuestionType = 'single_choice' | 'multiple_choice' | 'text';
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 export type TimerType = 'overall' | 'per_question';
 
+/** `variant` is the Badge variant. */
+export const difficultyConfig = {
+  easy: { label: "Easy", variant: "success" },
+  medium: { label: "Medium", variant: "warning" },
+  hard: { label: "Hard", variant: "destructive" },
+} as const;
+
+export const difficultyOptions = Object.entries(difficultyConfig).map(([value, { label }]) => ({
+  value,
+  label,
+}));
+
+export const questionTypeLabels: Record<QuestionType, string> = {
+  single_choice: "Single choice",
+  multiple_choice: "Multiple choice",
+  text: "Text answer",
+};
+
+export const questionTypeOptions = Object.entries(questionTypeLabels).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+/** Options of a filter over plain names, with an "All ..." choice on top. */
+export const toFilterOptions = (allLabel: string, names: string[]) => [
+  { value: "", label: allLabel },
+  ...names.map((name) => ({ value: name, label: name })),
+];
+
+/** For a question that becomes single choice: keeps the first correct answer only. */
+export function withOneCorrect<T extends Option>(options: T[]): T[] {
+  const first = options.findIndex((opt) => opt.is_correct);
+  return options.map((opt, i) => ({ ...opt, is_correct: i === first }));
+}
+
 export interface PaginatedResponse<T> {
   data: T[];
   total: number;

@@ -3,18 +3,22 @@ import { cookies, headers } from "next/headers";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
+/**
+ * Streams a candidate's CV from the CRM, which checks the session and the view permission.
+ * `id` is the candidate's ULID. Never accept a file URL from the browser here: this server would fetch it.
+ */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const { searchParams } = new URL(request.url);
-    const candidateId = searchParams.get("candidate_id") || id;
-    const directCvUrl = searchParams.get("cv_url");
-    const rawCandidateName = searchParams.get("name") || searchParams.get("full_name") || "Candidate";
+    if (!/^[0-9a-z]{26}$/i.test(id)) {
+      return new Response("Invalid candidate id", { status: 400 });
+    }
 
-    const cleanName = rawCandidateName.replace(/[\\/:*?"<>|]/g, "_").trim() || "Candidate";
+    const { searchParams } = new URL(request.url);
+    const cleanName = (searchParams.get("name") || "Candidate").replace(/[\\/:*?"<>|]/g, "_").trim() || "Candidate";
 
     const cookieStore = await cookies();
     const token = cookieStore.get("auth_token")?.value;
@@ -27,121 +31,47 @@ export async function GET(
     const userAgent = headerStore.get("user-agent") || "";
     const clientIp = headerStore.get("x-forwarded-for") || headerStore.get("x-real-ip") || "";
 
-    let fileResponse: Response | null = null;
+    // The CRM may redirect to R2/S3; fetch drops the Authorization header when the origin changes
+    const fileResponse = await fetch(`${API_URL}/hr/candidates/${id}/download-cv`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json, */*",
+        "User-Agent": userAgent,
+        "X-Forwarded-For": clientIp,
+      },
+      cache: "no-store",
+    });
 
-    // 1. If cv_url is provided (full HTTP or relative storage path), try fetching directly
-    if (directCvUrl) {
-      let targetUrl = directCvUrl;
-      if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
-        const backendBase = API_URL.replace(/\/api\/?$/, "");
-        targetUrl = `${backendBase}/${targetUrl.replace(/^\//, "")}`;
-      }
-
-      try {
-        const directRes = await fetch(targetUrl, {
-          method: "GET",
-          headers: {
-            "User-Agent": userAgent,
-          },
-        });
-        if (directRes.ok) {
-          fileResponse = directRes;
-        }
-      } catch (err) {
-        console.warn("Direct CV URL fetch failed, falling back to download-cv endpoint:", err);
-      }
+    if (!fileResponse.ok) {
+      return new Response("Failed to retrieve resume from storage server", { status: fileResponse.status });
     }
 
-    // 2. Otherwise, fetch from Laravel download-cv endpoint with manual redirect handling
-    if (!fileResponse || !fileResponse.ok) {
-      const laravelResponse = await fetch(`${API_URL}/hr/candidates/${candidateId}/download-cv`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "*/*",
-          "User-Agent": userAgent,
-          "X-Forwarded-For": clientIp,
-        },
-        redirect: "manual",
-      });
-
-      // Handle HTTP 301/302/307/308 redirects to Cloudflare R2 / S3 / local storage
-      if (laravelResponse.status >= 300 && laravelResponse.status < 400) {
-        const redirectUrl = laravelResponse.headers.get("location");
-        if (redirectUrl) {
-          fileResponse = await fetch(redirectUrl, {
-            method: "GET",
-            headers: {
-              "User-Agent": userAgent,
-            },
-          });
-        }
-      } else {
-        fileResponse = laravelResponse;
-      }
-    }
-
-    // 3. Fallback: if candidateId failed, try using route id parameter
-    if ((!fileResponse || !fileResponse.ok) && candidateId !== id) {
-      const laravelResponse = await fetch(`${API_URL}/hr/candidates/${id}/download-cv`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "*/*",
-          "User-Agent": userAgent,
-          "X-Forwarded-For": clientIp,
-        },
-        redirect: "manual",
-      });
-
-      if (laravelResponse.status >= 300 && laravelResponse.status < 400) {
-        const redirectUrl = laravelResponse.headers.get("location");
-        if (redirectUrl) {
-          fileResponse = await fetch(redirectUrl, {
-            method: "GET",
-            headers: {
-              "User-Agent": userAgent,
-            },
-          });
-        }
-      } else {
-        fileResponse = laravelResponse;
-      }
-    }
-
-    if (!fileResponse || !fileResponse.ok) {
-      return new Response("Failed to retrieve resume from storage server", {
-        status: fileResponse ? fileResponse.status : 404,
-      });
-    }
-
-    const buffer = await fileResponse.arrayBuffer();
     const rawContentType = (fileResponse.headers.get("content-type") || "").toLowerCase();
-
-    let contentType = "application/pdf";
-    let ext = "pdf";
-
-    if (
+    const isWord =
       rawContentType.includes("word") ||
-      rawContentType.includes("msword") ||
       rawContentType.includes("officedocument") ||
-      (directCvUrl && (directCvUrl.toLowerCase().endsWith(".doc") || directCvUrl.toLowerCase().endsWith(".docx")))
-    ) {
-      contentType = rawContentType || "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-      ext = "docx";
-    }
+      /\.docx?$/i.test(new URL(fileResponse.url).pathname);
 
-    const filename = `${cleanName}_CV.${ext}`;
-    const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape).replace(/\*/g, '%2A');
+    // Only ever these types, so an uploaded HTML file can't run as a page on this site
+    const contentType = !isWord
+      ? "application/pdf"
+      : rawContentType.includes("msword")
+        ? "application/msword"
+        : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const filename = `${cleanName}_CV.${isWord ? "docx" : "pdf"}`;
+    // Header values must be ASCII; Khmer names travel in filename*
+    const asciiFilename = filename.replace(/[^\x20-\x7e]/g, "_");
+    const encodedFilename = encodeURIComponent(filename).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
 
-    return new NextResponse(buffer, {
+    return new NextResponse(fileResponse.body, {
       headers: {
         "Content-Type": contentType,
-        "Content-Disposition": `inline; filename="${cleanName}_CV.${ext}"; filename*=UTF-8''${encodedFilename}`,
-        "Cache-Control": "public, max-age=3600",
+        "Content-Disposition": `inline; filename="${asciiFilename}"; filename*=UTF-8''${encodedFilename}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("CV proxy route error:", error);
     return new Response("Internal server error while processing document", { status: 500 });
   }

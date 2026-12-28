@@ -7,9 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
 import { DeleteModal } from "@/components/shared/delete-modal";
+import { TablePagination } from "@/components/shared/table-pagination";
 
-import { TrainingFilters } from "./components/training-filters";
+import { TrainingFilters, emptyFilters } from "./components/training-filters";
 import { TrainingTable } from "./components/training-table";
 import { TrainingForm } from "./components/training-form";
 import { TrainingViewer } from "./components/training-viewer";
@@ -40,11 +42,12 @@ function TrainingResourcesPageContent() {
     { label: "Training Resources" },
   ]);
 
-  // Filters State
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState("");
+  const canManage = useAuth().hasPermission("manage_training_resources");
+
+  // Filters & Pagination State
+  const [filters, setFilters] = useState(emptyFilters);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   // Modals & Selection State
   const [formOpen, setFormOpen] = useState(false);
@@ -53,15 +56,13 @@ function TrainingResourcesPageContent() {
   const [selectedResource, setSelectedResource] = useState<TrainingResource | null>(null);
 
   // Queries
-  const { data: paginatedData, isLoading, isFetching, refetch } = useTrainingResources({
-    search,
-    status: statusFilter,
-    resource_type: typeFilter,
-    department_id: departmentFilter,
+  const { data: paginatedData, isLoading, isFetching, error, refetch } = useTrainingResources({
+    ...filters,
+    page,
+    per_page: perPage,
   });
 
-  // Mocking departments query (replace with actual getDepartments action if available)
-const { data: departments = [] } = useQuery({
+  const { data: departments = [] } = useQuery({
     queryKey: ["departments-list"],
     queryFn: async () => {
       const res = await getDepartmentsAction();
@@ -76,13 +77,12 @@ const { data: departments = [] } = useQuery({
   const deleteMutation = useDeleteTrainingResource();
 
   const resources = paginatedData?.data || [];
+  const pagination = paginatedData || { current_page: 1, last_page: 1, total: 0 };
 
   // Handlers
   const handleClearFilters = () => {
-    setSearch("");
-    setStatusFilter("");
-    setTypeFilter("");
-    setDepartmentFilter("");
+    setFilters(emptyFilters);
+    setPage(1);
   };
 
   const handleOpenCreate = () => {
@@ -119,31 +119,25 @@ const { data: departments = [] } = useQuery({
   const handleDeleteConfirm = () => {
     if (!selectedResource) return;
     deleteMutation.mutate(selectedResource.ulid, {
-      onSuccess: () => {
-        setDeleteOpen(false);
-        setSelectedResource(null);
-      },
+      onSuccess: () => setDeleteOpen(false),
     });
   };
-
-  const { hasPermission } = useAuth();
-  const canManage = hasPermission("manage_training_resources");
 
   return (
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
         title="Training Resources"
-        description="Manage and distribute learning materials, guides, and presentations."
+        description="Guides, presentations and videos for employees."
         actions={
           <>
             <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+              <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
               Refresh
             </Button>
             {canManage && (
               <Button onClick={handleOpenCreate}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Material
+                <Plus />
+                Add material
               </Button>
             )}
           </>
@@ -151,28 +145,38 @@ const { data: departments = [] } = useQuery({
       />
 
       <div className="table-container p-4">
-        <div className="pb-0">
-          <TrainingFilters
-            search={search}
-            onSearchChange={setSearch}
-            status={statusFilter}
-            onStatusChange={setStatusFilter}
-            resourceType={typeFilter}
-            onResourceTypeChange={setTypeFilter}
-            departmentId={departmentFilter}
-            onDepartmentChange={setDepartmentFilter}
-            departments={departments}
-            onClearFilters={handleClearFilters}
-          />
-        </div>
+        <TrainingFilters
+          filters={filters}
+          onFilterChange={(change) => {
+            setFilters((prev) => ({ ...prev, ...change }));
+            setPage(1);
+          }}
+          onClearFilters={handleClearFilters}
+          perPage={perPage}
+          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
+          departments={departments}
+        />
 
-        <TrainingTable
-          resources={resources}
-          isLoading={isLoading}
-          isFetching={isFetching}
-          onView={handleOpenView}
-          onEdit={handleOpenEdit}
-          onDelete={handleOpenDelete}
+        {error ? (
+          <Alert variant="destructive">{error.message}</Alert>
+        ) : (
+          <TrainingTable
+            resources={resources}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            canManage={canManage}
+            onView={handleOpenView}
+            onEdit={handleOpenEdit}
+            onDelete={handleOpenDelete}
+          />
+        )}
+
+        <TablePagination
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          noun="materials"
+          onPageChange={setPage}
         />
       </div>
 
@@ -197,17 +201,17 @@ const { data: departments = [] } = useQuery({
       <DeleteModal
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete Training Material"
-        itemName={selectedResource?.title}
+        title="Delete material"
         description={
           <>
-            Are you sure you want to delete <strong className="text-foreground">"{selectedResource?.title}"</strong>? 
+            Are you sure you want to delete{" "}
+            <strong className="font-medium text-foreground">{selectedResource?.title}</strong>?{" "}
             It will no longer be accessible to employees.
           </>
         }
         isDeleting={deleteMutation.isPending}
         onConfirm={handleDeleteConfirm}
-        confirmText="Delete Material"
+        confirmText="Delete material"
       />
     </div>
   );

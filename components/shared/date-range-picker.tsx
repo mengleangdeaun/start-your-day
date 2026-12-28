@@ -2,10 +2,11 @@
 
 import React, { useState, useMemo } from "react";
 import { Calendar as IconCalendar, X } from "lucide-react";
-import { format, startOfDay, endOfDay, getYear, setMonth, setYear } from "date-fns";
+import { format, startOfDay, endOfDay, getYear, isSameDay, setMonth, setYear } from "date-fns";
 import { DateRange } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
+import { controlClass } from "@/components/ui/control";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -152,7 +153,8 @@ export function DateRangePicker({
   };
 
   const handleApply = () => {
-    onChange(internalRange);
+    // One click is one day
+    onChange(internalRange?.from && { from: internalRange.from, to: internalRange.to ?? internalRange.from });
     setIsOpen(false);
   };
 
@@ -178,7 +180,7 @@ export function DateRangePicker({
     const fromStr = formatDateDisplay(internalRange.from);
     const toStr = internalRange.to ? formatDateDisplay(internalRange.to) : "";
 
-    if (!toStr) return fromStr;
+    if (!toStr || isSameDay(internalRange.from, internalRange.to!)) return fromStr;
     return `${fromStr} - ${toStr}`;
   };
 
@@ -200,7 +202,7 @@ export function DateRangePicker({
           </Label>
 
           {internalRange?.from && (
-            <Badge variant="outline" className="text-xs rounded-none">
+            <Badge variant="outline">
               {dayCount} {dayCount === 1 ? "day" : "days"}
             </Badge>
           )}
@@ -211,25 +213,26 @@ export function DateRangePicker({
         <Popover open={isOpen} onOpenChange={setIsOpen}>
           <PopoverTrigger
             className={cn(
-              "flex h-8.5 w-full items-center justify-start gap-2 border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 py-2 text-xs font-normal transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 rounded-none cursor-pointer",
-              !internalRange?.from && "text-muted-foreground",
+              controlClass,
+              "flex h-9 w-full items-center gap-2 px-3 pointer-coarse:min-h-11",
+              !internalRange?.from && "text-subtle-foreground",
               error && "border-destructive"
             )}
             disabled={disabled}
           >
-            <IconCalendar className="mr-2 h-4 w-4 shrink-0" />
-            <span className="truncate text-xs">{formatRangeDisplay()}</span>
+            <IconCalendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{formatRangeDisplay()}</span>
           </PopoverTrigger>
 
           <PopoverContent
-            className="w-auto p-0 rounded-none"
+            className="w-auto p-0"
             align={align}
           >
             <div className="flex flex-col sm:flex-row">
               {/* Left Side: Presets */}
-              <div className="w-full sm:w-36 flex flex-col p-2.5 border-r bg-muted/30">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider mb-2 text-muted-foreground px-1">
-                  Quick Select
+              <div className="w-full sm:w-36 flex flex-col border-b p-2 sm:border-r sm:border-b-0">
+                <h4 className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
+                  Quick select
                 </h4>
                 <div className="space-y-1 max-h-[340px] overflow-y-auto">
                   {presets.map((preset) => (
@@ -237,12 +240,10 @@ export function DateRangePicker({
                       key={`${preset.label}-${preset.value}`}
                       variant="ghost"
                       size="sm"
-                      className="w-full justify-start text-xs rounded-none hover:border-l-2 hover:border-l-primary h-auto py-1 px-2"
+                      className="w-full justify-start font-normal"
                       onClick={() => handlePresetSelect(preset)}
                     >
-                      <div className="text-left truncate">
-                        <div className="font-medium truncate text-xs">{preset.label}</div>
-                      </div>
+                      {preset.label}
                     </Button>
                   ))}
                 </div>
@@ -261,12 +262,12 @@ export function DateRangePicker({
                       }
                     }}
                   >
-                    <SelectTrigger className="flex-1 h-8 text-xs rounded-none">
+                    <SelectTrigger className="flex-1">
                       <SelectValue placeholder="Month" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none max-h-60 overflow-y-auto">
+                    <SelectContent className=" max-h-60 overflow-y-auto">
                       {MONTHS.map((m) => (
-                        <SelectItem key={m} value={m} className="rounded-none">
+                        <SelectItem key={m} value={m}>
                           {m}
                         </SelectItem>
                       ))}
@@ -279,12 +280,12 @@ export function DateRangePicker({
                       setSelectedMonth((prev) => setYear(prev || new Date(), Number(val || getYear(new Date()))))
                     }
                   >
-                    <SelectTrigger className="w-[110px] h-8 text-xs rounded-none">
+                    <SelectTrigger className="w-[110px]">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="max-h-60 overflow-y-auto w-[110px] rounded-none">
+                    <SelectContent className="max-h-60 overflow-y-auto w-[110px]">
                       {years.map((y) => (
-                        <SelectItem key={y} value={String(y)} className="rounded-none">
+                        <SelectItem key={y} value={String(y)}>
                           {y}
                         </SelectItem>
                       ))}
@@ -295,6 +296,7 @@ export function DateRangePicker({
                 {/* Calendar */}
                 <Calendar
                   mode="range"
+                  resetOnSelect
                   selected={internalRange}
                   onSelect={handleCalendarSelect}
                   month={selectedMonth}
@@ -305,18 +307,18 @@ export function DateRangePicker({
                     if (maxDate && date > maxDate) return true;
                     return false;
                   }}
-                  className="p-0 mt-2 mb-2 rounded-none"
+                  className="p-0 mt-2 mb-2"
                 />
 
                 {/* Selected Range Preview */}
-                <div className="mt-3 p-2 bg-muted/40 rounded-none text-xs">
-                  <div className="font-semibold">Selected Range:</div>
+                <div className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs">
+                  <div className="font-medium">Selected range</div>
                   <div className="text-muted-foreground mt-0.5">
                     {internalRange?.from ? (
                       internalRange.to ? (
                         `${formatDateDisplay(internalRange.from)} - ${formatDateDisplay(internalRange.to)}`
                       ) : (
-                        `${formatDateDisplay(internalRange.from)} (Select end date)`
+                        `${formatDateDisplay(internalRange.from)} (or select an end date)`
                       )
                     ) : (
                       "Select start date"
@@ -334,7 +336,6 @@ export function DateRangePicker({
                         size="sm"
                         onClick={(e) => handleClear(e)}
                         disabled={disabled}
-                        className="h-8 text-xs rounded-none"
                       >
                         <X className="h-3.5 w-3.5 mr-1" />
                         Clear
@@ -348,7 +349,6 @@ export function DateRangePicker({
                       variant="outline"
                       size="sm"
                       onClick={handleCancel}
-                      className="h-8 text-xs rounded-none"
                     >
                       Cancel
                     </Button>
@@ -357,7 +357,6 @@ export function DateRangePicker({
                       size="sm"
                       onClick={handleApply}
                       disabled={!internalRange?.from}
-                      className="h-8 text-xs rounded-none"
                     >
                       Apply
                     </Button>
@@ -373,7 +372,7 @@ export function DateRangePicker({
             type="button"
             variant="ghost"
             size="icon"
-            className="h-9 w-9 rounded-none"
+            className="shrink-0"
             onClick={(e) => handleClear(e)}
             disabled={disabled}
           >

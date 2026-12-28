@@ -23,14 +23,14 @@ export function PermissionGuard({ permission, children }: PermissionGuardProps) 
   if (!hasPermission(permission)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-full max-w-md p-6 border border-border bg-card space-y-5 rounded-none shadow-none">
-          <div className="mx-auto w-10 h-10 border border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-center rounded-none">
+        <div className="w-full max-w-md space-y-5 rounded-xl bg-card p-6">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-destructive-soft text-destructive">
             <ShieldAlert className="w-5 h-5" />
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="text-lg font-bold text-foreground tracking-tight">Access Denied</h2>
-            <p className="text-xs text-muted-foreground leading-normal">
+            <h2 className="text-lg font-semibold">Access denied</h2>
+            <p className="text-sm text-muted-foreground">
               You do not have permission to access this page. If you believe this is an error, please contact your system administrator.
             </p>
           </div>
@@ -40,14 +40,14 @@ export function PermissionGuard({ permission, children }: PermissionGuardProps) 
               variant="outline"
               size="sm"
               onClick={() => router.back()}
-              className="gap-2 text-xs rounded-none"
+             
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Go Back
+              <ArrowLeft />
+              Go back
             </Button>
             <Link href="/dashboard">
-              <Button size="sm" className="gap-2 text-xs rounded-none">
-                <Home className="w-3.5 h-3.5" />
+              <Button size="sm">
+                <Home />
                 Dashboard
               </Button>
             </Link>

@@ -1,5 +1,5 @@
 import localFont from "next/font/local";
-import { Geist_Mono, Kantumruy_Pro } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/providers";
 import { DisableDevTools } from "@/components/disable-devtools";
@@ -8,23 +8,11 @@ import { getCurrentUserAction } from "@/app/actions/auth-actions";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-const googleSans = localFont({
-  src: [
-    { path: "../public/fonts/GoogleSans-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../public/fonts/GoogleSans-Italic.ttf", weight: "400", style: "italic" },
-    { path: "../public/fonts/GoogleSans-Medium.ttf", weight: "500", style: "normal" },
-    { path: "../public/fonts/GoogleSans-MediumItalic.ttf", weight: "500", style: "italic" },
-    { path: "../public/fonts/GoogleSans-SemiBold.ttf", weight: "600", style: "normal" },
-    { path: "../public/fonts/GoogleSans-SemiBoldItalic.ttf", weight: "600", style: "italic" },
-    { path: "../public/fonts/GoogleSans-Bold.ttf", weight: "700", style: "normal" },
-    { path: "../public/fonts/GoogleSans-BoldItalic.ttf", weight: "700", style: "italic" },
-  ],
-  variable: "--font-sans",
-});
-
-const kantumruyPro = Kantumruy_Pro({
-  subsets: ["khmer"],
-  variable: "--font-khmer",
+// Latin and Khmer in one variable file
+const interKhmer = localFont({
+  src: "../public/fonts/InterKhmerLooped.woff2",
+  weight: "100 900",
+  variable: "--font-inter-khmer",
 });
 
 const fontMono = Geist_Mono({
@@ -54,7 +42,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased font-sans", googleSans.variable, kantumruyPro.variable, fontMono.variable)}
+      className={cn("antialiased font-sans", interKhmer.variable, fontMono.variable)}
     >
       <body>
         <Providers initialUser={user}>

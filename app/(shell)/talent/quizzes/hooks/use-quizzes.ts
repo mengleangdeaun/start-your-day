@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   getQuizzesAction,
+  getQuizTypesAction,
   getQuizDetailsAction,
   createQuizAction,
   updateQuizAction,
@@ -9,7 +10,7 @@ import {
   saveQuizQuestionsAction,
   importQuizQuestionsAction,
 } from "@/app/actions/quiz-actions";
-import { QuizQueryParams, QuizPayload, Question } from "../../types/quiz";
+import { QuizQueryParams, QuizPayload, QuizType, Question } from "../../types/quiz";
 
 export function useQuizzes(params: QuizQueryParams) {
   return useQuery({
@@ -18,6 +19,17 @@ export function useQuizzes(params: QuizQueryParams) {
       const res = await getQuizzesAction(params);
       if (!res.success) throw new Error(res.error);
       return res.data;
+    },
+  });
+}
+
+export function useQuizTypes() {
+  return useQuery<QuizType[]>({
+    queryKey: ["quiz-types"],
+    queryFn: async () => {
+      const res = await getQuizTypesAction({ all: true });
+      if (!res.success) throw new Error(res.error);
+      return res.data || [];
     },
   });
 }
@@ -31,6 +43,8 @@ export function useQuizDetails(ulid: string) {
       return res.data;
     },
     enabled: !!ulid,
+    // The builder copies this once and saves the whole list, so it must never start from an old copy
+    gcTime: 0,
   });
 }
 

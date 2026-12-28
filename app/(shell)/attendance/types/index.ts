@@ -8,13 +8,14 @@ export interface EmployeeBasic {
   branch?: { id: number; name: string };
 }
 
+/** The shift of that day, with times as "HH:mm". */
 export interface ShiftConfigSnapshot {
+  is_working?: boolean;
   day_shift_type?: string;
-  session_1_start?: string;
-  session_1_end?: string;
-  session_2_start?: string;
-  session_2_end?: string;
-  [key: string]: any;
+  start_time?: string | null;
+  end_time?: string | null;
+  break_start?: string | null;
+  break_end?: string | null;
 }
 
 export interface PolicyConfigSnapshot {
@@ -23,7 +24,6 @@ export interface PolicyConfigSnapshot {
   late_tolerance_minutes?: number;
   early_departure_tolerance_minutes?: number;
   overtime_minimum_minutes?: number;
-  [key: string]: any;
 }
 
 export interface AttendanceRecord {
@@ -52,22 +52,6 @@ export interface AttendanceRecord {
   clock_out_location?: string | null;
 }
 
-export interface AttendanceFilterParams {
-  start_date?: string;
-  end_date?: string;
-  employee_id?: string;
-  branch_id?: string;
-  department_id?: string;
-  in_status?: string;
-  out_status?: string;
-  search?: string;
-  page?: number;
-  per_page?: number;
-  sort_by?: string;
-  sort_direction?: 'asc' | 'desc';
-  scope?: string;
-}
-
 export interface PaginatedAttendanceResponse {
   current_page: number;
   data: AttendanceRecord[];
@@ -77,4 +61,31 @@ export interface PaginatedAttendanceResponse {
   per_page: number;
   to?: number;
   total: number;
+}
+
+// The values below are the exact words the CRM stores, and its filters compare them as they are
+export const inStatusOptions = [
+  { value: "In-On time", label: "On time" },
+  { value: "Early", label: "Early" },
+  { value: "Warning", label: "Warning" },
+  { value: "Late", label: "Late" },
+];
+
+export const outStatusOptions = [
+  { value: "Out-On time", label: "On time" },
+  { value: "Stay Late", label: "Stayed late" },
+  { value: "Overtime", label: "Overtime" },
+  { value: "Early Departure", label: "Left early" },
+];
+
+/** The CRM fills in "Present" before anyone has clocked out, so that is not a status yet. */
+export const getOutStatus = (record: AttendanceRecord) =>
+  record.session_1_out_time || record.check_out ? record.out_status : null;
+
+export function formatTime(value?: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return isNaN(date.getTime())
+    ? value
+    : date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 }

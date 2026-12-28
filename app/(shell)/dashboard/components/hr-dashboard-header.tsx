@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { RefreshCw, Filter } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { format, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, isSameDay } from "date-fns";
 import { DateRange } from "react-day-picker";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { PageHeaderComposed } from "@/components/page-header";
 import { DateRangePicker } from "@/components/shared/date-range-picker";
@@ -35,54 +36,12 @@ export function HrDashboardHeader({
   isRefreshing,
 }: HrDashboardHeaderProps) {
   const now = new Date();
-  const currentMonthLabel = format(now, "MMMM yyyy");
-
-  const setThisMonth = () => {
-    setDateRange({
-      from: startOfMonth(now),
-      to: endOfMonth(now),
-    });
-  };
-
-  const setLastMonth = () => {
-    const prev = subMonths(now, 1);
-    setDateRange({
-      from: startOfMonth(prev),
-      to: endOfMonth(prev),
-    });
-  };
-
-  const setThisYear = () => {
-    setDateRange({
-      from: startOfYear(now),
-      to: endOfYear(now),
-    });
-  };
-
-  const isThisMonthActive = useMemo(() => {
-    if (!dateRange?.from || !dateRange?.to) return false;
-    return (
-      isSameDay(dateRange.from, startOfMonth(now)) &&
-      isSameDay(dateRange.to, endOfMonth(now))
-    );
-  }, [dateRange, now]);
-
-  const isLastMonthActive = useMemo(() => {
-    if (!dateRange?.from || !dateRange?.to) return false;
-    const prev = subMonths(now, 1);
-    return (
-      isSameDay(dateRange.from, startOfMonth(prev)) &&
-      isSameDay(dateRange.to, endOfMonth(prev))
-    );
-  }, [dateRange, now]);
-
-  const isThisYearActive = useMemo(() => {
-    if (!dateRange?.from || !dateRange?.to) return false;
-    return (
-      isSameDay(dateRange.from, startOfYear(now)) &&
-      isSameDay(dateRange.to, endOfYear(now))
-    );
-  }, [dateRange, now]);
+  const lastMonth = subMonths(now, 1);
+  const periods = [
+    { label: format(now, "MMMM yyyy"), from: startOfMonth(now), to: endOfMonth(now) },
+    { label: "Last month", from: startOfMonth(lastMonth), to: endOfMonth(lastMonth) },
+    { label: "This year", from: startOfYear(now), to: endOfYear(now) },
+  ];
 
   const branchOptions = useMemo(
     () => [
@@ -101,104 +60,73 @@ export function HrDashboardHeader({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Top Page Header */}
+    <div>
       <PageHeaderComposed
         title="HR & Recruitment Dashboard"
-        description="Real-time analytics for workforce headcounts, recruitment pipeline, upcoming interviews, and recent applications."
+        description="Headcount, the recruitment pipeline, upcoming interviews and recent applications."
+        className="mb-5"
         actions={
-          <Button
-            variant="outline"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            className="gap-2 h-9 text-xs"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
+          <Button variant="outline" onClick={onRefresh} disabled={isRefreshing}>
+            <RefreshCw className={cn(isRefreshing && "animate-spin")} />
             Refresh
           </Button>
         }
       />
 
-      {/* Filter Control Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-card p-4 border">
-        {/* Quick Date Presets & Shared DateRangePicker */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1.25 border dark:bg-input/30 dark:hover:bg-input/50 text-xs font-medium w-fit">
-            <button
-              type="button"
-              onClick={setThisMonth}
-              className={`px-3 py-1 transition-all cursor-pointer  ${
-                isThisMonthActive
-                  ? "bg-primary text-white font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {currentMonthLabel} (Current)
-            </button>
-            <button
-              type="button"
-              onClick={setLastMonth}
-              className={`px-3 py-1 transition-all cursor-pointer ${
-                isLastMonthActive
-                  ? "bg-primary text-white font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Last Month
-            </button>
-            <button
-              type="button"
-              onClick={setThisYear}
-              className={`px-3 py-1 transition-all cursor-pointer  ${
-                isThisYearActive
-                  ? "bg-primary text-white font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              This Year
-            </button>
-          </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div
+          role="group"
+          aria-label="Period"
+          className="flex h-9 w-full rounded-lg bg-secondary p-1 sm:w-auto pointer-coarse:h-11"
+        >
+          {periods.map(({ label, from, to }) => {
+            const isActive =
+              !!dateRange?.from &&
+              !!dateRange.to &&
+              isSameDay(dateRange.from, from) &&
+              isSameDay(dateRange.to, to);
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setDateRange({ from, to })}
+                className="flex-1 rounded-sm px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-120 hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground dark:aria-pressed:bg-secondary-hover"
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Shared Date Range Picker Component */}
-          <DateRangePicker
-            value={dateRange}
-            onChange={setDateRange}
-            align="start"
-            placeholder="Select date range"
-            className="w-65"
+        <DateRangePicker
+          value={dateRange}
+          onChange={setDateRange}
+          align="start"
+          placeholder="Select date range"
+          className="w-full sm:w-72"
+        />
+
+        <div className="min-w-40 flex-1 sm:max-w-48">
+          <SearchableSelect
+            options={branchOptions}
+            value={branchId}
+            onChange={(val) => setBranchId(val || "all")}
+            placeholder="All Branches"
+            searchPlaceholder="Search branch..."
+            allowClear={false}
           />
         </div>
 
-        {/* Dropdown Searchable Select Filters (Branch & Department) */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5 text-muted-foreground" />
-            <span className="text-xs font-medium text-muted-foreground">Scope:</span>
-          </div>
-
-          {/* Branch Searchable Select */}
-          <div className="w-[180px]">
-            <SearchableSelect
-              options={branchOptions}
-              value={branchId}
-              onChange={(val) => setBranchId(val || "all")}
-              placeholder="All Branches"
-              searchPlaceholder="Search branch..."
-              allowClear={false}
-            />
-          </div>
-
-          {/* Department Searchable Select */}
-          <div className="w-[190px]">
-            <SearchableSelect
-              options={departmentOptions}
-              value={departmentId}
-              onChange={(val) => setDepartmentId(val || "all")}
-              placeholder="All Departments"
-              searchPlaceholder="Search department..."
-              allowClear={false}
-            />
-          </div>
+        <div className="min-w-40 flex-1 sm:max-w-48">
+          <SearchableSelect
+            options={departmentOptions}
+            value={departmentId}
+            onChange={(val) => setDepartmentId(val || "all")}
+            placeholder="All Departments"
+            searchPlaceholder="Search department..."
+            allowClear={false}
+          />
         </div>
       </div>
     </div>

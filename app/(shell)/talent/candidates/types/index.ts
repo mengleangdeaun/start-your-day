@@ -25,14 +25,49 @@ export interface CandidateProfile {
   tests?: any[];
 }
 
-export const statusConfig: Record<string, { label: string; className: string }> = {
-  applied: { label: 'Applied', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
-  test_in_progress: { label: 'Quiz Testing', className: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' },
-  test_completed: { label: 'Quiz Completed', className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
-  interviewing: { label: 'Interviewing', className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
-  shortlisted: { label: 'Shortlisted', className: 'bg-pink-100 text-pink-700 font-bold dark:bg-pink-900/40 dark:text-pink-300' },
-  rejected: { label: 'Rejected', className: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
-  hired: { label: 'Hired', className: 'bg-green-100 text-green-700 font-bold dark:bg-green-900/40 dark:text-green-300' },
+type StatusConfig = Record<
+  string,
+  { label: string; variant: "secondary" | "info" | "success" | "destructive" }
+>;
+
+/** In the order of the pipeline. `variant` is the Badge variant. */
+export const statusConfig: StatusConfig = {
+  applied: { label: "Applied", variant: "secondary" },
+  test_in_progress: { label: "Quiz Testing", variant: "info" },
+  test_completed: { label: "Quiz Completed", variant: "info" },
+  interviewing: { label: "Interviewing", variant: "info" },
+  shortlisted: { label: "Shortlisted", variant: "info" },
+  hired: { label: "Hired", variant: "success" },
+  rejected: { label: "Rejected", variant: "destructive" },
+};
+
+export const interviewStatusConfig: StatusConfig = {
+  scheduled: { label: "Scheduled", variant: "info" },
+  completed: { label: "Completed", variant: "success" },
+  cancelled: { label: "Cancelled", variant: "destructive" },
+};
+
+export const recommendationConfig: StatusConfig = {
+  strong_reject: { label: "Strong reject", variant: "destructive" },
+  reject: { label: "Reject", variant: "destructive" },
+  backup: { label: "Backup", variant: "secondary" },
+  maybe: { label: "Maybe", variant: "secondary" },
+  shortlist: { label: "Shortlist for next round", variant: "info" },
+  hire: { label: "Hire", variant: "success" },
+  strong_hire: { label: "Strong hire", variant: "success" },
+};
+
+export const toOptions = (config: StatusConfig) =>
+  Object.entries(config).map(([value, { label }]) => ({ value, label }));
+
+export const ratingLabels = {
+  technical_knowledge: "Technical knowledge",
+  practical_skills: "Practical skills",
+  problem_solving: "Problem solving",
+  communication: "Communication",
+  relevant_experience: "Relevant experience",
+  cultural_fit: "Cultural fit",
+  attitude_professionalism: "Attitude & professionalism",
 };
 
 export type ApplicationStatus = keyof typeof statusConfig;
@@ -63,15 +98,7 @@ export interface CandidateFilters {
 
 export interface InterviewFeedbackPayload {
   job_application_id: number;
-  ratings: {
-    technical_knowledge: number;
-    practical_skills: number;
-    problem_solving: number;
-    communication: number;
-    relevant_experience: number;
-    cultural_fit: number;
-    attitude_professionalism: number;
-  };
+  ratings: Record<keyof typeof ratingLabels, number>;
   comments: string;
   recommendation: 'shortlist' | 'reject' | 'hire' | 'maybe' | 'backup' | 'strong_hire' | 'strong_reject';
 }

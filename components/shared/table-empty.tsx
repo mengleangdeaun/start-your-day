@@ -19,17 +19,15 @@ export function TableEmpty({
   action,
 }: TableEmptyProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 text-center mt-4 border border-dashed bg-muted/10">
-      <div className="p-4 bg-muted/30 rounded-full mb-4">
-        <Icon className="h-10 w-10 text-muted-foreground/50" />
-      </div>
-      <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+      <Icon className="mb-3 h-6 w-6 text-subtle-foreground" />
+      <h3 className="text-sm font-medium">{title}</h3>
       {description && (
         <p className="text-sm text-muted-foreground mt-1 max-w-sm">
           {description}
         </p>
       )}
-      {action && <div className="mt-6">{action}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

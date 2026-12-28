@@ -1,24 +1,16 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Plus, Trash2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Loader2, Plus } from "lucide-react";
+import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CustomQuillEditor as RichTextEditor } from "@/components/ui/rich-text-editor";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +20,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { getQuizzesAction } from "@/app/actions/quiz-actions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FormSelect } from "@/components/form-select";
+import { ActionButton } from "@/components/shared/action-button";
+import { DatePicker } from "@/components/shared/date-picker";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 
 export interface CustomQuestion {
@@ -36,6 +32,13 @@ export interface CustomQuestion {
   required: boolean;
   options?: string[];
 }
+
+const questionTypeOptions = [
+  { value: "text", label: "Short answer" },
+  { value: "paragraph", label: "Paragraph" },
+  { value: "select", label: "Dropdown" },
+  { value: "checkbox", label: "Multiple choice" },
+];
 
 const jobPostingSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -57,6 +60,20 @@ const jobPostingSchema = z.object({
 export type JobFormValues = z.infer<typeof jobPostingSchema> & {
   custom_questions?: CustomQuestion[];
 };
+
+type FormTab = "details" | "description" | "questions";
+
+/** The description is the only checked field outside the details tab. */
+const hasDetailsError = (errors: FieldErrors<JobFormValues>) =>
+  Object.keys(errors).some((name) => name !== "description");
+
+function ErrorDot() {
+  return (
+    <span className="size-1.5 rounded-full bg-destructive">
+      <span className="sr-only">Needs attention</span>
+    </span>
+  );
+}
 
 interface JobFormDialogProps {
   open: boolean;
@@ -80,6 +97,7 @@ export function JobFormDialog({
   isSaving,
 }: JobFormDialogProps) {
   const [customQuestions, setCustomQuestions] = useState<CustomQuestion[]>([]);
+  const [tab, setTab] = useState<FormTab>("details");
 
   const {
     register,
@@ -163,6 +181,7 @@ export function JobFormDialog({
   // Reset form inputs whenever the editing target changes or dialogue opens
   useEffect(() => {
     if (open) {
+      setTab("details");
       if (editingJob) {
         reset({
           title: editingJob.title || "",
@@ -177,7 +196,10 @@ export function JobFormDialog({
           requirements: editingJob.requirements || "",
           benefits: editingJob.benefits || "",
           quiz_id: editingJob.quiz_id ? String(editingJob.quiz_id) : "",
-          expiry_date: editingJob.expiry_date ? editingJob.expiry_date.split("T")[0] : "",
+          // The CRM sends midnight in Cambodia as UTC, which is written as the day before
+          expiry_date: editingJob.expiry_date
+            ? new Date(editingJob.expiry_date).toLocaleDateString("en-CA", { timeZone: "Asia/Phnom_Penh" })
+            : "",
           priority: editingJob.priority ?? 0,
         });
         setCustomQuestions(editingJob.custom_questions || []);
@@ -213,41 +235,69 @@ export function JobFormDialog({
 
   const handleCustomQuestionChange = (index: number, field: keyof CustomQuestion, value: any) => {
     const updated = [...customQuestions];
-    if (field === "options") {
-      updated[index] = {
-        ...updated[index],
-        options: typeof value === "string" ? value.split(",").map((s: string) => s.trim()).filter(Boolean) : value,
-      };
-    } else {
-      updated[index] = { ...updated[index], [field]: value };
-    }
+    updated[index] = { ...updated[index], [field]: value };
     setCustomQuestions(updated);
   };
 
   const handleFormSubmit = (values: JobFormValues) => {
     onSave({
       ...values,
-      custom_questions: customQuestions,
+      // Tidied here and not while typing, which would swallow every comma and space
+      custom_questions: customQuestions.map((q) => ({
+        ...q,
+        options: q.options?.map((option) => option.trim()).filter(Boolean),
+      })),
     });
+  };
+
+  /** The browser won't save an incomplete field, but can't point at it while its tab is hidden. */
+  const showInvalidField = (e: React.FormEvent<HTMLFormElement>) => {
+    const panel = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]");
+    if (panel) flushSync(() => setTab(panel.dataset.tab as FormTab));
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-3xl max-w-4xl p-0">
-        <DialogHeader className="p-4 border-b border-border">
+      {/* One height for all tabs, so the tabs don't move when you switch */}
+      <DialogContent className="flex h-[min(90svh,44rem)] flex-col gap-0 p-0 sm:max-w-4xl">
+        <DialogHeader className="p-5 pr-12 pb-3">
           <DialogTitle>{editingJob ? "Edit Job Vacancy" : "New Job Vacancy"}</DialogTitle>
           <DialogDescription>
             Manage open positions and customize application questions.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="py-2 flex flex-col">
-          {/* Scroll Area covering form content */}
-          <ScrollArea className="h-[65vh]">
-            <div className="space-y-4 pt-1 p-4">
+        <form
+          onSubmit={handleSubmit(handleFormSubmit, (invalid) =>
+            setTab(hasDetailsError(invalid) ? "details" : "description")
+          )}
+          onInvalidCapture={showInvalidField}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <Tabs value={tab} onValueChange={setTab} className="min-h-0 flex-1 gap-0">
+            <div className="border-b px-5">
+              <TabsList variant="line" aria-label="Parts of the form">
+                <TabsTrigger value="details">
+                  Details {hasDetailsError(errors) && <ErrorDot />}
+                </TabsTrigger>
+                <TabsTrigger value="description">
+                  Description {errors.description && <ErrorDot />}
+                </TabsTrigger>
+                <TabsTrigger value="questions">
+                  Questions{customQuestions.length > 0 && ` (${customQuestions.length})`}
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent
+              value="details"
+              data-tab="details"
+              keepMounted
+              className="min-h-0 space-y-5 overflow-y-auto p-5"
+            >
               {/* Title & Category */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="title">
                     Job Title <span className="text-destructive">*</span>
                   </Label>
@@ -257,10 +307,10 @@ export function JobFormDialog({
                     placeholder="e.g. Senior Frontend Developer"
                     aria-invalid={!!errors.title}
                   />
-                  {errors.title && <span className="text-[11px] text-destructive">{errors.title.message}</span>}
+                  {errors.title && <span className="text-xs text-destructive">{errors.title.message}</span>}
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="job_category_id">
                     Category <span className="text-destructive">*</span>
                   </Label>
@@ -269,6 +319,7 @@ export function JobFormDialog({
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="job_category_id"
                         options={categoryOptions}
                         value={field.value || ""}
                         onChange={field.onChange}
@@ -278,19 +329,20 @@ export function JobFormDialog({
                       />
                     )}
                   />
-                  {errors.job_category_id && <span className="text-[11px] text-destructive">{errors.job_category_id.message}</span>}
+                  {errors.job_category_id && <span className="text-xs text-destructive">{errors.job_category_id.message}</span>}
                 </div>
               </div>
 
               {/* Branch, Department, Employment Type */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="branch_id">Branch</Label>
                   <Controller
                     name="branch_id"
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="branch_id"
                         options={branchOptions}
                         value={field.value || ""}
                         onChange={field.onChange}
@@ -301,13 +353,14 @@ export function JobFormDialog({
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="department_id">Department</Label>
                   <Controller
                     name="department_id"
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="department_id"
                         options={departmentOptions}
                         value={field.value || ""}
                         onChange={field.onChange}
@@ -318,13 +371,14 @@ export function JobFormDialog({
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="employment_type">Employment Type</Label>
                   <Controller
                     name="employment_type"
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="employment_type"
                         options={employmentTypeOptions}
                         value={field.value || ""}
                         onChange={field.onChange}
@@ -335,13 +389,13 @@ export function JobFormDialog({
                       />
                     )}
                   />
-                  {errors.employment_type && <span className="text-[11px] text-destructive">{errors.employment_type.message}</span>}
+                  {errors.employment_type && <span className="text-xs text-destructive">{errors.employment_type.message}</span>}
                 </div>
               </div>
 
               {/* Salary Min, Salary Max, Expiry Date */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="salary_min">Minimum Salary ($)</Label>
                   <Input
                     id="salary_min"
@@ -351,7 +405,7 @@ export function JobFormDialog({
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="salary_max">Maximum Salary ($)</Label>
                   <Input
                     id="salary_max"
@@ -361,25 +415,34 @@ export function JobFormDialog({
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="expiry_date">Expiry Date</Label>
-                  <Input
-                    id="expiry_date"
-                    type="date"
-                    {...register("expiry_date")}
+                  <Controller
+                    name="expiry_date"
+                    control={control}
+                    render={({ field }) => (
+                      <DatePicker
+                        id="expiry_date"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="No expiry date"
+                        allowClear
+                      />
+                    )}
                   />
                 </div>
               </div>
 
               {/* Screening Quiz, Status, Priority */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="quiz_id">Screening Quiz</Label>
                   <Controller
                     name="quiz_id"
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="quiz_id"
                         options={quizOptions}
                         value={field.value || ""}
                         onChange={field.onChange}
@@ -390,13 +453,14 @@ export function JobFormDialog({
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="status">Vacancy Status</Label>
                   <Controller
                     name="status"
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="status"
                         options={statusOptions}
                         value={field.value || ""}
                         onChange={field.onChange}
@@ -408,13 +472,14 @@ export function JobFormDialog({
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="priority">Priority</Label>
                   <Controller
                     name="priority"
                     control={control}
                     render={({ field }) => (
                       <SearchableSelect
+                        id="priority"
                         options={priorityOptions}
                         value={String(field.value ?? 0)}
                         onChange={(val) => field.onChange(Number(val))}
@@ -426,10 +491,17 @@ export function JobFormDialog({
                   />
                 </div>
               </div>
+            </TabsContent>
 
+            <TabsContent
+              value="description"
+              data-tab="description"
+              keepMounted
+              className="min-h-0 space-y-5 overflow-y-auto p-5"
+            >
               {/* Description */}
               <div className="space-y-1.5">
-                <Label htmlFor="description">
+                <Label id="description-label">
                   Job Description <span className="text-destructive">*</span>
                 </Label>
                 <Controller
@@ -440,16 +512,17 @@ export function JobFormDialog({
                       value={field.value}
                       onChange={field.onChange}
                       placeholder="Details about responsibilities, company mission, and vacancy specifications..."
-                      error={errors.description?.message}
+                      aria-labelledby="description-label"
+                      aria-invalid={!!errors.description}
                     />
                   )}
                 />
-                {errors.description && <span className="text-[11px] text-destructive">{errors.description.message}</span>}
+                {errors.description && <span className="text-xs text-destructive">{errors.description.message}</span>}
               </div>
 
               {/* Requirements */}
               <div className="space-y-1.5">
-                <Label htmlFor="requirements">Requirements & Qualifications</Label>
+                <Label id="requirements-label">Requirements & Qualifications</Label>
                 <Controller
                   name="requirements"
                   control={control}
@@ -457,6 +530,7 @@ export function JobFormDialog({
                     <RichTextEditor
                       value={field.value || ""}
                       onChange={field.onChange}
+                      aria-labelledby="requirements-label"
                       placeholder="e.g. 3+ years React experience, Bachelor Degree, English proficiency..."
                     />
                   )}
@@ -465,7 +539,7 @@ export function JobFormDialog({
 
               {/* Benefits */}
               <div className="space-y-1.5">
-                <Label htmlFor="benefits">Benefits & Perks</Label>
+                <Label id="benefits-label">Benefits & Perks</Label>
                 <Controller
                   name="benefits"
                   control={control}
@@ -473,111 +547,94 @@ export function JobFormDialog({
                     <RichTextEditor
                       value={field.value || ""}
                       onChange={field.onChange}
+                      aria-labelledby="benefits-label"
                       placeholder="e.g. Health insurance, flexible working hours, annual bonus..."
                     />
                   )}
                 />
               </div>
+            </TabsContent>
 
-              {/* Custom Application Questions Builder */}
-              <div className="border p-4 bg-muted/10 space-y-4">
-                <div className="flex justify-between items-center pb-2 border-b border-border">
-                  <h4 className="text-sm font-semibold text-foreground">Custom Applicant Form Questions</h4>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleAddCustomQuestion}
-                    className="flex items-center gap-1 text-xs text-primary font-semibold py-0.5 px-3 border-dashed"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Question
+            <TabsContent
+              value="questions"
+              data-tab="questions"
+              keepMounted
+              className="min-h-0 space-y-5 overflow-y-auto p-5"
+            >
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-semibold">Extra application questions</h3>
+                  <Button type="button" variant="secondary" size="sm" onClick={handleAddCustomQuestion}>
+                    <Plus /> Add question
                   </Button>
                 </div>
 
                 {customQuestions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic">
+                  <p className="text-muted-foreground">
                     Only standard fields will be asked (Name, Contact, CV, Professional Section).
                   </p>
                 ) : (
-                  <div className="space-y-4 divide-y divide-border">
-                    {customQuestions.map((q, idx) => (
-                      <div key={idx} className="flex gap-4 items-start pt-3 first:pt-0">
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div className="space-y-1">
-                            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Question Text *</Label>
+                  customQuestions.map((q, idx) => (
+                    <div key={idx} className="flex items-start gap-2 rounded-lg bg-muted p-4">
+                      <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-[2fr_1fr_auto]">
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`question-${idx}`}>Question *</Label>
+                          <Input
+                            id={`question-${idx}`}
+                            required
+                            placeholder="e.g. Do you know React?"
+                            value={q.label}
+                            onChange={(e) => handleCustomQuestionChange(idx, "label", e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Type</Label>
+                          <FormSelect
+                            value={q.type}
+                            onValueChange={(val) => handleCustomQuestionChange(idx, "type", val)}
+                            options={questionTypeOptions}
+                          />
+                        </div>
+                        <label className="flex h-9 cursor-pointer items-center gap-2 font-medium sm:mt-7">
+                          <Checkbox
+                            checked={q.required}
+                            onCheckedChange={(checked) => handleCustomQuestionChange(idx, "required", !!checked)}
+                          />
+                          Required
+                        </label>
+                        {(q.type === "select" || q.type === "checkbox") && (
+                          <div className="space-y-1.5 sm:col-span-3">
+                            <Label htmlFor={`options-${idx}`}>Options, separated by commas *</Label>
                             <Input
-                              type="text"
+                              id={`options-${idx}`}
                               required
-                              placeholder="e.g. Do you know React?"
-                              value={q.label}
-                              onChange={(e) => handleCustomQuestionChange(idx, "label", e.target.value)}
-                              className="h-8 text-xs"
+                              placeholder="e.g. Yes, No, Maybe"
+                              value={q.options?.join(",") || ""}
+                              onChange={(e) => handleCustomQuestionChange(idx, "options", e.target.value.split(","))}
                             />
                           </div>
-                          <div className="space-y-1">
-                            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Type</Label>
-                            <Select
-                              value={q.type}
-                              onValueChange={(val: any) => handleCustomQuestionChange(idx, "type", val)}
-                            >
-                              <SelectTrigger className="h-8 text-xs">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="text">Short Answer</SelectItem>
-                                <SelectItem value="paragraph">Paragraph</SelectItem>
-                                <SelectItem value="select">Dropdown Select</SelectItem>
-                                <SelectItem value="checkbox">Multiple Choice</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="flex items-center gap-2 pt-5">
-                            <label className="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
-                              <Checkbox
-                                checked={q.required}
-                                onCheckedChange={(checked) => handleCustomQuestionChange(idx, "required", !!checked)}
-                              />
-                              Required
-                            </label>
-                          </div>
-                          {(q.type === "select" || q.type === "checkbox") && (
-                            <div className="sm:col-span-3 space-y-1">
-                              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Options (Comma separated) *</Label>
-                              <Input
-                                type="text"
-                                required
-                                placeholder="e.g. Yes, No, Maybe"
-                                value={q.options?.join(", ") || ""}
-                                onChange={(e) => handleCustomQuestionChange(idx, "options", e.target.value)}
-                                className="h-8 text-xs"
-                              />
-                            </div>
-                          )}
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemoveCustomQuestion(idx)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10 p-1.5 mt-4 shrink-0"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                      <ActionButton
+                        type="button"
+                        actionType="delete"
+                        tooltip="Remove Question"
+                        className="sm:mt-7"
+                        onClick={() => handleRemoveCustomQuestion(idx)}
+                      />
+                    </div>
+                  ))
                 )}
-              </div>
-            </div>
-          </ScrollArea>
+              </section>
+            </TabsContent>
+          </Tabs>
 
-          {/* Fixed Bottom Footer */}
-          <DialogFooter className="p-4 mt-3 border-t border-border gap-2 shrink-0">
+          <DialogFooter className="border-t px-5 py-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {isSaving && <Loader2 className="animate-spin" />}
               {editingJob ? "Save Changes" : "Create Posting"}
             </Button>
           </DialogFooter>

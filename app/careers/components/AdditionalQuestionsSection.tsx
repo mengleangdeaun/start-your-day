@@ -1,111 +1,92 @@
 "use client";
 
 import React from "react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Controller, useFormContext } from "react-hook-form";
+import { FormSelect } from "@/components/form-select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CustomQuestion } from "../types";
-
-interface AdditionalQuestionsSectionProps {
-  customQuestions: CustomQuestion[];
-  customAnswers: Record<string, any>;
-  onAnswerChange: (label: string, value: any) => void;
-}
-
 import { useTranslation } from "@/lib/i18n/use-translation";
+import { ApplicationValues, CustomQuestion } from "../types";
+import { FieldRow, TextField, fieldId } from "./FormFields";
 
-export default function AdditionalQuestionsSection({
-  customQuestions = [],
-  customAnswers,
-  onAnswerChange,
-}: AdditionalQuestionsSectionProps) {
+export default function AdditionalQuestionsSection({ questions }: { questions: CustomQuestion[] }) {
   const { t } = useTranslation();
-  if (customQuestions.length === 0) return null;
+  const { control, clearErrors } = useFormContext<ApplicationValues>();
+  if (questions.length === 0) return null;
 
   return (
-    <div className="space-y-4 p-5 border border-border bg-card">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
-        {t("careers.apply.questionsSection.title")}
-      </h3>
+    <div className="space-y-5 border-t pt-6">
+      <h3 className="text-sm font-semibold">{t("careers.apply.questionsSection.title")}</h3>
 
-      <div className="space-y-4">
-        {customQuestions.map((q, idx) => {
-          const value = customAnswers[q.label];
+      {questions.map((question, index) => {
+        const name = `answers.${index}` as const;
+        const options = question.options ?? [];
 
+        if (question.type === "text" || question.type === "paragraph") {
           return (
-            <div key={idx} className="space-y-1.5">
-              <Label className="text-xs font-medium">
-                {q.label} {q.required && <span className="text-destructive">*</span>}
-              </Label>
-
-              {q.type === "text" && (
-                <Input
-                  value={value || ""}
-                  onChange={(e) => onAnswerChange(q.label, e.target.value)}
-                  className="text-base sm:text-xs"
-                />
-              )}
-
-              {q.type === "paragraph" && (
-                <Textarea
-                  value={value || ""}
-                  onChange={(e) => onAnswerChange(q.label, e.target.value)}
-                  rows={3}
-                  className="text-base sm:text-xs"
-                />
-              )}
-
-              {q.type === "select" && (
-                <Select value={value || ""} onValueChange={(val) => onAnswerChange(q.label, val)}>
-                  <SelectTrigger className="h-9 text-base sm:text-xs rounded-none">
-                    <SelectValue placeholder={t("careers.apply.questionsSection.selectOption")} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-none">
-                    {(q.options || []).map((opt) => (
-                      <SelectItem key={opt} value={opt} className="text-xs">
-                        {opt}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-
-              {q.type === "checkbox" && (
-                <div className="space-y-1.5 pt-1">
-                  {(q.options || []).map((opt) => {
-                    const currentArr: string[] = Array.isArray(value) ? value : [];
-                    const isChecked = currentArr.includes(opt);
-
-                    return (
-                      <div key={opt} className="flex items-center gap-2">
-                        <Checkbox
-                          id={`chk-${idx}-${opt}`}
-                          checked={isChecked}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              onAnswerChange(q.label, [...currentArr, opt]);
-                            } else {
-                              onAnswerChange(
-                                q.label,
-                                currentArr.filter((item) => item !== opt)
-                              );
-                            }
-                          }}
-                        />
-                        <label htmlFor={`chk-${idx}-${opt}`} className="text-xs text-foreground cursor-pointer">
-                          {opt}
-                        </label>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <TextField
+              key={index}
+              name={name}
+              label={question.label}
+              required={question.required}
+              multiline={question.type === "paragraph"}
+            />
           );
-        })}
-      </div>
+        }
+
+        return (
+          <FieldRow key={index} name={name} label={question.label} required={question.required}>
+            <Controller
+              control={control}
+              name={name}
+              rules={{
+                validate: (value) =>
+                  !question.required || Boolean(value?.length) || t("careers.apply.validation.required"),
+              }}
+              render={({ field, fieldState }) => {
+                const change = (value: string | string[]) => {
+                  field.onChange(value);
+                  clearErrors(name);
+                };
+
+                if (question.type === "select") {
+                  return (
+                    <FormSelect
+                      id={fieldId(name)}
+                      value={field.value as string}
+                      onValueChange={(value) => change(value ?? "")}
+                      placeholder={t("careers.apply.questionsSection.selectOption")}
+                      options={options.map((option) => ({ value: option, label: option }))}
+                      error={fieldState.invalid}
+                    />
+                  );
+                }
+
+                const chosen = Array.isArray(field.value) ? field.value : [];
+                return (
+                  <div role="group" aria-label={question.label}>
+                    {options.map((option, optionIndex) => (
+                      <label
+                        key={option}
+                        className="flex cursor-pointer items-center gap-2.5 py-1.5 text-sm pointer-coarse:min-h-11"
+                      >
+                        <Checkbox
+                          id={optionIndex === 0 ? fieldId(name) : undefined}
+                          aria-invalid={fieldState.invalid || undefined}
+                          checked={chosen.includes(option)}
+                          onCheckedChange={(checked) =>
+                            change(checked ? [...chosen, option] : chosen.filter((item) => item !== option))
+                          }
+                        />
+                        {option}
+                      </label>
+                    ))}
+                  </div>
+                );
+              }}
+            />
+          </FieldRow>
+        );
+      })}
     </div>
   );
 }

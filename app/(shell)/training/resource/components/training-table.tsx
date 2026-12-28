@@ -1,5 +1,5 @@
 import React from "react";
-import { Loader2, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { ActionButton } from "@/components/shared/action-button";
 import {
   Table,
@@ -8,16 +8,19 @@ import {
   TableRow,
   TableHead,
   TableCell,
+  stickyActionsClass,
 } from "@/components/ui/table";
-import { TrainingResource } from "../types";
 import { TableLoading } from "@/components/shared/table-loading";
 import { TableEmpty } from "@/components/shared/table-empty";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { TrainingResource, resourceTypeLabels } from "../types";
 
 interface TrainingTableProps {
   resources: TrainingResource[];
   isLoading: boolean;
   isFetching?: boolean;
+  canManage: boolean;
   onView: (resource: TrainingResource) => void;
   onEdit: (resource: TrainingResource) => void;
   onDelete: (resource: TrainingResource) => void;
@@ -27,109 +30,77 @@ export function TrainingTable({
   resources,
   isLoading,
   isFetching,
+  canManage,
   onView,
   onEdit,
   onDelete,
 }: TrainingTableProps) {
-  
-const formatResourceType = (type: string) => {
-  const types: Record<string, string> = {
-    google_slide: "Google Slide",
-    canva: "Canva",
-    google_doc: "Google Doc",
-    pdf: "PDF",
-    video: "Video",
-    other: "Other",
-  };
-  return types[type] || type;
-};
-
-  const getStatusBadge = (status: string) => {
-    return status === "active" ? (
-      <Badge variant="success">Active</Badge>
-    ) : (
-      <Badge variant="destructive">Inactive</Badge>
-    );
-  };
-
-if (isLoading && resources.length === 0) {
-    // Renders 5 rows and 5 columns of skeleton by default
+  if (isLoading) {
     return <TableLoading columns={5} rows={5} />;
   }
 
   if (resources.length === 0) {
     return (
-      <TableEmpty 
+      <TableEmpty
         icon={BookOpen}
         title="No training materials found"
-        description="We couldn't find any resources matching your current search or filter criteria."
+        description="No material matches your search or filters."
       />
     );
   }
 
   return (
-    <div className="relative mt-4">
-      {isFetching && !isLoading && (
-        <>
-          <style>{`
-            @keyframes running-light {
-              0% { transform: translateX(-100%); }
-              100% { transform: translateX(300%); }
-            }
-          `}</style>
-          <div className="absolute inset-x-0 -top-[1px] z-50 h-[2px] overflow-hidden bg-primary/10 rounded-t-lg">
-            <div 
-              className="h-full w-1/3 bg-primary" 
-              style={{ animation: "running-light 1.2s infinite ease-in-out" }} 
-            />
-          </div>
-        </>
-      )}
-
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Title</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {resources.map((resource) => (
-            <TableRow key={resource.id} className={isFetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
-              <TableCell className="font-semibold text-foreground max-w-[250px] truncate" title={resource.title}>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Title</TableHead>
+          <TableHead>Type</TableHead>
+          <TableHead>Department</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className={cn("text-right", stickyActionsClass)}>Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {resources.map((resource) => (
+          <TableRow key={resource.id} className={cn(isFetching && "opacity-70")}>
+            <TableCell className="max-w-96">
+              <div className="truncate font-medium" title={resource.title}>
                 {resource.title}
-              </TableCell>
-              <TableCell className="font-medium text-xs">
-                {formatResourceType(resource.resource_type)}
-              </TableCell>
-              <TableCell>{resource.department?.name || "General / All"}</TableCell>
-              <TableCell>{getStatusBadge(resource.status)}</TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-1.5">
-                  <ActionButton 
-                    actionType="view" 
-                    tooltip="View Material" 
-                    onClick={() => onView(resource)} 
-                  />
-                  <ActionButton 
-                    actionType="edit" 
-                    tooltip="Edit Metadata" 
-                    onClick={() => onEdit(resource)} 
-                  />
-                  <ActionButton 
-                    actionType="delete" 
-                    tooltip="Delete Material" 
-                    onClick={() => onDelete(resource)} 
-                  />
+              </div>
+              {resource.description && (
+                <div
+                  className="truncate text-xs text-muted-foreground"
+                  title={resource.description}
+                >
+                  {resource.description}
                 </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              )}
+            </TableCell>
+            <TableCell>{resourceTypeLabels[resource.resource_type] ?? resource.resource_type}</TableCell>
+            <TableCell>{resource.department?.name || "All departments"}</TableCell>
+            <TableCell>
+              <Badge variant={resource.status === "active" ? "success" : "secondary"}>
+                {resource.status === "active" ? "Active" : "Inactive"}
+              </Badge>
+            </TableCell>
+            <TableCell className={stickyActionsClass}>
+              <div className="flex items-center justify-end gap-1">
+                <ActionButton
+                  actionType="view"
+                  tooltip="Open material"
+                  onClick={() => onView(resource)}
+                />
+                {canManage && (
+                  <>
+                    <ActionButton actionType="edit" onClick={() => onEdit(resource)} />
+                    <ActionButton actionType="delete" onClick={() => onDelete(resource)} />
+                  </>
+                )}
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

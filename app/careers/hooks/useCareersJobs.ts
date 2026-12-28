@@ -20,14 +20,15 @@ export const usePublicJobs = () => {
 };
 
 /**
- * Fetches a single job vacancy detail by slug.
+ * Fetches a single job vacancy detail by slug. Null when it doesn't exist or isn't published.
  */
 export const usePublicJob = (slug: string | undefined) => {
-  return useQuery<Job>({
+  return useQuery<Job | null>({
     queryKey: ["public_careers_job", slug],
     queryFn: async () => {
       if (!slug) throw new Error("Job slug is required");
       const res = await getPublicJobAction(slug);
+      if (res.status === 404) return null;
       if (!res.success) throw new Error(res.error);
       return res.data;
     },

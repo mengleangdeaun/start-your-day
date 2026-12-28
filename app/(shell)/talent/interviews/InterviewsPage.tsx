@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { RefreshCcw } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2, RefreshCcw } from "lucide-react";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { InterviewTable } from "./components/interview-table";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -21,21 +20,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { TableFilters } from "@/components/shared/table-filters";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
-import { PaginationPages } from "@/components/shared/pagination-pages";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 // Candidate & Interview Dialogs from Candidates folder
 import { CandidateInterviewDialog } from "../candidates/components/candidate-interview-dialog";
@@ -51,8 +36,14 @@ import {
   useSendEmailNotification,
 } from "./hooks/use-interviews";
 
+import { useSaveInterviewFeedback } from "../candidates/hooks/use-candidates";
+import {
+  InterviewFeedbackPayload,
+  interviewStatusConfig,
+  toOptions,
+} from "../candidates/types";
+
 import { PermissionGuard } from "@/components/shared/permission-guard";
-import { useAuth } from "@/hooks/use-auth";
 
 export default function InterviewsPage() {
   return (
@@ -63,9 +54,6 @@ export default function InterviewsPage() {
 }
 
 function InterviewsContent() {
-  const { hasPermission } = useAuth();
-  const canManage = hasPermission("manage_interviews");
-
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },
@@ -74,7 +62,7 @@ function InterviewsContent() {
 
   // Filters State
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
@@ -110,10 +98,8 @@ function InterviewsContent() {
   const pagination = interviewsData || { current_page: 1, last_page: 1, total: 0 };
 
   const statusOptions = React.useMemo(() => [
-    { value: "ALL", label: "All Statuses" },
-    { value: "scheduled", label: "Scheduled" },
-    { value: "completed", label: "Completed" },
-    { value: "cancelled", label: "Cancelled" },
+    { value: "", label: "All Statuses" },
+    ...toOptions(interviewStatusConfig),
   ], []);
 
   // ---------------------------------------------------------------------------
@@ -121,6 +107,7 @@ function InterviewsContent() {
   // ---------------------------------------------------------------------------
   const saveInterviewMutation = useSaveInterview();
   const deleteInterviewMutation = useDeleteInterview();
+  const feedbackMutation = useSaveInterviewFeedback();
   const sendTelegramMutation = useSendTelegramNotification();
   const sendEmailMutation = useSendEmailNotification();
 
@@ -129,7 +116,7 @@ function InterviewsContent() {
   // ---------------------------------------------------------------------------
   const handleClearFilters = () => {
     setSearch("");
-    setStatusFilter("ALL");
+    setStatusFilter("");
     setPage(1);
   };
 
@@ -167,28 +154,13 @@ function InterviewsContent() {
     });
   };
 
-  const handleSaveFeedback = (payload: any) => {
-    // Save feedback requires mutation in candidates which calls saveInterviewFeedbackAction
-    // Here we can fetch CandidateFeedback mutation from hooks/use-candidates or do inline
-    const feedbackPayload = {
-      ...payload,
-      job_application_id: selectedInterview.job_application_id,
-    };
-    // Send feedback POST request
-    fetch("/api/hr/interview-feedbacks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(feedbackPayload),
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Failed to submit feedback");
-        toast.success("Feedback submitted successfully.");
+  const handleSaveFeedback = (payload: InterviewFeedbackPayload) => {
+    feedbackMutation.mutate(payload, {
+      onSuccess: () => {
         setFeedbackDialogOpen(false);
         setSelectedInterview(null);
-        refetch();
-      })
-      .catch((err) => toast.error(err.message));
+      }
+    });
   };
 
   // Notification templates initialization
@@ -264,7 +236,7 @@ function InterviewsContent() {
         description="View, reschedule, and manage interviews, and notify candidates via Telegram or Email."
         actions={
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-            <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+            <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
             Refresh
           </Button>
         }
@@ -275,16 +247,16 @@ function InterviewsContent() {
           search={search}
           onSearchChange={(val) => { setSearch(val); setPage(1); }}
           searchPlaceholder="Search candidate name or email..."
-          hasActiveFilters={search !== "" || statusFilter !== "ALL"}
+          hasActiveFilters={search !== "" || statusFilter !== ""}
           onClearFilters={handleClearFilters}
           perPage={perPage}
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
-          <div className="w-[180px]">
+          <div className="w-40">
             <SearchableSelect
               options={statusOptions}
               value={statusFilter}
-              onChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}
+              onChange={(val) => { setStatusFilter(val || ""); setPage(1); }}
               placeholder="All Statuses"
               searchPlaceholder="Search statuses..."
             />
@@ -303,37 +275,13 @@ function InterviewsContent() {
           onDelete={handleDeleteClick}
         />
 
-        {/* Unified Pagination block */}
-        {pagination.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
-            <span className="text-xs text-muted-foreground">
-              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} interviews total)
-            </span>
-            <Pagination className="w-fit mx-0">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={pagination.current_page === 1}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-                <PaginationPages
-                  currentPage={pagination.current_page}
-                  lastPage={pagination.last_page}
-                  onPageChange={setPage}
-                />
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                    disabled={pagination.current_page === pagination.last_page}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        )}
+        <TablePagination
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          noun="interviews"
+          onPageChange={setPage}
+        />
       </div>
 
       {/* DIALOGS */}
@@ -353,35 +301,33 @@ function InterviewsContent() {
         onOpenChange={setFeedbackDialogOpen}
         app={selectedInterview?.application || null}
         onSave={handleSaveFeedback}
-        isSaving={false}
+        isSaving={feedbackMutation.isPending}
       />
 
       {/* Telegram Modal */}
       <Dialog open={telegramOpen} onOpenChange={setTelegramOpen}>
-        <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden bg-background">
-          <DialogHeader className="px-6 py-5 border-b shrink-0 ">
+        <DialogContent>
+          <DialogHeader>
             <DialogTitle>Send Telegram Alert</DialogTitle>
+            <DialogDescription>To {selectedInterview?.application?.candidate?.full_name}</DialogDescription>
           </DialogHeader>
-          <div className="px-6 py-4 space-y-4">
-            <p className="text-xs text-muted-foreground">
-              Candidate: <strong className="text-foreground">{selectedInterview?.application?.candidate?.full_name}</strong>
-            </p>
+          <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="telegram-message">Message text</Label>
               <Textarea
                 id="telegram-message"
                 value={telegramMessage}
                 onChange={(e) => setTelegramMessage(e.target.value)}
-                className="min-h-[160px] text-xs font-mono"
+                className="min-h-44"
               />
             </div>
           </div>
-          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2 bg-background">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setTelegramOpen(false)} disabled={sendTelegramMutation.isPending}>
               Cancel
             </Button>
             <Button onClick={submitTelegram} disabled={sendTelegramMutation.isPending || !telegramMessage}>
-              {sendTelegramMutation.isPending && <RefreshCcw className="h-4 w-4 mr-2 animate-spin" />}
+              {sendTelegramMutation.isPending && <Loader2 className="animate-spin" />}
               Send Telegram Alert
             </Button>
           </DialogFooter>
@@ -390,14 +336,12 @@ function InterviewsContent() {
 
       {/* Email Modal */}
       <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
-        <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden bg-background">
-          <DialogHeader className="px-6 py-5 border-b shrink-0">
+        <DialogContent>
+          <DialogHeader>
             <DialogTitle>Send Email Notification</DialogTitle>
+            <DialogDescription>To {selectedInterview?.application?.candidate?.full_name}</DialogDescription>
           </DialogHeader>
-          <div className="px-6 py-4 space-y-4">
-            <p className="text-xs text-muted-foreground">
-              Candidate: <strong className="text-foreground">{selectedInterview?.application?.candidate?.full_name}</strong>
-            </p>
+          <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="email-subject">Subject</Label>
               <Input
@@ -412,16 +356,16 @@ function InterviewsContent() {
                 id="email-message"
                 value={emailMessage}
                 onChange={(e) => setEmailMessage(e.target.value)}
-                className="min-h-[180px] text-xs"
+                className="min-h-52"
               />
             </div>
           </div>
-          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2 bg-background">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setEmailOpen(false)} disabled={sendEmailMutation.isPending}>
               Cancel
             </Button>
             <Button onClick={submitEmail} disabled={sendEmailMutation.isPending || !emailSubject || !emailMessage}>
-              {sendEmailMutation.isPending && <RefreshCcw className="h-4 w-4 mr-2 animate-spin" />}
+              {sendEmailMutation.isPending && <Loader2 className="animate-spin" />}
               Send Email
             </Button>
           </DialogFooter>
@@ -436,7 +380,7 @@ function InterviewsContent() {
         description={
           <>
             Are you sure you want to delete this interview schedule for{" "}
-            <strong className="text-foreground">"{selectedInterview?.application?.candidate?.full_name}"</strong>?
+            <strong className="font-medium text-foreground">{selectedInterview?.application?.candidate?.full_name}</strong>?{" "}
             This will permanently remove the schedule from their timeline.
           </>
         }

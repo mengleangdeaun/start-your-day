@@ -76,7 +76,7 @@ export function ActionButton({
   // Automatically apply destructive styling for the delete action
   const isDestructive = actionType === "delete";
   const destructiveClasses = isDestructive
-    ? "text-destructive hover:text-destructive hover:bg-destructive/10"
+    ? "text-destructive hover:text-destructive hover:bg-destructive-soft"
     : "text-muted-foreground hover:text-foreground";
 
   const tooltipText = tooltip || defaultTooltipMap[actionType];
@@ -90,12 +90,12 @@ export function ActionButton({
             <Button
               variant={variant}
               size={size}
-              className={cn("h-8 w-8 cursor-pointer transition-colors", destructiveClasses, className)}
+              className={cn("h-8 w-8", destructiveClasses, className)}
               {...props}
             />
           }
         >
-          <Icon className="h-3.5 w-3.5" />
+          <Icon />
           <span className="sr-only">{tooltipText}</span>
         </TooltipTrigger>
         <TooltipContent side="top" align="center" sideOffset={4}>

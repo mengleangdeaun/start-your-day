@@ -1,111 +1,136 @@
 "use client";
 
-import React, { useRef } from "react";
-import { Upload, X } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import React, { useState } from "react";
+import { useController, useFormContext } from "react-hook-form";
+import { Loader2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/use-translation";
+import { photoToPdf } from "@/lib/photo-to-pdf";
+import { cn } from "@/lib/utils";
+import { ApplicationValues } from "../types";
+import { FieldRow, TextField } from "./FormFields";
 
-interface DocumentsUploadSectionProps {
-  cvFile: File | null;
-  setCvFile: (file: File | null) => void;
-  coverLetter: string;
-  setCoverLetter: (val: string) => void;
+const MAX_SIZE = 10 * 1024 * 1024;
+
+export function CvFile({ file }: { file: File }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 text-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small local SVG */}
+      <img
+        src={/\.pdf$/i.test(file.name) ? "/vector/PDF.svg" : "/vector/DOC.svg"}
+        alt=""
+        className="size-8 shrink-0 object-contain"
+      />
+      <div className="min-w-0">
+        <p className="truncate font-medium">{file.name}</p>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {(file.size / (1024 * 1024)).toFixed(2)} MB
+        </p>
+      </div>
+    </div>
+  );
 }
 
-export default function DocumentsUploadSection({
-  cvFile,
-  setCvFile,
-  coverLetter,
-  setCoverLetter,
-}: DocumentsUploadSectionProps) {
+export default function DocumentsUploadSection() {
   const { t } = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { control, setValue, setError, clearErrors } = useFormContext<ApplicationValues>();
+  const [preparing, setPreparing] = useState(false);
+  const { field, fieldState } = useController({
+    control,
+    name: "cv_file",
+    rules: { validate: (file) => Boolean(file) || t("careers.apply.validation.cvRequired") },
+  });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setCvFile(e.target.files[0]);
-    }
-  };
+  const chooseFile = async (chosen?: File) => {
+    if (!chosen) return;
+    clearErrors("cv_file");
+    const fail = (key: string) =>
+      setError("cv_file", { message: t(`careers.apply.validation.${key}`) });
 
-  const getFileIconSrc = (fileName: string) => {
-    const ext = fileName.toLowerCase().split(".").pop();
-    if (ext === "pdf") {
-      return "/vector/PDF.svg";
+    let file = chosen;
+    if (chosen.type.startsWith("image/")) {
+      setPreparing(true);
+      try {
+        file = await photoToPdf(chosen);
+      } catch {
+        return fail("cvPhoto");
+      } finally {
+        setPreparing(false);
+      }
+    } else if (!/\.(pdf|docx?)$/i.test(chosen.name)) {
+      return fail("cvType");
     }
-    if (ext === "doc" || ext === "docx") {
-      return "/vector/DOC.svg";
-    }
-    return "/vector/DOC.svg";
+
+    if (file.size > MAX_SIZE) return fail("cvSizeLimit");
+    setValue("cv_file", file, { shouldDirty: true });
   };
 
   return (
-    <div className="space-y-4 p-5 border border-border bg-card">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-primary border-b border-border pb-2">
-         {t("careers.apply.documentsSection.title")}
-      </h3>
-
-      <div className="space-y-2">
-        <Label className="text-xs font-medium">
-          {t("careers.apply.documentsSection.resumeLabel")} <span className="text-destructive">*</span>
-        </Label>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf,.doc,.docx"
-          onChange={handleFileChange}
-          className="hidden"
-        />
-
-        {cvFile ? (
-          <div className="flex items-center justify-between p-3 border border-border bg-muted/20">
-            <div className="flex items-center gap-3">
-              <img
-                src={getFileIconSrc(cvFile.name)}
-                alt="File type icon"
-                className="h-8 w-8 shrink-0 object-contain"
-              />
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-semibold text-foreground truncate">{cvFile.name}</span>
-                <span className="text-[11px] text-muted-foreground">
-                  {(cvFile.size / (1024 * 1024)).toFixed(2)} MB
-                </span>
-              </div>
-            </div>
+    <>
+      <FieldRow name="cv_file" required>
+        {field.value ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-muted p-3">
+            <CvFile file={field.value} />
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-              onClick={() => setCvFile(null)}
+              aria-label={t("careers.apply.documentsSection.removeResume")}
+              onClick={() => setValue("cv_file", null)}
             >
-              <X className="h-4 w-4" />
+              <X />
             </Button>
           </div>
         ) : (
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border hover:border-primary/50 bg-muted/10 cursor-pointer transition-colors text-center space-y-1.5"
+          <label
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (!preparing) chooseFile(e.dataTransfer.files[0]);
+            }}
+            className={cn(
+              "relative flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-dashed border-input px-4 py-8 text-center text-sm transition-colors duration-120 hover:border-muted-foreground hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              fieldState.invalid && "border-destructive"
+            )}
           >
-            <Upload className="h-6 w-6 text-muted-foreground" />
-            <span className="text-xs font-semibold text-foreground">{t("careers.apply.documentsSection.dragDropResume")}</span>
-            <span className="text-[11px] text-muted-foreground">{t("careers.apply.documentsSection.resumeDesc")}</span>
-          </div>
+            <input
+              id="cv_file"
+              type="file"
+              accept=".pdf,.doc,.docx,image/*"
+              disabled={preparing}
+              aria-label={t("careers.apply.documentsSection.resumeLabel")}
+              aria-invalid={fieldState.invalid || undefined}
+              aria-describedby="cv_file-help cv_file-error"
+              onChange={(e) => {
+                chooseFile(e.target.files?.[0]);
+                e.target.value = ""; // So the same file can be chosen again
+              }}
+              className="sr-only"
+            />
+            {preparing ? (
+              <Loader2 aria-hidden className="mb-1 size-6 animate-spin text-muted-foreground" />
+            ) : (
+              <Upload aria-hidden className="mb-1 size-6 text-muted-foreground" />
+            )}
+            <span className="font-medium">
+              {t(
+                preparing
+                  ? "careers.apply.documentsSection.preparingPhoto"
+                  : "careers.apply.documentsSection.dragDropResume"
+              )}
+            </span>
+            <span id="cv_file-help" className="text-xs text-muted-foreground">
+              {t("careers.apply.documentsSection.resumeDesc")}
+            </span>
+          </label>
         )}
-      </div>
+      </FieldRow>
 
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">{t("careers.apply.documentsSection.coverLetterLabel")}</Label>
-        <Textarea
-          placeholder={t("careers.apply.documentsSection.coverLetterPlaceholder")}
-          value={coverLetter}
-          onChange={(e) => setCoverLetter(e.target.value)}
-          rows={4}
-          className="text-base sm:text-xs"
-        />
-      </div>
-    </div>
+      <TextField
+        name="cover_letter"
+        multiline
+        placeholder={t("careers.apply.documentsSection.coverLetterPlaceholder")}
+      />
+    </>
   );
 }

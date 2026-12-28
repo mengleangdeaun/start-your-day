@@ -8,14 +8,7 @@ import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { TableFilters } from "@/components/shared/table-filters";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
-import { PaginationPages } from "@/components/shared/pagination-pages";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 // Components
 import { CandidateTable } from "./components/candidate-table";
@@ -36,24 +29,26 @@ import {
   useSaveInterview,
   useDeleteInterview,
 } from "./hooks/use-candidates";
-import { Application, InterviewFeedbackPayload, InterviewPayload } from "./types";
+import {
+  Application,
+  InterviewFeedbackPayload,
+  InterviewPayload,
+  statusConfig,
+  toOptions,
+} from "./types";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 
 import { PermissionGuard } from "@/components/shared/permission-guard";
-import { useAuth } from "@/hooks/use-auth";
 
-export default function CandidatesPage() {
+export default function CandidatesPage({ initialStatus }: { initialStatus: string }) {
   return (
     <PermissionGuard permission="view_candidates">
-      <CandidatesContent />
+      <CandidatesContent initialStatus={initialStatus} />
     </PermissionGuard>
   );
 }
 
-function CandidatesContent() {
-  const { hasPermission } = useAuth();
-  const canManage = hasPermission("manage_candidates");
-
+function CandidatesContent({ initialStatus }: { initialStatus: string }) {
   useBreadcrumbs([
     { label: "Home", href: "/" },
     { label: "Talent & Growth" },
@@ -62,7 +57,7 @@ function CandidatesContent() {
 
   // Filters & Pagination State
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [jobFilter, setJobFilter] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -76,6 +71,7 @@ function CandidatesContent() {
   const [interviewOpen, setInterviewOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [interviewToDelete, setInterviewToDelete] = useState<string | null>(null);
 
   // ---------------------------------------------------------------------------
   // Queries
@@ -108,13 +104,7 @@ function CandidatesContent() {
 
   const statusOptions = React.useMemo(() => [
     { value: "", label: "All Statuses" },
-    { value: "applied", label: "Applied" },
-    { value: "shortlisted", label: "Shortlisted" },
-    { value: "interviewing", label: "Interviewing" },
-    { value: "test_in_progress", label: "Quiz Testing" },
-    { value: "test_completed", label: "Quiz Completed" },
-    { value: "hired", label: "Hired" },
-    { value: "rejected", label: "Rejected" },
+    ...toOptions(statusConfig),
   ], []);
 
   // ---------------------------------------------------------------------------
@@ -193,10 +183,11 @@ function CandidatesContent() {
     });
   };
 
-  const handleDeleteInterview = (ulid: string) => {
-    if (confirm("Are you sure you want to delete this interview appointment?")) {
-      deleteInterviewMutation.mutate(ulid);
-    }
+  const confirmDeleteInterview = () => {
+    if (!interviewToDelete) return;
+    deleteInterviewMutation.mutate(interviewToDelete, {
+      onSuccess: () => setInterviewToDelete(null),
+    });
   };
 
   return (
@@ -206,7 +197,7 @@ function CandidatesContent() {
         description="Monitor and manage job applicants through the recruitment pipeline."
         actions={
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-            <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+            <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
             Refresh
           </Button>
         }
@@ -258,37 +249,13 @@ function CandidatesContent() {
           onDelete={handleDeleteApp}
         />
 
-        {/* Pagination block */}
-        {pagination.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
-            <span className="text-xs text-muted-foreground">
-              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} candidates total)
-            </span>
-            <Pagination className="w-fit mx-0">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={pagination.current_page === 1}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-                <PaginationPages
-                  currentPage={pagination.current_page}
-                  lastPage={pagination.last_page}
-                  onPageChange={setPage}
-                />
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                    disabled={pagination.current_page === pagination.last_page}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        )}
+        <TablePagination
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          noun="candidates"
+          onPageChange={setPage}
+        />
       </div>
 
       {/* DIALOGS */}
@@ -301,7 +268,7 @@ function CandidatesContent() {
         onStatusChange={handleStatusChange}
         onScheduleInterview={handleScheduleInterview}
         onAddFeedback={handleOpenFeedback}
-        onDeleteInterview={handleDeleteInterview}
+        onDeleteInterview={setInterviewToDelete}
       />
 
       <CandidateQuizDialog
@@ -337,13 +304,23 @@ function CandidatesContent() {
         description={
           <>
             Are you sure you want to delete the application for{" "}
-            <strong className="text-foreground">"{selectedApp?.candidate?.full_name}"</strong>? 
+            <strong className="font-medium text-foreground">{selectedApp?.candidate?.full_name}</strong>?{" "}
             This will permanently remove their CV, test results, and interview history.
           </>
         }
         isDeleting={deleteAppMutation.isPending}
         onConfirm={confirmDeleteApp}
         confirmText="Delete Application"
+      />
+
+      <DeleteModal
+        open={interviewToDelete !== null}
+        onOpenChange={(open) => !open && setInterviewToDelete(null)}
+        title="Delete Interview"
+        description="Are you sure you want to delete this interview? This action cannot be undone."
+        isDeleting={deleteInterviewMutation.isPending}
+        onConfirm={confirmDeleteInterview}
+        confirmText="Delete Interview"
       />
     </div>
   );

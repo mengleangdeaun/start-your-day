@@ -5,11 +5,13 @@ import { ArrowUp, ArrowDown, Trash2, Plus } from "lucide-react";
 import { DndContext, closestCorners, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/form-select";
-import { Question, Option, QuestionType } from "../../../types/quiz";
+import { Question, Option, questionTypeOptions } from "../../../types/quiz";
 import { SortableOptionItem, OptionWithTempId } from "./sortable-option-item";
 
 export interface QuestionWithTempIdOptions extends Omit<Question, "options"> {
@@ -28,6 +30,7 @@ interface QuestionCardProps {
   handleOptionChange: (qIdx: number, oIdx: number, field: keyof Option, value: any) => void;
   dndSensors: any;
   handleOptionsDragEnd: (qIdx: number, event: DragEndEvent) => void;
+  disabled: boolean;
 }
 
 export function QuestionCard({
@@ -42,136 +45,130 @@ export function QuestionCard({
   handleOptionChange,
   dndSensors,
   handleOptionsDragEnd,
+  disabled,
 }: QuestionCardProps) {
+  const number = qIdx + 1;
+
   return (
-    <div className="bg-muted/10 border border-border/60 p-5 space-y-4 relative shadow-xs transition-all hover:border-border">
-      
-      {/* Question Toolbar */}
-      <div className="flex justify-between items-center pb-3 border-b border-border/50">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Question {qIdx + 1}
-        </span>
-
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            disabled={qIdx === 0}
-            onClick={() => moveQuestion(qIdx, "up")}
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-            title="Move Up"
-          >
-            <ArrowUp className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            disabled={qIdx === questionsLength - 1}
-            onClick={() => moveQuestion(qIdx, "down")}
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-            title="Move Down"
-          >
-            <ArrowDown className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => handleRemoveQuestion(qIdx)}
-            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 ml-1"
-            title="Delete Question"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Question Configuration Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="md:col-span-2 space-y-1.5">
-          <Label className="text-xs text-muted-foreground">Question Text *</Label>
-          <Input
-            type="text"
-            required
-            value={q.question_text}
-            onChange={(e) => handleQuestionChange(qIdx, "question_text", e.target.value)}
-            className="h-10 bg-background"
-            placeholder="Enter question text here..."
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground">Question Type</Label>
-          <FormSelect
-            value={q.question_type}
-            onValueChange={(val) => handleQuestionChange(qIdx, "question_type", val as QuestionType)}
-            options={[
-              { value: "single_choice", label: "Single Choice" },
-              { value: "multiple_choice", label: "Multiple Choice" },
-              { value: "text", label: "Text Response" },
-            ]}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground">Points *</Label>
-          <Input
-            type="number"
-            required
-            min={1}
-            value={q.points}
-            onChange={(e) => handleQuestionChange(qIdx, "points", parseInt(e.target.value, 10) || 0)}
-            className="h-10 bg-background font-mono"
-          />
-        </div>
-      </div>
-
-      {/* Choices Section (Hidden if text explanation) */}
-      {q.question_type !== "text" && (
-        <div className="space-y-3 pt-2">
-          <div className="flex justify-between items-center pb-1">
-            <span className="text-xs font-semibold text-muted-foreground">Choices List</span>
+    // Visible, so a list below the last option is not cut off
+    <Card className="overflow-visible">
+      <CardContent className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">Question {number}</h2>
+          <div className="flex items-center gap-1 text-muted-foreground">
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              onClick={() => handleAddOption(qIdx)}
-              className="h-7 text-xs font-semibold text-primary hover:text-primary hover:bg-primary/10 px-2"
+              size="icon-sm"
+              disabled={qIdx === 0}
+              onClick={() => moveQuestion(qIdx, "up")}
+              aria-label={`Move question ${number} up`}
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Choice
+              <ArrowUp />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={qIdx === questionsLength - 1}
+              onClick={() => moveQuestion(qIdx, "down")}
+              aria-label={`Move question ${number} down`}
+            >
+              <ArrowDown />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => handleRemoveQuestion(qIdx)}
+              aria-label={`Remove question ${number}`}
+            >
+              <Trash2 />
             </Button>
           </div>
-
-          <DndContext
-            sensors={dndSensors}
-            collisionDetection={closestCorners}
-            onDragEnd={(event) => handleOptionsDragEnd(qIdx, event)}
-            modifiers={[restrictToVerticalAxis]}
-          >
-            <SortableContext
-              items={q.options.map((opt, oIdx) => opt.tempId || opt.ulid || opt.id?.toString() || `opt_${qIdx}_${oIdx}`)}
-              strategy={verticalListSortingStrategy}
-            >
-              <div className="space-y-2">
-                {(q.options || []).map((opt, oIdx) => (
-                  <SortableOptionItem
-                    key={opt.tempId || opt.ulid || opt.id?.toString() || `opt_${qIdx}_${oIdx}`}
-                    opt={opt}
-                    oIdx={oIdx}
-                    qIdx={qIdx}
-                    questionType={q.question_type}
-                    onOptionChange={handleOptionChange}
-                    onRemoveOption={handleRemoveOption}
-                    isDisableRemove={(q.options || []).length <= 2}
-                  />
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
         </div>
-      )}
-    </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor={`question-${number}`}>Question text *</Label>
+          <Textarea
+            id={`question-${number}`}
+            value={q.question_text}
+            onChange={(e) => handleQuestionChange(qIdx, "question_text", e.target.value)}
+            className="min-h-9"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label>Type</Label>
+            <FormSelect
+              value={q.question_type}
+              onValueChange={(val) => handleQuestionChange(qIdx, "question_type", val)}
+              options={questionTypeOptions}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`question-${number}-points`}>Points *</Label>
+            <Input
+              id={`question-${number}-points`}
+              type="number"
+              min={0}
+              value={q.points}
+              onChange={(e) =>
+                handleQuestionChange(qIdx, "points", parseInt(e.target.value, 10) || 0)
+              }
+            />
+          </div>
+        </div>
+
+        {q.question_type !== "text" && (
+          <div className="space-y-2">
+            <p className="font-medium">Options *</p>
+            <p className="text-xs text-muted-foreground">
+              {q.question_type === "single_choice"
+                ? "Tick the correct option."
+                : "Tick every correct option."}
+            </p>
+            <DndContext
+              id={`options-${qIdx}`}
+              sensors={dndSensors}
+              collisionDetection={closestCorners}
+              onDragEnd={(event) => handleOptionsDragEnd(qIdx, event)}
+              modifiers={[restrictToVerticalAxis]}
+            >
+              <SortableContext
+                items={q.options.map((opt) => opt.tempId)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-2">
+                  {q.options.map((opt, oIdx) => (
+                    <SortableOptionItem
+                      key={opt.tempId}
+                      opt={opt}
+                      oIdx={oIdx}
+                      qIdx={qIdx}
+                      questionType={q.question_type}
+                      onOptionChange={handleOptionChange}
+                      onRemoveOption={handleRemoveOption}
+                      isDisableRemove={q.options.length <= 2}
+                      disabled={disabled}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleAddOption(qIdx)}
+            >
+              <Plus />
+              Add option
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

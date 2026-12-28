@@ -5,8 +5,8 @@ import { JobList } from "@/app/careers/components/JobList";
 import { getPublicJobsAction } from "@/app/actions/career-actions";
 
 export const metadata = {
-  title: "Careers & Open Vacancies",
-  description: "Browse open job vacancies and apply to join the team at Start Your Day.",
+  title: "Careers | SCC Group",
+  description: "Browse open job vacancies and apply to join the team at SCC Group.",
 };
 
 export const revalidate = 60;
@@ -18,7 +18,7 @@ export default async function CareersPage() {
     queryKey: ["public_careers_jobs"],
     queryFn: async () => {
       const res = await getPublicJobsAction();
-      if (!res.success) return [];
+      if (!res.success) throw new Error(res.error);
       return res.data || [];
     },
   });

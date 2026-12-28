@@ -9,7 +9,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export interface PdfPreviewProps {
   open: boolean;
@@ -38,12 +37,12 @@ export function PdfPreview({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl! w-full h-[90vh] flex flex-col p-0 overflow-hidden rounded-none border border-border">
+      <DialogContent className="max-w-5xl! w-full h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
-        <DialogHeader className="px-5 py-3 border-b border-border flex flex-row items-center justify-between shrink-0 bg-muted/20 space-y-0">
+        <DialogHeader className="px-5 py-3 border-b flex flex-row items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
-            <DialogTitle className="text-sm font-semibold text-foreground">
+            <DialogTitle className="text-base">
               {title}
             </DialogTitle>
           </div>
@@ -53,9 +52,8 @@ export function PdfPreview({
               variant="outline"
               size="sm"
               onClick={handleRefresh}
-              className="h-8 text-xs cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              <RefreshCw />
               Refresh
             </Button>
 
@@ -63,18 +61,18 @@ export function PdfPreview({
               href={pdfUrl}
               target="_blank"
               rel="noreferrer"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 text-xs cursor-pointer")}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
             >
-              <ExternalLink className="h-3.5 w-3.5 mr-1" />
+              <ExternalLink />
               Open in New Tab
             </a>
 
             <a
               href={pdfUrl}
               download={downloadFileName}
-              className={cn(buttonVariants({ variant: "default", size: "sm" }), "h-8 text-xs cursor-pointer")}
+              className={buttonVariants({ variant: "default", size: "sm" })}
             >
-              <Download className="h-3.5 w-3.5 mr-1" />
+              <Download />
               Download PDF
             </a>
           </div>
@@ -91,7 +89,7 @@ export function PdfPreview({
 
           {hasError ? (
             <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive-soft text-destructive">
                 <AlertCircle className="h-6 w-6" />
               </div>
               <h4 className="text-sm font-semibold text-foreground">Failed to render PDF preview</h4>
@@ -103,16 +101,16 @@ export function PdfPreview({
                   href={pdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs cursor-pointer")}
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
-                  <ExternalLink className="h-3.5 w-3.5 mr-1" /> Open File
+                  <ExternalLink /> Open File
                 </a>
                 <a
                   href={pdfUrl}
                   download={downloadFileName}
-                  className={cn(buttonVariants({ variant: "default", size: "sm" }), "text-xs cursor-pointer")}
+                  className={buttonVariants({ variant: "default", size: "sm" })}
                 >
-                  <Download className="h-3.5 w-3.5 mr-1" /> Download File
+                  <Download /> Download File
                 </a>
               </div>
             </div>

@@ -11,23 +11,9 @@ import { Button } from "@/components/ui/button";
 import { TableFilters } from "@/components/shared/table-filters";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { DeleteModal } from "@/components/shared/delete-modal";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
-import { PaginationPages } from "@/components/shared/pagination-pages";
+import { TablePagination } from "@/components/shared/table-pagination";
 
-import { JobTable } from "./job-table";
+import { JobTable, jobStatuses } from "./job-table";
 import { JobFormDialog, JobFormValues } from "./job-form-dialog";
 
 import {
@@ -228,12 +214,12 @@ function JobPostingsContent() {
         actions={
           <>
             <Button variant="outline" onClick={() => refetch()} disabled={isPostingsFetching}>
-              <RefreshCcw className={`h-4 w-4 mr-2 ${isPostingsFetching ? "animate-spin" : ""}`} />
+              <RefreshCcw className={isPostingsFetching ? "animate-spin" : undefined} />
               Refresh
             </Button>
             {canManage && (
               <Button onClick={handleOpenCreateDialog}>
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus />
                 Create Posting
               </Button>
             )}
@@ -253,7 +239,7 @@ function JobPostingsContent() {
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
           {categories.length > 0 && (
-            <div className="w-[180px]">
+            <div className="w-44">
               <SearchableSelect
                 options={categories.map((c: any) => ({
                   value: String(c.id),
@@ -270,18 +256,17 @@ function JobPostingsContent() {
             </div>
           )}
 
-          <div className="w-[160px]">
-            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val || ""); setPage(1); }}>
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="">All Statuses</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="published">Published</SelectItem>
-                <SelectItem value="closed">Closed</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="w-40">
+            <SearchableSelect
+              options={[
+                { value: "", label: "All Statuses" },
+                ...Object.entries(jobStatuses).map(([value, { label }]) => ({ value, label })),
+              ]}
+              value={statusFilter}
+              onChange={(val) => { setStatusFilter(val); setPage(1); }}
+              placeholder="All Statuses"
+              searchPlaceholder="Search statuses..."
+            />
           </div>
         </TableFilters>
 
@@ -290,43 +275,21 @@ function JobPostingsContent() {
           postings={postings}
           isLoading={isPostingsLoading}
           isFetching={isPostingsFetching}
+          page={page}
+          perPage={perPage}
           onEdit={handleOpenEditDialog}
           onDelete={handleOpenDeleteDialog}
           onStatusChange={handleStatusChange}
           isStatusChanging={statusMutation.isPending}
         />
 
-        {/* Unified Pagination block */}
-        {pagination.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
-            <span className="text-xs text-muted-foreground">
-              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} job postings total)
-            </span>
-            <Pagination className="w-fit mx-0">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={pagination.current_page === 1}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-                <PaginationPages
-                  currentPage={pagination.current_page}
-                  lastPage={pagination.last_page}
-                  onPageChange={setPage}
-                />
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                    disabled={pagination.current_page === pagination.last_page}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        )}
+        <TablePagination
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          noun="job postings"
+          onPageChange={setPage}
+        />
       </div>
 
       <JobFormDialog
@@ -348,7 +311,7 @@ function JobPostingsContent() {
         description={
           <>
             Are you sure you want to delete Job Posting{" "}
-            <strong className="text-foreground">"{selectedJob?.title}"</strong>? 
+            <strong className="font-medium text-foreground">{selectedJob?.title}</strong>?{" "}
             This action cannot be undone.
           </>
         }

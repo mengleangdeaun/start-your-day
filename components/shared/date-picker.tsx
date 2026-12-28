@@ -5,6 +5,7 @@ import { format, parseISO, isValid } from "date-fns";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { controlClass } from "@/components/ui/control";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -13,6 +14,8 @@ import {
 } from "@/components/ui/popover";
 
 interface DatePickerProps {
+  /** For the `htmlFor` of its label */
+  id?: string;
   value?: string | Date;
   onChange?: (date: string) => void;
   placeholder?: string;
@@ -25,6 +28,7 @@ interface DatePickerProps {
 }
 
 export function DatePicker({
+  id,
   value,
   onChange,
   placeholder = "Pick a date",
@@ -61,43 +65,48 @@ export function DatePicker({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        disabled={disabled}
-        className={cn(
-          "flex h-8 w-full items-center justify-between border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 py-1.5 text-xs font-normal transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 rounded-none cursor-pointer",
-          !parsedDate && "text-muted-foreground",
-          className
-        )}
-      >
-        <div className="flex items-center gap-2 truncate">
-          <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <span className="truncate">
-            {parsedDate ? format(parsedDate, "MMM dd, yyyy") : placeholder}
-          </span>
-        </div>
-        {allowClear && parsedDate && !disabled && (
-          <X
-            className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-            onClick={handleClear}
-          />
-        )}
-      </PopoverTrigger>
+    // While open, the popover adds hidden elements next to the button. The div keeps them out of
+    // the spacing of the form around it.
+    <div>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          id={id}
+          disabled={disabled}
+          className={cn(
+            controlClass,
+            "flex h-9 w-full items-center justify-between px-3 pointer-coarse:min-h-11",
+            !parsedDate && "text-subtle-foreground",
+            className
+          )}
+        >
+          <div className="flex items-center gap-2 truncate">
+            <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+            <span className="truncate">
+              {parsedDate ? format(parsedDate, "MMM dd, yyyy") : placeholder}
+            </span>
+          </div>
+          {allowClear && parsedDate && !disabled && (
+            <X
+              className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              onClick={handleClear}
+            />
+          )}
+        </PopoverTrigger>
 
-      <PopoverContent className="w-auto p-0 rounded-none" align={align}>
-        <Calendar
-          mode="single"
-          selected={parsedDate}
-          onSelect={handleSelect}
-          defaultMonth={parsedDate || new Date()}
-          disabled={(date) => {
-            if (minDate && date < minDate) return true;
-            if (maxDate && date > maxDate) return true;
-            return false;
-          }}
-          className="rounded-none p-2"
-        />
-      </PopoverContent>
-    </Popover>
+        <PopoverContent className="w-auto p-0" align={align}>
+          <Calendar
+            mode="single"
+            selected={parsedDate}
+            onSelect={handleSelect}
+            defaultMonth={parsedDate || new Date()}
+            disabled={(date) => {
+              if (minDate && date < minDate) return true;
+              if (maxDate && date > maxDate) return true;
+              return false;
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }

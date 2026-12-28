@@ -6,18 +6,39 @@ This document outlines the mandatory UI design conventions and shared component 
 
 ## 1. Core Visual Principles
 
-### ❌ No Thick Shadows
-- **Do NOT use** `shadow-md`, `shadow-lg`, `shadow-xl`, `shadow-2xl`, or heavy drop shadows on cards, dialogs, or tables.
-- **Do use** clean borders (`border border-border`) and background contrast (`bg-card`, `bg-muted/30`).
-- If subtle separation is needed, use `shadow-xs` or `shadow-none`.
+The look is clean and flat, and follows Workio. The colours, type sizes and corners live in `app/globals.css`; components only use those names.
 
-### ❌ No Heavy Rounded Corners
-- **Do NOT use** heavy corner rounding like `rounded-2xl`, `rounded-3xl`, or custom large pixel radiuses for containers, cards, and tables.
-- **Do use** standard subtle component radii (`rounded-md`, `rounded-lg`, or standard shadcn default rounded classes).
+### Surfaces
+- The page is grey (`bg-background`) and content sits on white panels (`bg-card`, `Card` or `.table-container`). Panels have **no border and no shadow**, and never sit inside another panel.
+- A shadow means "this floats": `shadow-md` for menus and popovers, `shadow-lg` for dialogs. Nothing else has one.
+- Inside a panel, group things with space, `bg-muted` or a `border-b` line.
 
-### ❌ No Excessive Custom Styling on shadcn Components
-- **Do NOT add** heavy ad-hoc inline background gradients, custom colored borders (e.g. `border-blue-500`), or custom color overrides to standard shadcn components (`Button`, `Input`, `Select`, `Dialog`, `Badge`, `Table`).
-- **Do rely** on standard design tokens: `bg-background`, `bg-card`, `border-border`, `text-foreground`, `text-muted-foreground`, `text-primary`, `bg-muted/40`.
+### Corners
+| Class | Size | Use for |
+|---|---|---|
+| `rounded-sm` | 4px | Checkboxes, tooltips, small chips |
+| `rounded-lg` | 8px | Buttons, fields, menu items, blocks inside a panel |
+| `rounded-xl` | 12px | Panels, cards, menus, popovers |
+| `rounded-2xl` | 16px | Dialogs |
+| `rounded-full` | | Badges, avatars |
+
+Shared components already have the right corner. Don't pass `rounded-*` to them.
+
+### Colour
+- **Red is the brand.** Use `bg-primary` for the one main button in a view, and `text-primary` for links and the current item. `text-primary` is a slightly different red so that it stays readable, in light and dark.
+- Other buttons are `secondary` (or `outline`, which looks the same) or `ghost`. Use `destructive` for delete; it is tinted so it never looks like the main button.
+- For status use `success`, `warning`, `destructive` and `info`, each with a soft background (`bg-success-soft text-success`), or the matching `Badge` variant.
+- **Do NOT use** palette or hex colours (`bg-emerald-500`, `#334155`), gradients or `dark:` colour overrides. The names above already change with the theme.
+
+### Text
+- The font is InterKhmerLooped, for English and Khmer. Don't add another.
+- Use `text-xs` (12px) to `text-2xl` (28px), and nothing under 12px. Page text and fields are `text-sm`.
+- `font-medium` for labels, `font-semibold` for headings, and nothing heavier. No all-capitals and no letter spacing.
+
+### Controls
+- Buttons and fields are 36px high (`h-9`), or 32px with `size="sm"`. Don't set another height on them.
+- New fields that aren't an `Input`, `Select` or `Textarea` take their look from `controlClass` in `@/components/ui/control`.
+- Icons in a `Button` need no size or margin.
 
 ---
 
@@ -33,7 +54,7 @@ import { PageHeaderComposed } from "@/components/page-header";
 <PageHeaderComposed
   title="Attendance Records"
   description="Track daily employee clock-in, clock-out, session timestamps, and punctuality logs."
-  actions={<Button variant="outline" size="sm">Refresh</Button>}
+  actions={<Button variant="outline">Refresh</Button>}
 />
 ```
 
@@ -101,4 +122,16 @@ import { ActionButton } from "@/components/shared/action-button";
 - **Searchable Select**: Use `SearchableSelect` from `@/components/shared/searchable-select`.
 - **Single Date Picker**: Use `DatePicker` from `@/components/shared/date-picker`.
 - **Date Range Picker**: Use `DateRangePicker` from `@/components/shared/date-range-picker`.
-- **Pagination Pages**: Use `PaginationPages` from `@/components/shared/pagination-pages`.
+
+### 2.8. Wide Tables
+- **Footer**: Use `TablePagination` from `@/components/shared/table-pagination`.
+- **Actions column**: Give its `TableHead` and `TableCell` the `stickyActionsClass` from `@/components/ui/table`, so the buttons stay in view.
+- Put a secondary detail (a date, an email, a place) on a second `text-xs text-muted-foreground` line rather than in another column.
+
+### 2.9. Formatted Text (`@/components/ui/rich-text-editor`)
+Use `RichTextEditor` for text with formatting. It reads and writes HTML, because the CRM edits the same job text.
+```tsx
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+
+<RichTextEditor value={field.value} onChange={field.onChange} aria-labelledby="description-label" />
+```

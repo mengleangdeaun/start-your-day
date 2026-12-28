@@ -74,12 +74,14 @@ export function TableFilters({
   }, []);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
       {/* Left side: Search & Custom Filter dropdowns */}
-      <div className="flex flex-wrap items-center gap-3 flex-1">
+      <div className="flex flex-wrap items-center gap-2 flex-1">
         {onSearchChange && search !== undefined && (
           <div className="relative min-w-[200px] max-w-sm flex-1">
             <Input
+              className="pr-8"
+              aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
               value={localSearch}
               onChange={(e) => handleInputChange(e.target.value)}
@@ -91,7 +93,7 @@ export function TableFilters({
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Clear search"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -106,22 +108,22 @@ export function TableFilters({
             variant="ghost"
             size="default"
             onClick={onClearFilters}
-            className="px-3 h-8.5 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground"
           >
-            <X className="h-4 w-4 mr-1.5" />
-            Clear Filters
+            <X />
+            Clear filters
           </Button>
         )}
       </div>
 
       {/* Right side: Items per page selector */}
       {onPerPageChange && perPage !== undefined && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground ml-auto shrink-0 select-none">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground ml-auto shrink-0 select-none">
           <Select value={String(perPage)} onValueChange={(val) => onPerPageChange(Number(val))}>
-            <SelectTrigger className=" min-w-18">
+            <SelectTrigger className="min-w-18" aria-label="Rows per page">
               <SelectValue placeholder={String(perPage)} />
             </SelectTrigger>
-            <SelectContent align="end" side='bottom' className=" min-w-18" >
+            <SelectContent align="end" side="bottom" className="min-w-18">
               {perPageOptions.map((opt) => (
                 <SelectItem key={opt} value={String(opt)}>
                   {opt}

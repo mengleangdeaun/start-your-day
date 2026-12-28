@@ -19,7 +19,7 @@ interface DeleteModalProps {
   onConfirm: () => void;
   /** Whether the deletion is currently processing (shows spinner, disables buttons) */
   isDeleting?: boolean;
-  /** Optional: The title of the modal. Defaults to "Confirm Deletion" */
+  /** Optional: The title of the modal. Defaults to "Confirm deletion" */
   title?: string;
   /** Optional: The name of the item being deleted (used to auto-generate a description) */
   itemName?: string;
@@ -34,7 +34,7 @@ export function DeleteModal({
   onOpenChange,
   onConfirm,
   isDeleting = false,
-  title = "Confirm Deletion",
+  title = "Confirm deletion",
   itemName,
   description,
   confirmText = "Delete",
@@ -44,7 +44,7 @@ export function DeleteModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription render={<div className="mt-2 text-sm text-muted-foreground" />}>
+          <DialogDescription render={<div />}>
             {description ? (
               description
             ) : (
@@ -60,7 +60,7 @@ export function DeleteModal({
             )}
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 pt-4">
+        <DialogFooter className="pt-2">
           <Button
             type="button"
             variant="outline"
@@ -75,7 +75,7 @@ export function DeleteModal({
             onClick={onConfirm}
             disabled={isDeleting}
           >
-            {isDeleting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {isDeleting && <Loader2 className="animate-spin" />}
             {confirmText}
           </Button>
         </DialogFooter>

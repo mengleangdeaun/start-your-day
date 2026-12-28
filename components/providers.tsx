@@ -53,7 +53,7 @@ export default function Providers({
               {children}
             </BreadcrumbProvider>
           </AuthProvider>
-          <Toaster position="top-center" richColors />
+          <Toaster position="top-center" />
         </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>

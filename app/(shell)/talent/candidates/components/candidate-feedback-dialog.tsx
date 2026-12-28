@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -10,10 +11,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { FormSelect } from "@/components/form-select";
 import { StarRating } from "@/components/shared/star-rating";
-import { Application, InterviewFeedbackPayload } from "../types";
+import {
+  Application,
+  InterviewFeedbackPayload,
+  ratingLabels,
+  recommendationConfig,
+  toOptions,
+} from "../types";
+
+const ratingKeys = Object.keys(ratingLabels) as (keyof typeof ratingLabels)[];
 
 interface CandidateFeedbackDialogProps {
   open: boolean;
@@ -73,89 +81,65 @@ export function CandidateFeedbackDialog({
   };
 
 
-
-  const averageRating = Object.values(ratings).reduce((a, b) => a + b, 0) / 7;
-
-  const recommendationOptions = [
-    { value: "strong_reject", label: "Strong Reject" },
-    { value: "reject", label: "Reject Candidate" },
-    { value: "backup", label: "Backup" },
-    { value: "maybe", label: "Maybe" },
-    { value: "shortlist", label: "Shortlist for next round" },
-    { value: "hire", label: "Recommend to Hire" },
-    { value: "strong_hire", label: "Strong Hire" },
-  ];
+  const averageRating = ratingKeys.reduce((sum, key) => sum + ratings[key], 0) / ratingKeys.length;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}> 
-      <DialogContent className="sm:max-w-xl flex flex-col p-0 overflow-hidden bg-background">
-        <DialogHeader className="px-6 py-5 border-b bg-background shrink-0">
-          <DialogTitle>Add Interview Evaluation</DialogTitle>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0 sm:max-w-xl">
+        <DialogHeader className="border-b p-5 pr-12">
+          <DialogTitle>Add interview feedback</DialogTitle>
+          <DialogDescription>{app?.candidate?.full_name}</DialogDescription>
         </DialogHeader>
 
-        <div className="bg-muted/30 px-6 py-3 flex justify-between items-center border-b border-border/50 shrink-0">
-          <span className="text-xs font-bold text-muted-foreground">
-            Live Evaluation Average:
-          </span>
-          <span className="text-sm font-bold text-primary bg-primary/10 px-2.5 py-1">
-            {averageRating.toFixed(2)} / 5.0
-          </span>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col min-h-[400px]">
-          <ScrollArea className="flex-1 px-6 py-4">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4 ">
-              
-              {Object.entries({
-                technical_knowledge: "Technical Knowledge",
-                practical_skills: "Practical Skills",
-                problem_solving: "Problem Solving",
-                communication: "Communication",
-                relevant_experience: "Relevant Experience",
-                cultural_fit: "Cultural Fit",
-                attitude_professionalism: "Attitude & Professionalism",
-              }).map(([key, label]) => (
-                <div key={key} className="space-y-1.5 flex flex-col justify-end">
-                  <Label className="text-xs text-muted-foreground">{label} *</Label>
-                  <div className="h-10 flex items-center bg-input/40 px-3.5 border border-border/50">
-                    <StarRating
-                      value={ratings[key as keyof typeof ratings]}
-                      onChange={(val) => setRatings(prev => ({ ...prev, [key]: val }))}
-                    />
-                  </div>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+            <div className="space-y-1">
+              {ratingKeys.map((key) => (
+                <div key={key} className="flex min-h-9 flex-wrap items-center justify-between gap-x-4">
+                  <span className="font-medium">{ratingLabels[key]}</span>
+                  <StarRating
+                    value={ratings[key]}
+                    onChange={(val) => setRatings((prev) => ({ ...prev, [key]: val }))}
+                  />
                 </div>
               ))}
-
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Recommendation *</Label>
-                <FormSelect 
-                  options={recommendationOptions}
-                  value={recommendation}
-                  onValueChange={(val) => setRecommendation(val as InterviewFeedbackPayload["recommendation"])}
-                />
+              <div className="flex min-h-10 items-center justify-between border-t pt-2">
+                <span className="text-muted-foreground">Average</span>
+                <span className="text-base font-semibold tabular-nums">
+                  {averageRating.toFixed(2)} / 5
+                </span>
               </div>
-
-              <div className="col-span-2 space-y-1.5 mt-2">
-                <Label className="text-xs text-muted-foreground">Feedback Comments *</Label>
-                <Textarea
-                  required
-                  value={comments}
-                  onChange={(e) => setComments(e.target.value)}
-                  placeholder="Write detailed interview notes, pros, and cons..."
-                  className="min-h-[100px]"
-                />
-              </div>
-
             </div>
-          </ScrollArea>
 
-          <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 gap-2 bg-background">
+            <div className="space-y-1.5">
+              <Label>Recommendation *</Label>
+              <FormSelect
+                options={toOptions(recommendationConfig)}
+                value={recommendation}
+                onValueChange={(val) => setRecommendation(val as InterviewFeedbackPayload["recommendation"])}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="feedback-comments">Comments *</Label>
+              <Textarea
+                id="feedback-comments"
+                required
+                value={comments}
+                onChange={(e) => setComments(e.target.value)}
+                placeholder="Write detailed interview notes, pros, and cons..."
+                className="min-h-28"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="border-t px-5 py-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Submit Feedback
+              {isSaving && <Loader2 className="animate-spin" />}
+              Submit feedback
             </Button>
           </DialogFooter>
         </form>

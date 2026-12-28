@@ -73,7 +73,7 @@ export function useDepartments() {
 
 export function useQuizzes() {
   return useQuery({
-    queryKey: ["quizzes-compact"],
+    queryKey: ["quizzes", "all"],
     queryFn: async () => {
       const res = await getQuizzesAction({ all: true });
       if (!res.success) throw new Error(res.error);
@@ -85,7 +85,7 @@ export function useQuizzes() {
 
 export function useAssessmentTypes() {
   return useQuery({
-    queryKey: ["assessment-types-compact"],
+    queryKey: ["assessment-types"],
     queryFn: async () => {
       const res = await getAssessmentTypesAction({ all: true });
       if (!res.success) throw new Error(res.error);
