@@ -12,7 +12,7 @@ export interface EmployeeBasic {
 export interface HrActivity {
   id: number;
   employee: EmployeeBasic;
-  photo_url: string;
+  photo_url?: string | null;
   attachment_urls?: string[];
   activity_type?: string;
   submitted_at: string;
@@ -23,19 +23,6 @@ export interface HrActivity {
   status: ActivityStatus;
   comment?: string;
   admin_note?: string;
-}
-
-export interface HrActivityFilterParams {
-  date_from?: string;
-  date_to?: string;
-  employee_id?: string;
-  branch_id?: string;
-  status?: string;
-  search?: string;
-  page?: number;
-  per_page?: number;
-  sort_by?: string;
-  sort_dir?: string;
 }
 
 export interface PaginatedHrActivityResponse {
@@ -55,3 +42,30 @@ export interface PaginatedHrActivityResponse {
     total: number;
   };
 }
+
+export const activityStatusConfig: Record<
+  ActivityStatus,
+  { label: string; variant: "info" | "success" | "destructive" }
+> = {
+  submitted: { label: "Submitted", variant: "info" },
+  reviewed: { label: "Reviewed", variant: "success" },
+  flagged: { label: "Flagged", variant: "destructive" },
+};
+
+export const activityStatusOptions = Object.entries(activityStatusConfig).map(
+  ([value, { label }]) => ({ value: value as ActivityStatus, label })
+);
+
+/** The main photo is also the first attachment, so it is counted once. */
+export const getPhotos = (activity: HrActivity) => [
+  ...new Set([activity.photo_url, ...(activity.attachment_urls ?? [])].filter(Boolean)),
+];
+
+export const formatSubmittedAt = (value: string) =>
+  new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });

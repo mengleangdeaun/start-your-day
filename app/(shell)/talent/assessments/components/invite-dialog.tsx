@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
-import { Loader2, Calendar, Clipboard, Users, Layers, ShieldCheck, Clock } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
+import { startOfDay } from "date-fns";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -12,16 +13,16 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { DatePicker } from "@/components/shared/date-picker";
 import { TimePicker } from "@/components/shared/time-picker";
-import { getAssessmentTypesAction } from "@/app/actions/talent-actions";
 
 interface InviteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   quizzes: any[];
+  assessmentTypes: any[];
   employees: any[];
   branches: any[];
   departments: any[];
@@ -29,357 +30,232 @@ interface InviteDialogProps {
   isSaving: boolean;
 }
 
-export function InviteDialog({
-  open,
-  onOpenChange,
+export function InviteDialog({ open, onOpenChange, ...formProps }: InviteDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0 sm:max-w-lg">
+        <DialogHeader className="border-b p-5 pr-12">
+          <DialogTitle>Send assessment</DialogTitle>
+          <DialogDescription>Choose a quiz and the employees who should take it.</DialogDescription>
+        </DialogHeader>
+        <InviteForm {...formProps} onCancel={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const rowClass =
+  "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-accent pointer-coarse:min-h-11";
+
+const toOptions = (items: any[]) =>
+  items.map((item) => ({ value: String(item.id), label: item.name }));
+
+/** Lives inside the dialog, so it starts empty each time the dialog opens. */
+function InviteForm({
   quizzes,
+  assessmentTypes,
   employees,
   branches,
   departments,
   onSave,
   isSaving,
-}: InviteDialogProps) {
+  onCancel,
+}: Omit<InviteDialogProps, "open" | "onOpenChange"> & { onCancel: () => void }) {
   const [assignType, setAssignType] = useState<"individual" | "branch" | "department">("individual");
   const [quizId, setQuizId] = useState("");
   const [assessmentTypeId, setAssessmentTypeId] = useState("");
-  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([]);
+  const [employeeIds, setEmployeeIds] = useState<number[]>([]);
   const [branchId, setBranchId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
-  
-  // Schedule state
   const [isScheduled, setIsScheduled] = useState(false);
-  const [scheduledAtDate, setScheduledAtDate] = useState("");
-  const [scheduledAtTime, setScheduledAtTime] = useState("09:00");
-  
-  // Employee search state
-  const [empSearch, setEmpSearch] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("09:00");
+  const [employeeSearch, setEmployeeSearch] = useState("");
 
-  const { data: assessmentTypes = [] } = useQuery({
-    queryKey: ["assessment-types-all"],
-    queryFn: async () => {
-      const res = await getAssessmentTypesAction({ all: true });
-      if (!res.success) return [];
-      return res.data || [];
-    },
-    enabled: open,
-  });
-
-  useEffect(() => {
-    if (open) {
-      setAssignType("individual");
-      setQuizId("");
-      setAssessmentTypeId("");
-      setSelectedEmployeeIds([]);
-      setBranchId("");
-      setDepartmentId("");
-      setIsScheduled(false);
-      setScheduledAtDate("");
-      setScheduledAtTime("09:00");
-      setEmpSearch("");
-    }
-  }, [open]);
+  const term = employeeSearch.trim().toLowerCase();
+  const filteredEmployees = employees.filter(
+    (emp) =>
+      (emp.name || emp.full_name || "").toLowerCase().includes(term) ||
+      (emp.employee_id || "").toLowerCase().includes(term)
+  );
 
   const toggleEmployee = (id: number) => {
-    setSelectedEmployeeIds((prev) =>
+    setEmployeeIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
+  // Only touches the employees in the list, so a selection from an earlier search is kept
   const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedEmployeeIds(filteredEmployees.map(e => e.id));
-    } else {
-      setSelectedEmployeeIds([]);
-    }
+    const shown = filteredEmployees.map((emp) => emp.id);
+    setEmployeeIds((prev) => [
+      ...prev.filter((id) => !shown.includes(id)),
+      ...(checked ? shown : []),
+    ]);
   };
 
-  const filteredEmployees = employees.filter(emp =>
-    (emp.name || emp.full_name || "").toLowerCase().includes(empSearch.toLowerCase()) ||
-    (emp.employee_id || "").toLowerCase().includes(empSearch.toLowerCase())
-  );
+  const hasTarget = {
+    individual: employeeIds.length > 0,
+    branch: !!branchId,
+    department: !!departmentId,
+  }[assignType];
+  const isValid = quizId && assessmentTypeId && hasTarget && (!isScheduled || date);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quizId || !assessmentTypeId) return;
+    if (!isValid) return;
 
-    let payload: any = {
+    onSave({
       assign_type: assignType,
       quiz_id: quizId,
       assessment_type_id: Number(assessmentTypeId),
-    };
-
-    if (assignType === "individual") {
-      if (selectedEmployeeIds.length === 0) return;
-      payload.employee_ids = selectedEmployeeIds;
-    } else if (assignType === "branch") {
-      if (!branchId) return;
-      payload.branch_id = branchId;
-    } else if (assignType === "department") {
-      if (!departmentId) return;
-      payload.department_id = departmentId;
-    }
-
-    if (isScheduled && scheduledAtDate) {
-      const combinedDate = new Date(`${scheduledAtDate}T${scheduledAtTime}:00`);
-      payload.scheduled_at = combinedDate.toISOString();
-    }
-
-    onSave(payload);
-  };
-
-  const quizOptions = quizzes.map((quiz) => ({
-    value: quiz.id.toString(),
-    label: `${quiz.title} (${quiz.questions_count || quiz.questions?.length || 0} Qs - ${quiz.difficulty || "medium"})`,
-  }));
-
-  const branchOptions = branches.map((b) => ({
-    value: b.id.toString(),
-    label: b.name,
-  }));
-
-  const deptOptions = departments.map((d) => ({
-    value: d.id.toString(),
-    label: d.name,
-  }));
-
-  const isFormValid = () => {
-    if (!quizId || !assessmentTypeId) return false;
-    if (assignType === "individual" && selectedEmployeeIds.length === 0) return false;
-    if (assignType === "branch" && !branchId) return false;
-    if (assignType === "department" && !departmentId) return false;
-    if (isScheduled && !scheduledAtDate) return false;
-    return true;
+      ...(assignType === "individual" && { employee_ids: employeeIds }),
+      ...(assignType === "branch" && { branch_id: branchId }),
+      ...(assignType === "department" && { department_id: departmentId }),
+      ...(isScheduled && { scheduled_at: new Date(`${date}T${time}:00`).toISOString() }),
+    });
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b shrink-0">
-          <DialogTitle className="flex items-center gap-2 text-lg">
-            <ShieldCheck className="h-5 w-5 text-primary" /> Assign Assessment Quiz
-          </DialogTitle>
-        </DialogHeader>
+    <form data-base-ui-swipe-ignore onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-quiz">Quiz *</Label>
+          <SearchableSelect
+            id="invite-quiz"
+            value={quizId}
+            onChange={setQuizId}
+            options={quizzes
+              .filter((quiz) => quiz.is_active !== false)
+              .map((quiz) => ({
+                value: String(quiz.id),
+                label: `${quiz.title} (${quiz.questions_count ?? 0} questions)`,
+              }))}
+            placeholder="Select a quiz"
+            searchPlaceholder="Search quizzes..."
+            allowClear={false}
+          />
+        </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
-          <ScrollArea className="max-h-[65vh]">
-            <div className="space-y-5 px-6 mb-6">
-              
-              {/* Quiz Selector */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                  <Clipboard className="h-3.5 w-3.5" /> Select Quiz *
-                </Label>
-                <SearchableSelect 
-                  value={quizId} 
-                  onChange={(val) => setQuizId(val || "")} 
-                  options={quizOptions} 
-                  placeholder="Select a quiz to assign..."
-                  searchPlaceholder="Search quiz..."
-                  allowClear={false}
-                  className="rounded-none"
-                />
-              </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-type">Assessment type *</Label>
+          <SearchableSelect
+            id="invite-type"
+            value={assessmentTypeId}
+            onChange={setAssessmentTypeId}
+            options={toOptions(assessmentTypes.filter((type) => type.is_active !== false))}
+            placeholder="Select a type"
+            searchPlaceholder="Search types..."
+            allowClear={false}
+          />
+        </div>
 
-              {/* Assessment Type Selector */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                  <Clipboard className="h-3.5 w-3.5" /> Assessment Type *
-                </Label>
-                <SearchableSelect 
-                  value={assessmentTypeId} 
-                  onChange={(val) => setAssessmentTypeId(val || "")} 
-                  options={assessmentTypes.map((at: any) => ({
-                    value: at.id.toString(),
-                    label: at.name,
-                  }))} 
-                  placeholder="Select assessment type context..."
-                  searchPlaceholder="Search assessment type..."
-                  allowClear={false}
-                  className="rounded-none"
-                />
-              </div>
+        <Tabs value={assignType} onValueChange={setAssignType} className="gap-3">
+          <div className="space-y-1.5">
+            <p className="font-medium">Send to *</p>
+            <TabsList className="w-full" aria-label="Send to">
+              <TabsTrigger value="individual">Employees</TabsTrigger>
+              <TabsTrigger value="branch">Branch</TabsTrigger>
+              <TabsTrigger value="department">Department</TabsTrigger>
+            </TabsList>
+          </div>
 
-              {/* Assignment Target Scope */}
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">Assign Target Scope *</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAssignType("individual")}
-                    className={`py-2 px-3 text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
-                      assignType === "individual"
-                        ? "bg-primary/10 border-primary text-primary"
-                        : "border hover:bg-muted/40 text-muted-foreground"
-                    }`}
-                  >
-                    <Users className="h-3.5 w-3.5" /> Individual
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAssignType("branch")}
-                    className={`py-2 px-3 text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
-                      assignType === "branch"
-                        ? "bg-primary/10 border-primary text-primary"
-                        : "border hover:bg-muted/40 text-muted-foreground"
-                    }`}
-                  >
-                    <Layers className="h-3.5 w-3.5" /> Branch
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAssignType("department")}
-                    className={`py-2 px-3 text-xs font-semibold  border transition-all flex items-center justify-center gap-1.5 ${
-                      assignType === "department"
-                        ? "bg-primary/10 border-primary text-primary"
-                        : "border hover:bg-muted/40 text-muted-foreground"
-                    }`}
-                  >
-                    <Layers className="h-3.5 w-3.5" /> Department
-                  </button>
-                </div>
-              </div>
-
-              {/* Scope specific widgets */}
-              {assignType === "individual" && (
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-muted-foreground">Select Employees *</Label>
-                  <div className="border border-input overflow-hidden bg-card">
-                    {/* Search filter inside checkbox card */}
-                    <div className="p-2 border-b border-border/50 bg-muted/10">
-                      <Input
-                        type="text"
-                        placeholder="Search employee name or ID..."
-                        value={empSearch}
-                        onChange={(e) => setEmpSearch(e.target.value)}
-                        className="h-8 text-xs placeholder:text-muted-foreground"
+          <TabsContent value="individual" className="space-y-1.5">
+            <Input
+              aria-label="Search employees"
+              placeholder="Search by name or ID..."
+              value={employeeSearch}
+              onChange={(e) => setEmployeeSearch(e.target.value)}
+            />
+            <div className="h-44 overflow-y-auto rounded-lg bg-muted p-1">
+              {filteredEmployees.length === 0 ? (
+                <p className="py-6 text-center text-muted-foreground">No employees found.</p>
+              ) : (
+                <>
+                  <label className={rowClass}>
+                    <Checkbox
+                      checked={filteredEmployees.every((emp) => employeeIds.includes(emp.id))}
+                      onCheckedChange={handleSelectAll}
+                    />
+                    <span className="font-medium">Select all ({filteredEmployees.length})</span>
+                  </label>
+                  {filteredEmployees.map((emp) => (
+                    <label key={emp.id} className={rowClass}>
+                      <Checkbox
+                        checked={employeeIds.includes(emp.id)}
+                        onCheckedChange={() => toggleEmployee(emp.id)}
                       />
-                    </div>
-
-                    <ScrollArea className="h-44 px-3 py-2">
-                      {filteredEmployees.length === 0 ? (
-                        <div className="text-xs text-muted-foreground text-center py-4">No employees found.</div>
-                      ) : (
-                        <div className="space-y-2.5">
-                          <div className="flex items-center space-x-2 pb-1 border-b border-border/30">
-                            <Checkbox
-                              id="select-all-emps"
-                              checked={filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length}
-                              onCheckedChange={handleSelectAll}
-                            />
-                            <Label htmlFor="select-all-emps" className="text-xs cursor-pointer font-bold text-primary">
-                              Select All Filtered ({filteredEmployees.length})
-                            </Label>
-                          </div>
-                          {filteredEmployees.map((emp) => (
-                            <div key={emp.id} className="flex items-center space-x-2">
-                              <Checkbox
-                                id={`invite-emp-${emp.id}`}
-                                checked={selectedEmployeeIds.includes(emp.id)}
-                                onCheckedChange={() => toggleEmployee(emp.id)}
-                              />
-                              <Label htmlFor={`invite-emp-${emp.id}`} className="text-xs cursor-pointer font-medium flex justify-between w-full pr-2">
-                                <span>{emp.name || emp.full_name}</span>
-                                <span className="text-muted-foreground text-[10px]">{emp.employee_id || "EMP"}</span>
-                              </Label>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </ScrollArea>
-                  </div>
-                  {selectedEmployeeIds.length > 0 && (
-                    <span className="text-[10px] text-primary font-semibold">
-                      Selected {selectedEmployeeIds.length} employee(s)
-                    </span>
-                  )}
-                </div>
+                      <span className="min-w-0 flex-1 truncate">{emp.name || emp.full_name}</span>
+                      <span className="text-xs text-muted-foreground">{emp.employee_id}</span>
+                    </label>
+                  ))}
+                </>
               )}
-
-              {assignType === "branch" && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground">Select Branch *</Label>
-                  <SearchableSelect
-                    value={branchId}
-                    onChange={(val) => setBranchId(val || "")}
-                    options={branchOptions}
-                    placeholder="Select target branch..."
-                    searchPlaceholder="Search branch..."
-                    allowClear={false}
-                    className="rounded-none"
-                  />
-                </div>
-              )}
-
-              {assignType === "department" && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground">Select Department *</Label>
-                  <SearchableSelect
-                    value={departmentId}
-                    onChange={(val) => setDepartmentId(val || "")}
-                    options={deptOptions}
-                    placeholder="Select target department..."
-                    searchPlaceholder="Search department..."
-                    allowClear={false}
-                    className="rounded-none"
-                  />
-                </div>
-              )}
-
-              {/* Scheduling Widget */}
-              <div className="space-y-3 pt-2 border-t border-border/50">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="is-scheduled-checkbox" 
-                    checked={isScheduled} 
-                    onCheckedChange={(checked) => setIsScheduled(!!checked)}
-                  />
-                  <Label htmlFor="is-scheduled-checkbox" className="text-xs font-semibold cursor-pointer text-foreground">
-                    Schedule for Future Release
-                  </Label>
-                </div>
-
-                {isScheduled && (
-                  <div className="grid grid-cols-2 gap-3 pl-6 animate-in fade-in slide-in-from-top-1 duration-150">
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                        <Calendar className="h-3 w-3" /> Date *
-                      </Label>
-                      <DatePicker
-                        value={scheduledAtDate}
-                        onChange={(val) => setScheduledAtDate(val)}
-                        minDate={new Date()}
-                        placeholder="Select date..."
-                        className="h-8 text-xs rounded-none"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> Time *
-                      </Label>
-                      <TimePicker
-                        value={scheduledAtTime}
-                        onChange={(val) => setScheduledAtTime(val)}
-                        className="h-8 text-xs rounded-none"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
             </div>
-          </ScrollArea>
+            <p className="text-xs text-muted-foreground">
+              {employeeIds.length > 0
+                ? `${employeeIds.length} selected`
+                : "Choose at least one employee."}
+            </p>
+          </TabsContent>
 
-          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSaving || !isFormValid()}>
-              {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {isScheduled ? "Schedule Assignment" : "Assign Now"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          <TabsContent value="branch">
+            <SearchableSelect
+              value={branchId}
+              onChange={setBranchId}
+              options={toOptions(branches)}
+              placeholder="Select a branch"
+              searchPlaceholder="Search branches..."
+              allowClear={false}
+            />
+          </TabsContent>
+
+          <TabsContent value="department">
+            <SearchableSelect
+              value={departmentId}
+              onChange={setDepartmentId}
+              options={toOptions(departments)}
+              placeholder="Select a department"
+              searchPlaceholder="Search departments..."
+              allowClear={false}
+            />
+          </TabsContent>
+        </Tabs>
+
+        <div className="space-y-3">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2.5 pointer-coarse:min-h-11">
+            <Checkbox checked={isScheduled} onCheckedChange={setIsScheduled} />
+            <span className="font-medium">Send later</span>
+          </label>
+          {isScheduled && (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label>Date *</Label>
+                <DatePicker
+                  value={date}
+                  onChange={setDate}
+                  minDate={startOfDay(new Date())}
+                  placeholder="Select date..."
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Time *</Label>
+                <TimePicker value={time} onChange={setTime} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <DialogFooter className="border-t px-5 py-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isSaving || !isValid}>
+          {isSaving && <Loader2 className="animate-spin" />}
+          {isScheduled ? "Schedule" : "Send now"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

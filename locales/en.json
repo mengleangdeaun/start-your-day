@@ -12,7 +12,9 @@
     "previous": "Previous Step",
     "optional": "Optional",
     "required": "Required",
-    "clearFilters": "Clear Filters"
+    "clearFilters": "Clear Filters",
+    "retry": "Try again",
+    "edit": "Edit"
   },
   "careers": {
     "nav": {
@@ -39,15 +41,17 @@
       "toBeDiscussed": "To be discussed",
       "viewVacancy": "View Vacancy",
       "noVacanciesTitle": "No vacancies match your search criteria.",
-      "fetchError": "Failed to load vacancies. Please try again later."
+      "fetchError": "Failed to load vacancies. Please try again later.",
+      "noOpenings": "There are no open vacancies right now. Please check back later."
     },
     "jobDetail": {
       "backToVacancies": "Back to Open Vacancies",
+      "backToVacancy": "Back to the vacancy",
       "applyNow": "Apply for this Position",
       "applyForPosition": "Apply for this Position",
       "postedOn": "Posted on",
       "applyBefore": "Apply before: {{date}}",
-      "salaryRange": "Salary: ${{min}} - ${{max}}",
+      "salaryRange": "Salary: {{range}}",
       "competitiveSalary": "Competitive salary range",
       "location": "Location",
       "employmentType": "Employment Type",
@@ -55,7 +59,14 @@
       "jobDescription": "Role Description",
       "requirements": "Key Requirements & Qualifications",
       "benefits": "Benefits & Perks",
-      "notFound": "Vacancy not found or no longer available."
+      "notFound": "Vacancy not found or no longer available.",
+      "closed": "This vacancy is closed. We no longer take applications for it."
+    },
+    "employmentTypes": {
+      "full_time": "Full Time",
+      "part_time": "Part Time",
+      "contract": "Contract",
+      "intern": "Internship"
     },
     "apply": {
       "title": "Application Form",
@@ -69,7 +80,7 @@
         "review": "Review & Submit"
       },
       "personalSection": {
-        "title": "1. Personal Information",
+        "title": "Personal Information",
         "subtitle": "Please provide your contact and identity details.",
         "fullName": "Full Name",
         "fullNamePlaceholder": "Sok Sabay",
@@ -91,7 +102,7 @@
         "title": "Social Media & Social Links"
       },
       "professionalSection": {
-        "title": "2. Professional Information",
+        "title": "Professional Information",
         "subtitle": "Tell us about your background and qualifications.",
         "currentPosition": "Current Position",
         "currentPositionPlaceholder": "e.g. Frontend Developer",
@@ -105,6 +116,7 @@
         "expectedSalaryPlaceholder": "500",
         "howHeardAbout": "How did you hear about this vacancy?",
         "selectSource": "Select source",
+        "pickDate": "Pick a date",
         "availableStartDate": "Available Start Date",
         "sources": {
           "facebook": "Facebook",
@@ -119,11 +131,13 @@
         }
       },
       "documentsSection": {
-        "title": "3. Documents & Attachments",
+        "title": "Documents & Attachments",
         "subtitle": "Upload your resume/CV and cover letter.",
         "resumeLabel": "Curriculum Vitae (CV) / Resume",
-        "resumeDesc": "PDF, DOC, DOCX up to 10MB",
-        "dragDropResume": "Drag & drop your CV here, or browse",
+        "resumeDesc": "PDF, DOC, DOCX up to 10MB, or a photo. Photos are made smaller and saved as PDF.",
+        "removeResume": "Remove CV",
+        "dragDropResume": "Drag & drop your CV or a photo of it here, or browse",
+        "preparingPhoto": "Preparing your photo...",
         "coverLetterLabel": "Cover Letter (Optional)",
         "coverLetterPlaceholder": "Introduce yourself and explain why you're a great fit for this position..."
       },
@@ -161,7 +175,18 @@
         "submittedSuccess": "Test submitted successfully!",
         "submitError": "Failed to submit quiz",
         "timeExpired": "Time expired! Submitting answers automatically...",
-        "startError": "Failed to start quiz session"
+        "startError": "Failed to start quiz session",
+        "loadError": "The test couldn't be loaded",
+        "loadErrorDesc": "Check your internet connection and try again.",
+        "closedTitle": "This test is closed",
+        "closedDesc": "Your time ran out, or your answers were already sent. If you think this is a mistake, please contact our recruitment team.",
+        "notSent": "Time is up, but your answers couldn't be sent. They are saved on this device. Check your connection and send them again.",
+        "sendAgain": "Send answers again",
+        "unansweredTitle": "Finish the test?",
+        "unansweredDesc": "{{count}} of {{total}} questions have no answer. You can't change your answers after you finish.",
+        "keepAnswering": "Go back to the test",
+        "answered": "answered",
+        "chooseMany": "You can choose more than one answer."
       },
       "checklistSection": {
         "title": "Review & Confirm Application",
@@ -177,11 +202,15 @@
         "linkButton": "Link Telegram Bot"
       },
       "validation": {
-        "requiredFields": "Please fill in all required fields (Name, Phone, and CV file).",
+        "required": "Please fill in this field.",
+        "email": "Please enter a valid email address.",
+        "range": "Please enter a number from {{min}} to {{max}}.",
+        "cvRequired": "Please add your CV.",
         "cvSizeLimit": "CV file size exceeds the 10MB limit. Please upload a smaller file.",
-        "missingField": "Required field missing: {{label}}",
         "submitSuccess": "Application submitted successfully!",
-        "submitError": "Failed to submit application"
+        "submitError": "Failed to submit application",
+        "cvType": "Please choose a PDF, DOC or DOCX file, or a photo.",
+        "cvPhoto": "This photo can't be read. Please choose a JPG or PNG photo."
       },
       "success": {
         "title": "Application Submitted Successfully!",

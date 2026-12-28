@@ -1,8 +1,13 @@
 "use server";
 
 import { headers } from "next/headers";
+import { cleanHtml } from "@/lib/clean-html";
+import { fromQuillHtml } from "@/lib/quill-html";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+
+/** The status is only there when the CRM answered. */
+type ActionResult = { success: boolean; data?: any; error?: string; status?: number };
 
 // Public fetch helper (no Auth token required for public candidate portal)
 async function fetchPublic(endpoint: string, options: RequestInit = {}) {
@@ -29,17 +34,17 @@ async function fetchPublic(endpoint: string, options: RequestInit = {}) {
   return response;
 }
 
-async function parseJsonResponse(response: Response, defaultError: string) {
+async function parseJsonResponse(response: Response, defaultError: string): Promise<ActionResult> {
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     try {
       const data = await response.json();
       if (!response.ok) {
-        return { success: false, error: data.message || defaultError };
+        return { success: false, error: data.message || defaultError, status: response.status };
       }
       return { success: true, data };
     } catch {
-      return { success: false, error: `${defaultError} (Invalid JSON format)` };
+      return { success: false, error: `${defaultError} (Invalid JSON format)`, status: response.status };
     }
   }
 
@@ -48,10 +53,18 @@ async function parseJsonResponse(response: Response, defaultError: string) {
   return {
     success: false,
     error: `Server returned an error (${response.status}). Please try again later.`,
+    status: response.status,
   };
 }
 
-export async function getPublicJobsAction() {
+/** How long ago the quiz started by our clock, because the clock on the candidate's device may be wrong. */
+function withElapsed(result: ActionResult) {
+  const startedAt = result.data?.started_at;
+  if (startedAt) result.data.elapsed_ms = Math.max(0, Date.now() - Date.parse(startedAt));
+  return result;
+}
+
+export async function getPublicJobsAction(): Promise<ActionResult> {
   try {
     const response = await fetchPublic("/public/careers/jobs");
     return await parseJsonResponse(response, "Failed to load job vacancies");
@@ -61,18 +74,24 @@ export async function getPublicJobsAction() {
   }
 }
 
-export async function getPublicJobAction(slug: string) {
+export async function getPublicJobAction(slug: string): Promise<ActionResult> {
   try {
     if (!slug) return { success: false, error: "Job slug is required" };
     const response = await fetchPublic(`/public/careers/jobs/${encodeURIComponent(slug)}`);
-    return await parseJsonResponse(response, "Failed to load job details");
+    const result = await parseJsonResponse(response, "Failed to load job details");
+    if (result.success) {
+      for (const field of ["description", "requirements", "benefits"]) {
+        result.data[field] = cleanHtml(fromQuillHtml(result.data[field] ?? ""));
+      }
+    }
+    return result;
   } catch (error: any) {
     console.error("getPublicJobAction error:", error);
     return { success: false, error: error.message || "Connection error while loading job details" };
   }
 }
 
-export async function applyJobAction(formData: FormData) {
+export async function applyJobAction(formData: FormData): Promise<ActionResult> {
   try {
     const clientHeaders: Record<string, string> = {};
     try {
@@ -102,30 +121,30 @@ export async function applyJobAction(formData: FormData) {
   }
 }
 
-export async function getQuizByTokenAction(token: string) {
+export async function getQuizByTokenAction(token: string): Promise<ActionResult> {
   try {
     if (!token) return { success: false, error: "Quiz token is required" };
     const response = await fetchPublic(`/public/careers/quiz/${encodeURIComponent(token)}`);
-    return await parseJsonResponse(response, "Invalid or expired quiz session");
+    return withElapsed(await parseJsonResponse(response, "Invalid or expired quiz session"));
   } catch (error: any) {
     console.error("getQuizByTokenAction error:", error);
     return { success: false, error: error.message || "Connection error while loading quiz session" };
   }
 }
 
-export async function startQuizAction(token: string) {
+export async function startQuizAction(token: string): Promise<ActionResult> {
   try {
     const response = await fetchPublic(`/public/careers/quiz/${encodeURIComponent(token)}/start`, {
       method: "POST",
     });
-    return await parseJsonResponse(response, "Failed to start quiz session");
+    return withElapsed(await parseJsonResponse(response, "Failed to start quiz session"));
   } catch (error: any) {
     console.error("startQuizAction error:", error);
     return { success: false, error: error.message || "Connection error while starting quiz" };
   }
 }
 
-export async function submitQuizAction(token: string, answers: any[]) {
+export async function submitQuizAction(token: string, answers: any[]): Promise<ActionResult> {
   try {
     const response = await fetchPublic(`/public/careers/quiz/${encodeURIComponent(token)}/submit`, {
       method: "POST",

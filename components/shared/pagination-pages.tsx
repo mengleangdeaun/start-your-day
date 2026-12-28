@@ -95,11 +95,11 @@ export function PaginationPages({
     <>
       {dedupedItems.map((item, idx) =>
         item === "start-ellipsis" || item === "end-ellipsis" ? (
-          <PaginationItem key={item}>
+          <PaginationItem key={item} className="max-md:hidden">
             <PaginationEllipsis />
           </PaginationItem>
         ) : (
-          <PaginationItem key={item}>
+          <PaginationItem key={item} className="max-md:hidden">
             <PaginationLink
               isActive={currentPage === item}
               onClick={() => onPageChange(item as number)}

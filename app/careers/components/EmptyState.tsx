@@ -2,8 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -11,6 +10,8 @@ interface EmptyStateProps {
   description?: string;
   actionText?: string;
   actionLink?: string;
+  /** A button instead of a link */
+  onAction?: () => void;
 }
 
 export function EmptyState({
@@ -19,17 +20,20 @@ export function EmptyState({
   description,
   actionText,
   actionLink = "/careers",
+  onAction,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center bg-card border border-border space-y-3">
+    <div className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-12 text-center text-sm">
       {icon && <div className="text-muted-foreground">{icon}</div>}
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      {description && <p className="text-xs text-muted-foreground max-w-sm">{description}</p>}
-      {actionText && (
-        <Link
-          href={actionLink}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-2 text-xs")}
-        >
+      <h2 className="text-base font-semibold text-balance">{title}</h2>
+      {description && <p className="max-w-sm text-muted-foreground">{description}</p>}
+      {actionText && onAction && (
+        <Button variant="secondary" onClick={onAction} className="mt-2">
+          {actionText}
+        </Button>
+      )}
+      {actionText && !onAction && (
+        <Link href={actionLink} className={buttonVariants({ variant: "secondary", className: "mt-2" })}>
           {actionText}
         </Link>
       )}

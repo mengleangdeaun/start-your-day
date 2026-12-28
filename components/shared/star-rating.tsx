@@ -45,11 +45,11 @@ export function StarRating({ value, onChange }: StarRatingProps) {
             
             {/* Foreground Fill Star */}
             {isFull && (
-              <Star className="h-6 w-6 text-amber-500 fill-amber-500 absolute inset-0 animate-in fade-in zoom-in-75 duration-100" />
+              <Star className="h-6 w-6 text-warning fill-warning absolute inset-0 animate-in fade-in zoom-in-75 duration-100" />
             )}
             {isHalf && (
               <div className="absolute inset-0 overflow-hidden w-[50%]">
-                <Star className="h-6 w-6 text-amber-500 fill-amber-500" />
+                <Star className="h-6 w-6 text-warning fill-warning" />
               </div>
             )}
 
@@ -71,7 +71,7 @@ export function StarRating({ value, onChange }: StarRatingProps) {
           </div>
         );
       })}
-      <span className="ml-2 font-mono text-xs font-semibold text-amber-600 dark:text-amber-400 min-w-[24px] text-right">
+      <span className="ml-2 text-xs font-medium tabular-nums text-warning min-w-[24px] text-right">
         {activeValue.toFixed(1)}
       </span>
     </div>

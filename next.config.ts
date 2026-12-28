@@ -8,9 +8,11 @@ const nextConfig: NextConfig = {
     root: normalizedRoot,
   },
   experimental: {
+    // A 10 MB CV plus the rest of the application form
     serverActions: {
-      bodySizeLimit: "10mb",
+      bodySizeLimit: "12mb",
     },
+    proxyClientMaxBodySize: "12mb",
   },
 }
 

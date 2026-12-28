@@ -502,6 +502,7 @@ export async function getAssessmentsAction(filters: {
   status?: string; 
   quiz_id?: string; 
   assessment_type_id?: string;
+  employee_id?: string;
   start_date?: string; 
   end_date?: string; 
   page?: number; 
@@ -513,6 +514,7 @@ export async function getAssessmentsAction(filters: {
     if (filters.status && filters.status !== "ALL") params.append("status", filters.status);
     if (filters.quiz_id && filters.quiz_id !== "ALL") params.append("quiz_id", filters.quiz_id);
     if (filters.assessment_type_id && filters.assessment_type_id !== "ALL") params.append("assessment_type_id", filters.assessment_type_id);
+    if (filters.employee_id) params.append("employee_id", filters.employee_id);
     if (filters.start_date) params.append("start_date", filters.start_date);
     if (filters.end_date) params.append("end_date", filters.end_date);
     if (filters.page) params.append("page", filters.page.toString());
@@ -609,6 +611,29 @@ export async function updateAssessmentReviewAction(id: string | number, payload:
   } catch (error: any) {
     console.error("updateAssessmentReviewAction error:", error);
     return { success: false, error: error.message || "Connection error while updating review remarks" };
+  }
+}
+
+/** Points for written answers. The CRM works out the score, the result and the status, and returns the assessment. */
+export async function gradeAssessmentAction(
+  id: string | number,
+  grades: { question_id: number; points: number }[]
+) {
+  try {
+    const response = await fetchWithAuth(`/hr/assessments/${id}/grade`, {
+      method: "POST",
+      body: JSON.stringify({ grades }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return { success: false, error: result.message || "Failed to save points" };
+    }
+
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error("gradeAssessmentAction error:", error);
+    return { success: false, error: error.message || "Connection error while saving points" };
   }
 }
 

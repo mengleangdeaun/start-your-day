@@ -1,18 +1,25 @@
-import React, { useState, useEffect } from "react";
-import { Loader2, CheckCircle2, XCircle, Award, Clock, BookOpen } from "lucide-react";
+import React, { useState } from "react";
+import { Check, Loader2, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useUpdateAssessmentReview } from "../hooks/use-assessments";
+import { useAuth } from "@/hooks/use-auth";
+import { cn } from "@/lib/utils";
+import { DifficultyBadge } from "../../components/difficulty-badge";
+import { checkPoints } from "../grading";
+import { useGradeAssessment, useUpdateAssessmentReview } from "../hooks/use-assessments";
+import { PassBadge, assessmentStatuses } from "./assessment-table";
 
 interface ResponsesDialogProps {
   open: boolean;
@@ -29,336 +36,350 @@ export function ResponsesDialog({
   details,
   isLoading,
 }: ResponsesDialogProps) {
-  
   const test = details?.data || details;
+  const { user, hasPermission } = useAuth();
+  const gradeAssessment = useGradeAssessment();
+  // What HR typed, by question id. Kept while this test is selected, so closing by accident loses nothing.
+  const [draft, setDraft] = useState<{ testId: typeof testId; points: Record<number, string> }>({
+    testId,
+    points: {},
+  });
+  const typed = draft.testId === testId ? draft.points : {};
 
-  const [adminNote, setAdminNote] = useState("");
-  const updateReviewMutation = useUpdateAssessmentReview();
-  const isSaving = updateReviewMutation.isPending;
+  // The rule of the CRM: people who manage assessments, or the one who sent this test
+  const canReview =
+    hasPermission(["manage_assessments", "assign_assessments"]) &&
+    (hasPermission(["manage_assessments", "manage_quizzes"]) ||
+      (test != null && test.created_by === user?.id));
+  const canGrade = canReview && ["pending_review", "completed"].includes(test?.status);
 
-  useEffect(() => {
-    if (test) {
-      setAdminNote(test.admin_note || "");
-    }
-  }, [test]);
+  const written = ((test?.quiz?.questions || []) as any[]).flatMap((question) => {
+    const answer = findAnswer(test, question);
+    if (question.question_type !== "text" || !answer) return [];
+    const id = Number(question.id);
+    const state = checkPoints(typed[id], answer.points_awarded, question.points ?? 1);
+    return [{ id, answer, state }];
+  });
+  const changed = written.filter(({ state }) => state === "changed");
+  const hasWrong = written.some(({ state }) => state === "wrong");
+  const toGrade = written.filter(({ answer }) => answer.points_awarded == null).length;
 
-  const handleSaveNote = () => {
+  const savePoints = () => {
     if (!testId) return;
-    updateReviewMutation.mutate({
-      id: testId,
-      payload: { admin_note: adminNote }
-    });
-  };
-
-  /**
-   * Parse quiz_snapshot once and return a lookup map: questionId -> snapshotQuestion.
-   * Snapshot questions are the source-of-truth for option text AND is_correct flags.
-   */
-  const snapshotQuestionMap = React.useMemo(() => {
-    const map: Record<number, any> = {};
-    if (!test?.quiz_snapshot) return map;
-    try {
-      const snapshot = typeof test.quiz_snapshot === "string"
-        ? JSON.parse(test.quiz_snapshot)
-        : test.quiz_snapshot;
-      const questionsList = Array.isArray(snapshot)
-        ? snapshot
-        : (snapshot.questions || snapshot.quiz_questions || []);
-      questionsList.forEach((q: any) => {
-        if (q.id != null) map[q.id] = q;
-      });
-    } catch (e) {
-      console.error("Failed to parse quiz_snapshot:", e);
-    }
-    return map;
-  }, [test?.quiz_snapshot]);
-
-  const getQuestionDetails = (ans: any) => {
-    // Always prefer snapshot (it has reliable is_correct flags on options)
-    const qId = ans.quiz_question_id ?? ans.question_id;
-    if (qId != null && snapshotQuestionMap[qId]) {
-      return snapshotQuestionMap[qId];
-    }
-    // Fallback: live-DB relation (may lack is_correct on options)
-    return ans.question || {};
-  };
-
-  const getDifficultyBadge = (diff: string) => {
-    switch (diff?.toLowerCase()) {
-      case "easy":
-        return <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 font-semibold">Easy</Badge>;
-      case "hard":
-        return <Badge className="bg-rose-500/10 text-rose-600 border-rose-500/20 font-semibold">Hard</Badge>;
-      default:
-        return <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/20 font-semibold">Medium</Badge>;
-    }
-  };
-
-  const getPassingPercentage = () => {
-    if (!test) return 0;
-    const score = test.score || 0;
-    const maxScore = test.max_score || test.quiz?.points || 10;
-    return Math.round((score / maxScore) * 100);
-  };
-
-  const isPassed = () => {
-    if (!test) return false;
-    const percentage = getPassingPercentage();
-    const passingMark = test.passing_percentage || test.quiz?.passing_percentage || 70;
-    return percentage >= passingMark;
+    gradeAssessment.mutate(
+      {
+        id: testId,
+        grades: changed.map(({ id }) => ({ question_id: id, points: Number(typed[id]) })),
+      },
+      { onSuccess: () => setDraft({ testId, points: {} }) }
+    );
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-5xl flex flex-col p-0 gap-0 overflow-hidden h-[80vh] bg-background">
-        <DialogHeader className="px-6 py-4 border-b border-border/50 shrink-0">
-          <DialogTitle className="flex items-center gap-2 text-md">
-            <BookOpen className="h-5 w-5 text-primary" /> Test Assessment Responses
-          </DialogTitle>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      disablePointerDismissal={changed.length > 0 || hasWrong}
+    >
+      <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0 sm:max-w-3xl">
+        <DialogHeader className="border-b p-5 pr-12">
+          <DialogTitle>{test?.quiz?.title || "Assessment answers"}</DialogTitle>
+          <DialogDescription>
+            {test
+              ? [test.employee?.name || test.employee?.full_name, test.employee?.employee_id]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Answers and score"}
+          </DialogDescription>
         </DialogHeader>
 
-        {isLoading ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
-            Loading response sheets...
-          </div>
-        ) : !test ? (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            Assessment session details not found.
-          </div>
-        ) : (
-          <div className="flex-1 flex min-h-0 bg-background divide-x divide-border">
-            
-            {/* LEFT COLUMN: Info & Admin Note */}
-            <div className="w-[320px] shrink-0 p-6 flex flex-col justify-between overflow-y-auto bg-muted/5">
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4 pb-2 border-b border-border/30">
-                    Assessment Info
-                  </h3>
-                  
-                  <div className="space-y-4">
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Employee</Label>
-                      <p className="text-sm font-semibold text-foreground">
-                        {test.employee?.name || test.employee?.full_name || "Employee"}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{test.employee?.employee_id || "EMP"}</p>
-                    </div>
+        <div
+          // Typed points and notes are safe from a drag; people who only read can drag from anywhere
+          data-base-ui-swipe-ignore={canGrade || canReview ? "" : undefined}
+          className="min-h-48 flex-1 space-y-6 overflow-y-auto p-5"
+        >
+          {isLoading ? (
+            <Loader2 className="mx-auto my-16 size-6 animate-spin text-muted-foreground" />
+          ) : !test ? (
+            <Alert variant="destructive">This assessment could not be loaded.</Alert>
+          ) : (
+            <>
+              <Summary test={test} />
+              <Answers
+                test={test}
+                canGrade={canGrade}
+                typed={typed}
+                onType={(id, value) => setDraft({ testId, points: { ...typed, [id]: value } })}
+                disabled={gradeAssessment.isPending}
+              />
+              <ReviewNote
+                key={test.id}
+                testId={testId}
+                savedNote={test.admin_note || ""}
+                canEdit={canReview}
+              />
+            </>
+          )}
+        </div>
 
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Quiz Title</Label>
-                      <p className="text-sm font-semibold text-foreground">
-                        {test.quiz?.title || "Quiz"}
-                      </p>
-                      <div className="mt-1">{getDifficultyBadge(test.quiz?.difficulty)}</div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Completed At</Label>
-                      <p className="text-xs font-semibold text-foreground">
-                        {test.completed_at ? new Date(test.completed_at).toLocaleDateString() : "Pending"}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Duration: {test.started_at && test.completed_at
-                          ? `${Math.round((new Date(test.completed_at).getTime() - new Date(test.started_at).getTime()) / 60000)} mins`
-                          : "—"}
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">Score & Status</Label>
-                      <p className="text-sm font-bold text-foreground">
-                        {test.score ?? 0} / {test.max_score || test.quiz?.points || 10}
-                      </p>
-                      <div className="mt-1">
-                        {isPassed() ? (
-                          <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20 text-[10px] font-bold">PASSED</Badge>
-                        ) : (
-                          <Badge className="bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 border-rose-500/20 text-[10px] font-bold">FAILED</Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="border-t border-border/50 pt-5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="admin-note" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      Review Remarks
-                    </Label>
-                    <Button 
-                      size="sm" 
-                      onClick={handleSaveNote} 
-                      disabled={isSaving || adminNote === (test.admin_note || "")}
-                      className="h-6 text-[10px] px-2 font-semibold"
-                    >
-                      {isSaving && <Loader2 className="mr-1 h-2.5 w-2.5 animate-spin" />}
-                      Save Remarks
-                    </Button>
-                  </div>
-                  <Textarea
-                    id="admin-note"
-                    placeholder="Add manual grading comments, assessment approvals, or review overrides..."
-                    value={adminNote}
-                    onChange={(e) => setAdminNote(e.target.value)}
-                    className="min-h-[100px] text-xs resize-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: Question Response Sheets */}
-            <div className="flex-1 flex flex-col min-h-0 bg-background/50">
-              <ScrollArea className="flex-1 px-6 py-4 min-h-0">
-                <div className="space-y-5 pb-6">
-                  <h3 className="text-xs font-bold text-muted-foreground uppercase border-b border-border/30 pb-2">
-                    Question Response Sheets
-                  </h3>
-
-                  {(() => {
-                    // The source of truth for questions is the quiz_snapshot.
-                    // We iterate snapshot questions, then find each answer by question_id.
-                    const snapshot = (() => {
-                      if (!test?.quiz_snapshot) return null;
-                      try {
-                        return typeof test.quiz_snapshot === "string"
-                          ? JSON.parse(test.quiz_snapshot)
-                          : test.quiz_snapshot;
-                      } catch { return null; }
-                    })();
-
-                    const snapshotQuestions: any[] = snapshot
-                      ? (Array.isArray(snapshot) ? snapshot : (snapshot.questions || snapshot.quiz_questions || []))
-                      : [];
-
-                    if (snapshotQuestions.length === 0) {
-                      return (
-                        <div className="text-center py-6 text-sm text-muted-foreground">
-                          No question snapshot found for this assessment session.
-                        </div>
-                      );
-                    }
-
-                    return snapshotQuestions.map((question: any, qIdx: number) => {
-                      // Find the employee's answer for this question
-                      const answer = (test.answers || []).find(
-                        (ans: any) => Number(ans.question_id) === Number(question.id)
-                      );
-
-                      const isTextQuestion = question.question_type === "text";
-                      const optionsList: any[] = question.options || [];
-
-                      // selected_options is an array of selected option IDs
-                      const selectedOptionIds: number[] = (answer?.selected_options || []).map(Number);
-
-                      // Determine if the answer is correct:
-                      // For MCQ: at least one selected option exists and it is correct
-                      const isAnswerCorrect = isTextQuestion
-                        ? !!answer?.is_correct
-                        : selectedOptionIds.length > 0 &&
-                          selectedOptionIds.every((id) => {
-                            const opt = optionsList.find((o: any) => Number(o.id) === id);
-                            return opt?.is_correct === true;
-                          });
-
-                      return (
-                        <div key={question.id} className="p-4 border bg-muted/5 space-y-3">
-                          {/* Question header */}
-                          <div className="flex items-start justify-between gap-3">
-                            <span className="text-xs font-bold text-muted-foreground min-w-6">Q{qIdx + 1}.</span>
-                            <div className="flex-1 text-sm font-semibold text-foreground pr-2">
-                              {question.question_text}
-                              <span className="text-[10px] font-normal text-muted-foreground ml-2">
-                                ({question.points ?? 1} pt)
-                              </span>
-                            </div>
-                            <div className="shrink-0">
-                              {!answer ? (
-                                <Badge className="bg-muted text-muted-foreground border-border font-bold flex items-center gap-1">
-                                  No Answer
-                                </Badge>
-                              ) : isAnswerCorrect ? (
-                                <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20 flex items-center gap-1 font-bold">
-                                  <CheckCircle2 className="h-3 w-3" /> Correct
-                                </Badge>
-                              ) : (
-                                <Badge className="bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 border-rose-500/20 flex items-center gap-1 font-bold">
-                                  <XCircle className="h-3 w-3" /> Incorrect
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Text / Essay answer */}
-                          {isTextQuestion && (
-                            <div className="pl-6 space-y-1">
-                              <span className="text-[10px] font-bold text-muted-foreground uppercase">Response:</span>
-                              <div className="p-3 border border-border/50 bg-background text-xs text-foreground italic font-mono">
-                                {answer?.text_answer || answer?.custom_answer || (
-                                  <span className="text-muted-foreground not-italic">No answer submitted.</span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* MCQ options */}
-                          {!isTextQuestion && optionsList.length > 0 && (
-                            <div className="pl-6 space-y-2">
-                              {optionsList.map((opt: any) => {
-                                const isSelected = selectedOptionIds.includes(Number(opt.id));
-                                const isCorrectOption = !!opt.is_correct;
-                                const optText = opt.option_text || opt.text || "—";
-
-                                let optionClass = "border-border/50 bg-background text-muted-foreground";
-                                if (isSelected && isCorrectOption) {
-                                  optionClass = "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-medium";
-                                } else if (isSelected && !isCorrectOption) {
-                                  optionClass = "border-rose-500/40 bg-rose-500/10 text-rose-700 font-medium";
-                                } else if (!isSelected && isCorrectOption) {
-                                  optionClass = "border-emerald-500/30 bg-emerald-500/5 text-emerald-600 font-medium";
-                                }
-
-                                return (
-                                  <div
-                                    key={opt.id}
-                                    className={`p-2.5 border text-xs flex items-center justify-between gap-2 ${optionClass}`}
-                                  >
-                                    <span className="flex-1">{optText}</span>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      {isSelected && (
-                                        <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-foreground/10 text-foreground">
-                                          Your Answer
-                                        </span>
-                                      )}
-                                      {isCorrectOption && (
-                                        <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-emerald-500/10 text-emerald-700">
-                                          Correct
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              </ScrollArea>
-            </div>
-
-          </div>
+        {!isLoading && canGrade && written.length > 0 && (
+          <DialogFooter className="flex-col border-t p-5 sm:items-center sm:justify-between">
+            <p className="text-muted-foreground tabular-nums">
+              {toGrade === 0
+                ? "All written answers have points."
+                : `${toGrade} written ${toGrade === 1 ? "answer" : "answers"} to grade`}
+            </p>
+            <Button
+              onClick={savePoints}
+              disabled={changed.length === 0 || hasWrong || gradeAssessment.isPending}
+            >
+              {gradeAssessment.isPending && <Loader2 className="animate-spin" />}
+              Save points
+            </Button>
+          </DialogFooter>
         )}
-
-        <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0 bg-background">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+const findAnswer = (test: any, question: any) =>
+  (test.answers || []).find((answer: any) => Number(answer.question_id) === Number(question.id));
+
+function Summary({ test }: { test: any }) {
+  const minutes =
+    test.started_at && test.completed_at
+      ? Math.round((Date.parse(test.completed_at) - Date.parse(test.started_at)) / 60000)
+      : null;
+  const status = assessmentStatuses[test.status];
+
+  const facts: [string, React.ReactNode][] = [
+    [
+      "Score",
+      <span key="score" className="flex flex-wrap items-center gap-2">
+        {test.score ?? "—"} / {test.max_score ?? test.quiz?.points ?? 0}
+        <PassBadge passed={test.is_passed} />
+      </span>,
+    ],
+    ["Pass mark", `${test.passing_percentage ?? test.quiz?.passing_percentage ?? 0}%`],
+    ["Completed", test.completed_at ? new Date(test.completed_at).toLocaleString() : "—"],
+    ["Time taken", minutes === null ? "—" : `${minutes} min`],
+    ["Difficulty", <DifficultyBadge key="difficulty" difficulty={test.quiz?.difficulty} />],
+    ["Status", status ? <Badge variant={status.variant}>{status.label}</Badge> : test.status],
+  ];
+
+  return (
+    <dl className="grid grid-cols-2 gap-4 tabular-nums sm:grid-cols-3">
+      {facts.map(([label, value]) => (
+        <div key={label} className="space-y-0.5">
+          <dt className="text-xs text-muted-foreground">{label}</dt>
+          <dd className="font-medium">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+interface AnswersProps {
+  test: any;
+  canGrade: boolean;
+  /** Points HR typed but didn't save yet, by question id */
+  typed: Record<number, string>;
+  onType: (questionId: number, value: string) => void;
+  disabled: boolean;
+}
+
+function Answers({ test, canGrade, typed, onType, disabled }: AnswersProps) {
+  // `quiz` is the copy the employee was graded on; only very old records use the live quiz
+  const questions: any[] = test.quiz?.questions || [];
+
+  if (questions.length === 0) {
+    return <p className="text-muted-foreground">The questions of this assessment were not kept.</p>;
+  }
+
+  return (
+    <section className="space-y-3">
+      <h3 className="text-base font-semibold">Answers</h3>
+      <ol className="space-y-3">
+        {questions.map((question, index) => {
+          const answer = findAnswer(test, question);
+          const chosen: number[] = (answer?.selected_options || []).map(Number);
+          const isText = question.question_type === "text";
+          const points = question.points ?? 1;
+          const correct = (question.options || []).filter((opt: any) => opt.is_correct);
+          // Answers from before the CRM stored points: same rule as the CRM, all correct options and no other
+          const isCorrect =
+            correct.length > 0 &&
+            correct.length === chosen.length &&
+            correct.every((opt: any) => chosen.includes(Number(opt.id)));
+          const awarded = answer?.points_awarded ?? (isText ? null : isCorrect ? points : 0);
+
+          return (
+            <li key={question.id ?? index} className="rounded-lg bg-muted p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium wrap-break-word whitespace-pre-line">
+                  {index + 1}. {question.question_text}
+                </p>
+                {answer ? (
+                  <PointsBadge awarded={awarded} points={points} />
+                ) : (
+                  <Badge variant="secondary">No answer</Badge>
+                )}
+              </div>
+
+              {isText ? (
+                <>
+                  <p className="mt-2 wrap-break-word whitespace-pre-line text-muted-foreground">
+                    {answer?.text_answer || "No answer"}
+                  </p>
+                  {canGrade && answer && (
+                    <PointsField
+                      id={`points-${question.id}`}
+                      number={index + 1}
+                      value={typed[Number(question.id)] ?? String(answer.points_awarded ?? "")}
+                      max={points}
+                      isWrong={
+                        checkPoints(typed[Number(question.id)], answer.points_awarded, points) === "wrong"
+                      }
+                      onChange={(value) => onType(Number(question.id), value)}
+                      disabled={disabled}
+                    />
+                  )}
+                </>
+              ) : (
+                <ul className="mt-2 space-y-1">
+                  {(question.options || []).map((opt: any) => {
+                    const isChosen = chosen.includes(Number(opt.id));
+                    return (
+                      <li
+                        key={opt.id}
+                        className={cn(
+                          "flex items-start gap-2",
+                          opt.is_correct
+                            ? "text-success"
+                            : isChosen
+                              ? "text-destructive"
+                              : "text-muted-foreground"
+                        )}
+                      >
+                        <span className="flex h-5.5 w-4 shrink-0 items-center">
+                          {opt.is_correct ? (
+                            <Check aria-label="Correct answer" className="size-4" />
+                          ) : (
+                            isChosen && <X aria-label="Wrong answer" className="size-4" />
+                          )}
+                        </span>
+                        <span className={cn(isChosen && "font-medium")}>
+                          {opt.option_text}
+                          {isChosen && " (chosen)"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+interface PointsFieldProps {
+  id: string;
+  number: number;
+  value: string;
+  max: number;
+  isWrong: boolean;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}
+
+function PointsField({ id, number, value, max, isWrong, onChange, disabled }: PointsFieldProps) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <Label htmlFor={id}>
+        Points<span className="sr-only"> for question {number}</span>
+      </Label>
+      {/* Not type="number": scrolling over that changes the points */}
+      <Input
+        id={id}
+        inputMode="decimal"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        aria-invalid={isWrong || undefined}
+        aria-describedby={isWrong ? `${id}-error` : undefined}
+        className="w-20 text-right tabular-nums"
+      />
+      <span className="text-muted-foreground tabular-nums">/ {max}</span>
+      {isWrong && (
+        <p id={`${id}-error`} role="alert" className="text-destructive tabular-nums">
+          0 to {max}, up to 2 decimals.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A written answer has no points until HR grades it. */
+function PointsBadge({ awarded, points }: { awarded: number | null; points: number }) {
+  if (awarded == null) return <Badge variant="warning">Not graded</Badge>;
+  return (
+    <Badge
+      variant={awarded >= points ? "success" : awarded > 0 ? "warning" : "destructive"}
+      className="tabular-nums"
+    >
+      {awarded} / {points}
+    </Badge>
+  );
+}
+
+interface ReviewNoteProps {
+  testId: string | number | null;
+  savedNote: string;
+  canEdit: boolean;
+}
+
+function ReviewNote({ testId, savedNote, canEdit }: ReviewNoteProps) {
+  const [note, setNote] = useState(savedNote);
+  const updateReview = useUpdateAssessmentReview();
+
+  if (!canEdit) {
+    return (
+      <section className="space-y-1.5">
+        <h3 className="text-sm font-medium">Review note</h3>
+        <p className="wrap-break-word whitespace-pre-line text-muted-foreground">
+          {savedNote || "No note"}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-1.5">
+      <Label htmlFor="admin-note">Review note</Label>
+      <Textarea
+        id="admin-note"
+        placeholder="Comments about this assessment..."
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={5000}
+      />
+      <div className="flex justify-end pt-1">
+        <Button
+          variant="outline"
+          onClick={() =>
+            testId && updateReview.mutate({ id: testId, payload: { admin_note: note } })
+          }
+          disabled={updateReview.isPending || note === savedNote}
+        >
+          {updateReview.isPending && <Loader2 className="animate-spin" />}
+          Save note
+        </Button>
+      </div>
+    </section>
   );
 }

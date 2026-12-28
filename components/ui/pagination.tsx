@@ -43,14 +43,15 @@ function PaginationLink({
   className,
   isActive,
   disabled,
-  size = "icon",
+  size = "icon-sm",
+  onClick,
   ...props
 }: PaginationLinkProps) {
   return (
     <Button
       variant={isActive ? "outline" : "ghost"}
       size={size}
-      className={cn(disabled && "pointer-events-none opacity-50", className)}
+      className={cn(disabled && "pointer-events-none opacity-50", "text-sm tabular-nums", className)}
       nativeButton={false}
       disabled={disabled}
       render={
@@ -58,7 +59,8 @@ function PaginationLink({
           aria-current={isActive ? "page" : undefined}
           data-slot="pagination-link"
           data-active={isActive}
-          {...(disabled ? {} : props)}
+          {...props}
+          onClick={disabled ? undefined : onClick}
         />
       }
     />
@@ -73,12 +75,12 @@ function PaginationPrevious({
   return (
     <PaginationLink
       aria-label="Go to previous page"
-      size="default"
+      size="sm"
       className={cn("pl-1.5!", className)}
       {...props}
     >
       <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
+      <span>{text}</span>
     </PaginationLink>
   )
 }
@@ -91,11 +93,11 @@ function PaginationNext({
   return (
     <PaginationLink
       aria-label="Go to next page"
-      size="default"
+      size="sm"
       className={cn("pr-1.5!", className)}
       {...props}
     >
-      <span className="hidden sm:block">{text}</span>
+      <span>{text}</span>
       <ChevronRightIcon data-icon="inline-end" />
     </PaginationLink>
   )
@@ -110,7 +112,7 @@ function PaginationEllipsis({
       aria-hidden
       data-slot="pagination-ellipsis"
       className={cn(
-        "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
+        "flex size-8 items-center text-muted-foreground justify-center [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

@@ -1,24 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { RefreshCcw, Plus, ShieldAlert } from "lucide-react";
+import { format } from "date-fns";
+import { DateRange } from "react-day-picker";
+import { RefreshCcw, Plus } from "lucide-react";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
+import { getThisMonth } from "@/lib/today";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { TableFilters } from "@/components/shared/table-filters";
 import { SearchableSelect } from "@/components/shared/searchable-select";
-import { AssessmentTable } from "./components/assessment-table";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
-import { PaginationPages } from "@/components/shared/pagination-pages";
+import { DateRangePicker } from "@/components/shared/date-range-picker";
+import { AssessmentTable, assessmentStatuses } from "./components/assessment-table";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 // Components
 import { InviteDialog } from "./components/invite-dialog";
@@ -56,19 +53,28 @@ function AssessmentsContent() {
   ]);
 
   // Auth & Permissions
-  const { user, hasPermission, isLoading: isAuthLoading } = useAuth();
-  const canView = hasPermission(["view_assessments", "assign_assessments", "manage_assessments"]);
+  const { hasPermission } = useAuth();
   const canAssign = hasPermission("assign_assessments");
   const canViewResults = hasPermission("view_assessment_results");
   const canManage = hasPermission("manage_assessments");
 
   // Filters State
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [quizFilter, setQuizFilter] = useState("ALL");
-  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [quizFilter, setQuizFilter] = useState("");
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("");
+  const [employeeFilter, setEmployeeFilter] = useState("");
+  // undefined: not picked yet, null: cleared (all dates)
+  const [pickedDates, setPickedDates] = useState<DateRange | null | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+
+  // This month, unless HR looks for something that may be older, such as a test still to grade
+  const looksInAllDates =
+    search.trim() !== "" || employeeFilter !== "" || statusFilter === "pending_review";
+  const defaultDates = looksInAllDates ? undefined : getThisMonth();
+  const dateRange = pickedDates === undefined ? defaultDates : (pickedDates ?? undefined);
+  const formatDay = (date?: Date) => (date ? format(date, "yyyy-MM-dd") : undefined);
 
   // Modal / Selection State
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | number | null>(null);
@@ -81,11 +87,14 @@ function AssessmentsContent() {
   // ---------------------------------------------------------------------------
   // Queries
   // ---------------------------------------------------------------------------
-  const { data: assessmentsData, isLoading, isFetching, refetch } = useAssessments({
+  const { data: assessmentsData, isLoading, isFetching, error, refetch } = useAssessments({
     search,
     status: statusFilter,
     quiz_id: quizFilter,
     assessment_type_id: assessmentTypeFilter,
+    employee_id: employeeFilter,
+    start_date: formatDay(dateRange?.from),
+    end_date: formatDay(dateRange?.to),
     page,
     per_page: perPage,
   });
@@ -96,33 +105,15 @@ function AssessmentsContent() {
   const { data: quizzes = [] } = useQuizzes();
   const { data: assessmentTypes = [] } = useAssessmentTypes();
 
-  const { data: detailsData, isLoading: isDetailsLoading } = useAssessmentDetails(
-    responsesOpen ? selectedAssessmentId : null
-  );
+  const { data: detailsData, isLoading: isDetailsLoading } = useAssessmentDetails(selectedAssessmentId);
 
   const assessments = assessmentsData?.data || [];
   const pagination = assessmentsData || { current_page: 1, last_page: 1, total: 0 };
 
-  const statusOptions = React.useMemo(() => [
-    { value: "ALL", label: "All Statuses" },
-    { value: "in_progress", label: "In Progress" },
-    { value: "completed", label: "Completed" },
-    { value: "timed_out", label: "Timed Out" },
-  ], []);
-
-  const quizOptions = React.useMemo(() => {
-    return [
-      { value: "ALL", label: "All Quizzes" },
-      ...quizzes.map((q: any) => ({ value: String(q.id), label: q.title })),
-    ];
-  }, [quizzes]);
-
-  const assessmentTypeOptions = React.useMemo(() => {
-    return [
-      { value: "ALL", label: "All Assessment Types" },
-      ...assessmentTypes.map((t: any) => ({ value: String(t.id), label: t.name })),
-    ];
-  }, [assessmentTypes]);
+  const toOptions = (allLabel: string, items: any[], labelKey: "title" | "name") => [
+    { value: "", label: allLabel },
+    ...items.map((item) => ({ value: String(item.id), label: item[labelKey] })),
+  ];
 
   // ---------------------------------------------------------------------------
   // Mutations
@@ -135,9 +126,11 @@ function AssessmentsContent() {
   // ---------------------------------------------------------------------------
   const handleClearFilters = () => {
     setSearch("");
-    setStatusFilter("ALL");
-    setQuizFilter("ALL");
-    setAssessmentTypeFilter("ALL");
+    setStatusFilter("");
+    setQuizFilter("");
+    setAssessmentTypeFilter("");
+    setEmployeeFilter("");
+    setPickedDates(undefined);
     setPage(1);
   };
 
@@ -157,7 +150,6 @@ function AssessmentsContent() {
     deleteMutation.mutate(selectedAssessment.id, {
       onSuccess: () => {
         setDeleteOpen(false);
-        setSelectedAssessment(null);
       }
     });
   };
@@ -170,25 +162,24 @@ function AssessmentsContent() {
     });
   };
 
-
-
   return (
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
         title="Employee Assessments"
-        description="Assign quizzes to employees, monitor test attempts, and evaluate results."
+        description="Send quizzes to employees and review their answers."
         actions={
-          <div className="flex gap-2">
+          <>
             <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCcw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+              <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
               Refresh
             </Button>
             {canAssign && (
               <Button onClick={() => setInviteOpen(true)}>
-                <Plus className="h-4 w-4 mr-1.5" /> Send Assessment
+                <Plus />
+                Send assessment
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
@@ -197,85 +188,93 @@ function AssessmentsContent() {
           search={search}
           onSearchChange={(val) => { setSearch(val); setPage(1); }}
           searchPlaceholder="Search employee name or ID..."
-          hasActiveFilters={search !== "" || statusFilter !== "ALL" || quizFilter !== "ALL" || assessmentTypeFilter !== "ALL"}
+          hasActiveFilters={
+            [search, statusFilter, quizFilter, assessmentTypeFilter, employeeFilter].some(Boolean) ||
+            pickedDates !== undefined
+          }
           onClearFilters={handleClearFilters}
           perPage={perPage}
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
-          <div className="w-[160px]">
+          <DateRangePicker
+            value={dateRange}
+            onChange={(range) => { setPickedDates(range ?? null); setPage(1); }}
+            placeholder="Assigned on any date"
+            className="w-72 pointer-coarse:w-80"
+          />
+
+          <div className="w-56">
             <SearchableSelect
-              options={statusOptions}
+              options={[
+                { value: "", label: "All employees" },
+                ...employees.map((employee: any) => ({
+                  value: String(employee.id),
+                  label: [employee.full_name, employee.employee_id && `(${employee.employee_id})`]
+                    .filter(Boolean)
+                    .join(" "),
+                })),
+              ]}
+              value={employeeFilter}
+              onChange={(val) => { setEmployeeFilter(val); setPage(1); }}
+              searchPlaceholder="Search name or ID..."
+            />
+          </div>
+
+          <div className="w-40">
+            <SearchableSelect
+              options={[
+                { value: "", label: "All statuses" },
+                ...Object.entries(assessmentStatuses).map(([value, { label }]) => ({ value, label })),
+              ]}
               value={statusFilter}
-              onChange={(val) => { setStatusFilter(val || "ALL"); setPage(1); }}
-              placeholder="All Statuses"
+              onChange={(val) => { setStatusFilter(val); setPage(1); }}
               searchPlaceholder="Search statuses..."
             />
           </div>
 
-          <div className="w-[180px]">
+          <div className="w-44">
             <SearchableSelect
-              options={quizOptions}
+              options={toOptions("All quizzes", quizzes, "title")}
               value={quizFilter}
-              onChange={(val) => { setQuizFilter(val || "ALL"); setPage(1); }}
-              placeholder="All Quizzes"
+              onChange={(val) => { setQuizFilter(val); setPage(1); }}
               searchPlaceholder="Search quizzes..."
             />
           </div>
 
-          <div className="w-55">
+          <div className="w-44">
             <SearchableSelect
-              options={assessmentTypeOptions}
+              options={toOptions("All types", assessmentTypes, "name")}
               value={assessmentTypeFilter}
-              onChange={(val) => { setAssessmentTypeFilter(val || "ALL"); setPage(1); }}
-              placeholder="All Assessment Types"
-              searchPlaceholder="Search assessment types..."
+              onChange={(val) => { setAssessmentTypeFilter(val); setPage(1); }}
+              searchPlaceholder="Search types..."
             />
           </div>
         </TableFilters>
 
-        <AssessmentTable
-          assessments={assessments}
-          isLoading={isLoading}
-          isFetching={isFetching}
-          canViewResults={canViewResults}
-          canManage={canManage}
-          page={page}
-          perPage={perPage}
-          onOpenResponses={handleOpenResponses}
-          onDelete={handleDeleteClick}
-        />
-
-        {/* PAGINATION */}
-        {pagination.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
-            <span className="text-xs text-muted-foreground">
-              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} assessments total)
-            </span>
-            <Pagination className="w-fit mx-0">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={pagination.current_page === 1}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-                <PaginationPages
-                  currentPage={pagination.current_page}
-                  lastPage={pagination.last_page}
-                  onPageChange={setPage}
-                />
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                    disabled={pagination.current_page === pagination.last_page}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
+        {error ? (
+          <Alert variant="destructive">{error.message}</Alert>
+        ) : (
+          <AssessmentTable
+            assessments={assessments}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            canViewResults={canViewResults}
+            canGrade={canManage || canAssign}
+            canManage={canManage}
+            page={page}
+            perPage={perPage}
+            onOpenResponses={handleOpenResponses}
+            onDelete={handleDeleteClick}
+          />
         )}
+
+        <TablePagination
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          noun="assessments"
+          onPageChange={setPage}
+        />
       </div>
 
       {/* DIALOGS */}
@@ -284,6 +283,7 @@ function AssessmentsContent() {
         open={inviteOpen}
         onOpenChange={setInviteOpen}
         quizzes={quizzes}
+        assessmentTypes={assessmentTypes}
         employees={employees}
         branches={branches}
         departments={departments}
@@ -302,18 +302,19 @@ function AssessmentsContent() {
       <DeleteModal
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete Assessment Session"
-        itemName="Assessment log"
+        title="Delete assessment"
         description={
           <>
-            Are you sure you want to delete this quiz assessment session for{" "}
-            <strong className="text-foreground">"{selectedAssessment?.employee?.name || selectedAssessment?.employee?.full_name}"</strong>?
-            This will permanently erase their answers and score from the database.
+            Are you sure you want to delete the assessment of{" "}
+            <strong className="font-medium text-foreground">
+              {selectedAssessment?.employee?.name || selectedAssessment?.employee?.full_name}
+            </strong>
+            ? Their answers and score will be lost. This cannot be undone.
           </>
         }
         isDeleting={deleteMutation.isPending}
         onConfirm={confirmDelete}
-        confirmText="Delete Record"
+        confirmText="Delete assessment"
       />
     </div>
   );

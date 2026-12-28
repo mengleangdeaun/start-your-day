@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { QueryClient, dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { Navbar } from "@/app/careers/components/Navbar";
@@ -11,13 +12,17 @@ interface JobDetailPageProps {
 
 export const revalidate = 60;
 
+// The title and the page need the same job
+const getJob = cache(getPublicJobAction);
+
 export async function generateMetadata({ params }: JobDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const formattedSlug = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const title = (await getJob(slug)).data?.title;
+  if (!title) return { title: "Careers | SCC Group" };
 
   return {
-    title: `${formattedSlug} — Career Opportunity`,
-    description: `Apply for ${formattedSlug} position at Start Your Day. Explore job requirements and submit your application online.`,
+    title: `${title} | SCC Group Careers`,
+    description: `Read about the ${title} position at SCC Group and apply online.`,
   };
 }
 
@@ -28,8 +33,9 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
   await queryClient.prefetchQuery({
     queryKey: ["public_careers_job", slug],
     queryFn: async () => {
-      const res = await getPublicJobAction(slug);
-      if (!res.success) return null;
+      const res = await getJob(slug);
+      if (res.status === 404) return null;
+      if (!res.success) throw new Error(res.error);
       return res.data;
     },
   });

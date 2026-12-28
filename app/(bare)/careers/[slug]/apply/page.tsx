@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Navbar } from "@/app/careers/components/Navbar";
 import { Footer } from "@/app/careers/components/Footer";
 import { ApplicationForm } from "@/app/careers/components/ApplicationForm";
+import { getPublicJobAction } from "@/app/actions/career-actions";
 
 interface ApplicationPageProps {
   params: Promise<{ slug: string }>;
@@ -9,11 +10,12 @@ interface ApplicationPageProps {
 
 export async function generateMetadata({ params }: ApplicationPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const formattedSlug = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const title = (await getPublicJobAction(slug)).data?.title;
+  if (!title) return { title: "Careers | SCC Group" };
 
   return {
-    title: `Apply for ${formattedSlug} — Start Your Day`,
-    description: `Submit your job application for ${formattedSlug}. Fill in your personal details, upload your CV, and complete the assessment.`,
+    title: `Apply for ${title} | SCC Group Careers`,
+    description: `Apply for the ${title} position at SCC Group.`,
   };
 }
 

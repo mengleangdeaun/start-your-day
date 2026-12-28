@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/select";
 
 interface FormSelectProps {
+  /** For the `htmlFor` of its label */
+  id?: string;
   value?: string | null;
   onValueChange?: (value: string | null) => void;
   placeholder?: string;
@@ -17,6 +19,7 @@ interface FormSelectProps {
 }
 
 export function FormSelect({
+  id,
   value,
   onValueChange,
   placeholder,
@@ -31,20 +34,15 @@ export function FormSelect({
 
   return (
     <Select value={value || ""} onValueChange={(val) => onValueChange?.(val)}>
-      <SelectTrigger
-        className={cn(
-          "w-full bg-input/40 border-border/50 text-left justify-between rounded-none h-10 px-3.5",
-          error && "border-destructive! focus-visible:ring-destructive!",
-          className
-        )}
+      <SelectTrigger id={id} aria-invalid={error || undefined} className={cn("w-full", className)}
       >
         {selectedOption ? (
           <span className="flex-1 text-left">{selectedOption.label}</span>
         ) : (
-          <span className="flex-1 text-left text-muted-foreground">{placeholder}</span>
+          <span className="flex-1 text-left text-subtle-foreground">{placeholder}</span>
         )}
       </SelectTrigger>
-      <SelectContent className="bg-popover rounded-none shadow-lg min-w-[200px] p-1.5 z-50">
+      <SelectContent className="min-w-50">
         {options.map((opt) => (
           <SelectItem key={opt.value} value={String(opt.value)}>
             {opt.label}

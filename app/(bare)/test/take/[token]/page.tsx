@@ -3,7 +3,7 @@ import { Footer } from "@/app/careers/components/Footer";
 import { QuizEngine } from "@/app/careers/components/QuizEngine";
 
 export const metadata = {
-  title: "Online Capacity Assessment | Start Your Day Careers",
+  title: "Online Capacity Assessment | SCC Group Careers",
 };
 
 interface QuizPageProps {

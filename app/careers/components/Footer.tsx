@@ -4,62 +4,49 @@ import React from "react";
 import { Phone, Send } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
+const linkClass =
+  "inline-flex items-center gap-2 rounded-lg text-muted-foreground transition-colors duration-120 hover:text-foreground pointer-coarse:min-h-11";
+
 export function Footer() {
   const { t } = useTranslation();
 
   return (
-    <footer className="w-full border-t-2 border-primary/60 bg-card mt-16 py-10">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-8">
-        {/* Left side: Branding */}
-        <div className="text-center md:text-left space-y-1">
-          <div className="flex items-center gap-2 justify-center md:justify-start">
-            <h3 className="font-extrabold text-primary text-lg tracking-tight">
-              SCC Hiring
-            </h3>
+    <footer className="mt-16 w-full border-t bg-card">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 text-sm">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row">
+          <div className="space-y-1">
+            <p className="font-semibold">{t("careers.footer.hiring")}</p>
+            <p className="text-muted-foreground">{t("careers.footer.joinTeam")}</p>
           </div>
-          <p className="text-xs text-muted-foreground font-medium">
-            {t("careers.footer.joinTeam")}
-          </p>
+
+          <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+            {t("careers.footer.contactPhones")
+              .split(" / ")
+              .map((phone) => (
+                <li key={phone}>
+                  <a href={`tel:${phone.replaceAll(" ", "")}`} className={`${linkClass} tabular-nums`}>
+                    <Phone aria-hidden className="size-4 shrink-0" />
+                    {phone}
+                  </a>
+                </li>
+              ))}
+            {[t("careers.footer.telegram1"), t("careers.footer.telegram2")].map((name) => (
+              <li key={name}>
+                <a
+                  href={`https://t.me/${name.replace("@", "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                >
+                  <Send aria-hidden className="size-4 shrink-0" />
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Right side: Contact Details */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 text-xs text-muted-foreground w-full sm:w-auto">
-          {/* Phone block */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-muted border-none w-full sm:w-auto justify-center sm:justify-start">
-            <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
-            <span className="font-semibold text-foreground">
-              {t("careers.footer.contactPhones")}
-            </span>
-          </div>
-
-          {/* Telegram Links */}
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            <a
-              href="https://t.me/SCCHiring"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-2 px-3 py-2 bg-muted border-none hover:bg-accent transition-all duration-200 w-full sm:w-auto justify-center sm:justify-start"
-            >
-              <Send className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors duration-200 shrink-0" />
-              <span className="font-medium text-foreground">{t("careers.footer.telegram1")}</span>
-            </a>
-
-            <a
-              href="https://t.me/sccrecruitment"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-2 px-3 py-2 bg-muted border-none hover:bg-accent transition-all duration-200 w-full sm:w-auto justify-center sm:justify-start"
-            >
-              <Send className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors duration-200 shrink-0" />
-              <span className="font-medium text-foreground">{t("careers.footer.telegram2")}</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom bar */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-8 pt-6 border-t border-border/50">
-        <p className="text-center text-[11px] text-muted-foreground">
+        <p className="border-t pt-6 text-xs text-muted-foreground">
           {t("careers.footer.copyright", { year: new Date().getFullYear() })}
         </p>
       </div>

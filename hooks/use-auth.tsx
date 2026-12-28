@@ -2,31 +2,21 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { loginAction, verify2faAction, logoutAction, User } from "@/app/actions/auth-actions";
+import { loginAction, verify2faAction, logoutAction, User, type TwoFactorChallenge } from "@/app/actions/auth-actions";
 import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  /** Resolves with `twoFactor` when a code is still needed. The caller shows `error`. */
   login: (
     email: string,
     password: string,
     remember: boolean
-  ) => Promise<{
-    success: boolean;
-    requires_2fa?: boolean;
-    user_id?: number;
-    message?: string;
-    error?: string;
-  }>;
+  ) => Promise<{ success: boolean; twoFactor?: TwoFactorChallenge; error?: string }>;
   verify2fa: (
-    userId: number,
-    otp: string,
-    remember: boolean
-  ) => Promise<{
-    success: boolean;
-    error?: string;
-  }>;
+    data: Parameters<typeof verify2faAction>[0]
+  ) => Promise<{ success: boolean; expired?: boolean; error?: string }>;
   logout: () => Promise<void>;
   hasPermission: (permission: string | string[]) => boolean;
   hasRole: (roleSlug: string) => boolean;
@@ -52,49 +42,33 @@ export function AuthProvider({
     }
   }, [initialUser]);
 
+  const enterPortal = (signedInUser: User) => {
+    setUser(signedInUser);
+    router.push("/");
+    router.refresh();
+  };
+
   const login = async (email: string, password: string, remember: boolean) => {
     setIsLoading(true);
     try {
       const result = await loginAction({ email, password, remember });
-      if (result.success) {
-        if (!result.requires_2fa && result.user) {
-          setUser(result.user);
-          toast.success("Login successful! Redirecting...");
-          router.push("/");
-          router.refresh();
-        } else if (result.requires_2fa) {
-          toast.info(result.message || "Telegram 2FA verification required.");
-        }
-      } else {
-        toast.error(result.error || "Login failed");
-      }
+      if (result.user) enterPortal(result.user);
       return result;
-    } catch (error) {
-      const msg = "An unexpected error occurred during login.";
-      toast.error(msg);
-      return { success: false, error: msg };
+    } catch {
+      return { success: false, error: "An unexpected error occurred during login." };
     } finally {
       setIsLoading(false);
     }
   };
 
-  const verify2fa = async (userId: number, otp: string, remember: boolean) => {
+  const verify2fa = async (data: Parameters<typeof verify2faAction>[0]) => {
     setIsLoading(true);
     try {
-      const result = await verify2faAction({ user_id: userId, otp, remember });
-      if (result.success && result.user) {
-        setUser(result.user);
-        toast.success("Verification successful! Welcome back.");
-        router.push("/");
-        router.refresh();
-      } else {
-        toast.error(result.error || "Verification failed");
-      }
+      const result = await verify2faAction(data);
+      if (result.user) enterPortal(result.user);
       return result;
-    } catch (error) {
-      const msg = "An unexpected error occurred during 2FA verification.";
-      toast.error(msg);
-      return { success: false, error: msg };
+    } catch {
+      return { success: false, error: "An unexpected error occurred during 2FA verification." };
     } finally {
       setIsLoading(false);
     }

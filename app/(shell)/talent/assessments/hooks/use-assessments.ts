@@ -9,6 +9,7 @@ import {
   getBranchesAction,
   getAssessmentTypesAction,
   updateAssessmentReviewAction,
+  gradeAssessmentAction,
 } from "@/app/actions/talent-actions";
 import { getQuizzesAction } from "@/app/actions/quiz-actions";
 import { getDepartmentsAction } from "@/app/actions/training-actions";
@@ -18,6 +19,7 @@ export interface AssessmentFilters {
   status?: string;
   quiz_id?: string;
   assessment_type_id?: string;
+  employee_id?: string;
   start_date?: string;
   end_date?: string;
   page?: number;
@@ -73,7 +75,7 @@ export function useDepartments() {
 
 export function useQuizzes() {
   return useQuery({
-    queryKey: ["quizzes-compact"],
+    queryKey: ["quizzes", "all"],
     queryFn: async () => {
       const res = await getQuizzesAction({ all: true });
       if (!res.success) throw new Error(res.error);
@@ -85,7 +87,7 @@ export function useQuizzes() {
 
 export function useAssessmentTypes() {
   return useQuery({
-    queryKey: ["assessment-types-compact"],
+    queryKey: ["assessment-types"],
     queryFn: async () => {
       const res = await getAssessmentTypesAction({ all: true });
       if (!res.success) throw new Error(res.error);
@@ -146,6 +148,32 @@ export function useDeleteAssessment() {
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to delete assessment record");
+    },
+  });
+}
+
+export function useGradeAssessment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      grades,
+    }: {
+      id: string | number;
+      grades: { question_id: number; points: number }[];
+    }) => {
+      const res = await gradeAssessmentAction(id, grades);
+      if (!res.success) throw new Error(res.error);
+      return res.data;
+    },
+    onSuccess: (data, { id }) => {
+      queryClient.setQueryData(["assessment-details", id], data);
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      toast.success("Points saved.");
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to save points");
     },
   });
 }

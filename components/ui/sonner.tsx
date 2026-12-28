@@ -14,13 +14,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <CircleCheckIcon className="size-4 text-success shrink-0" />
         ),
         info: (
-          <InfoIcon className="size-4 text-sky-600 dark:text-sky-400 shrink-0" />
+          <InfoIcon className="size-4 text-info shrink-0" />
         ),
         warning: (
-          <TriangleAlertIcon className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <TriangleAlertIcon className="size-4 text-warning shrink-0" />
         ),
         error: (
           <OctagonXIcon className="size-4 text-destructive shrink-0" />
@@ -33,28 +33,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
         {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "0",
+          "--normal-border": "transparent",
+          "--border-radius": "var(--radius-xl)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-card group-[.toaster]:text-foreground group-[.toaster]:border-border/60 group-[.toaster]:shadow-md font-sans text-xs rounded-none border p-3.5 gap-3",
-          title: "text-xs font-bold text-foreground",
-          description: "group-[.toast]:text-muted-foreground text-xs leading-relaxed",
-          actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground font-semibold text-xs rounded-none px-3 py-1.5",
-          cancelButton:
-            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground font-medium text-xs rounded-none px-3 py-1.5",
-          success:
-            "group-[.toaster]:border-emerald-500/40 group-[.toaster]:bg-card group-[.toaster]:text-foreground",
-          error:
-            "group-[.toaster]:border-destructive/40 group-[.toaster]:bg-card group-[.toaster]:text-foreground",
-          warning:
-            "group-[.toaster]:border-amber-500/40 group-[.toaster]:bg-card group-[.toaster]:text-foreground",
-          info:
-            "group-[.toaster]:border-sky-500/40 group-[.toaster]:bg-card group-[.toaster]:text-foreground",
+            "toast font-sans text-sm shadow-lg! p-4 gap-3",
+          title: "text-sm font-medium",
+          description: "text-sm text-muted-foreground!",
         },
       }}
       {...props}

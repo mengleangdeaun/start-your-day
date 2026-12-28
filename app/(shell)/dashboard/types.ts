@@ -34,8 +34,7 @@ export interface InterviewBreakdown {
 export interface UpcomingInterview {
     id: number;
     interview_date: string;
-    location?: string;
-    meeting_link?: string;
+    location_or_link?: string;
     status: string;
     application?: {
         candidate?: {

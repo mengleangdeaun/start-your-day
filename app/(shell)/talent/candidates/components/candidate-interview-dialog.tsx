@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Loader2, Calendar, MapPin, Users, Notebook, Clock } from "lucide-react";
+import { format } from "date-fns";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -14,11 +16,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { DatePicker } from "@/components/shared/date-picker";
 import { TimePicker } from "@/components/shared/time-picker";
-import { Application, InterviewPayload } from "../types";
+import { Application, InterviewPayload, interviewStatusConfig, toOptions } from "../types";
 
 interface CandidateInterviewDialogProps {
   open: boolean;
@@ -29,6 +30,9 @@ interface CandidateInterviewDialogProps {
   onSave: (payload: InterviewPayload & { candidateUlid: string }) => void;
   isSaving: boolean;
 }
+
+const interviewerRowClass =
+  "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-accent pointer-coarse:min-h-11";
 
 export function CandidateInterviewDialog({
   open,
@@ -51,9 +55,8 @@ export function CandidateInterviewDialog({
     if (open) {
       if (interview) {
         const d = new Date(interview.interview_date);
-        setDate(d.toISOString().split("T")[0]);
-        setTime(d.toTimeString().slice(0, 5));
-        
+        setDate(format(d, "yyyy-MM-dd"));
+        setTime(format(d, "HH:mm"));
         setLocation(interview.location_or_link || "");
         setNotes(interview.notes || "");
         setStatus(interview.status || "scheduled");
@@ -113,161 +116,106 @@ export function CandidateInterviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-6 py-5 border-b shrink-0 bg-muted/10">
-          <DialogTitle>
-            {interview ? "Reschedule / Manage Interview" : "Schedule Interview"}
-          </DialogTitle>
-          {app && (
-            <p className="text-xs text-muted-foreground mt-1">
-              Candidate: <strong className="text-foreground">{app.candidate?.full_name}</strong>
-            </p>
-          )}
+      <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0">
+        <DialogHeader className="border-b p-5 pr-12">
+          <DialogTitle>{interview ? "Edit interview" : "Schedule interview"}</DialogTitle>
+          {app && <DialogDescription>{app.candidate?.full_name}</DialogDescription>}
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
-          <ScrollArea className="max-h-[60vh]">
-            <div className="space-y-5 px-6 mb-6">
-              
-              {/* Date & Time Picker */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" /> Date *
-                  </Label>
-                  <DatePicker
-                    value={date}
-                    onChange={(val) => setDate(val)}
-                    placeholder="Select date..."
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" /> Time *
-                  </Label>
-                  <TimePicker
-                    value={time}
-                    onChange={(val) => setTime(val)}
-                    className="h-8 text-xs rounded-none"
-                  />
-                </div>
-              </div>
-
-              {/* Location / Meeting Link */}
+        <form data-base-ui-swipe-ignore onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" /> Location / Meeting Link
-                </Label>
-                <Input 
-                  placeholder="e.g. Zoom Link or Office Room A" 
-                  value={location} 
-                  onChange={(e) => setLocation(e.target.value)} 
-                  className="h-8 text-xs rounded-none"
-                />
+                <Label>Date *</Label>
+                <DatePicker value={date} onChange={setDate} placeholder="Select date..." />
               </div>
+              <div className="space-y-1.5">
+                <Label>Time *</Label>
+                <TimePicker value={time} onChange={setTime} />
+              </div>
+            </div>
 
-              {/* Interviewers Select Widget (Scope-specific layout) */}
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                  <Users className="h-3.5 w-3.5" /> Interviewers *
-                </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="interview-location">Location or meeting link</Label>
+              <Input
+                id="interview-location"
+                placeholder="e.g. Zoom link or office room A"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+            </div>
 
-                <div className="border border-input overflow-hidden bg-card rounded-none">
-                  {/* Search filter inside card */}
-                  <div className="p-2 border-b border-border/50 bg-muted/10">
-                    <Input
-                      type="text"
-                      placeholder="Search interviewer name..."
-                      value={interviewerSearch}
-                      onChange={(e) => setInterviewerSearch(e.target.value)}
-                      className="h-8 text-xs placeholder:text-muted-foreground rounded-none"
-                    />
-                  </div>
-
-                  <ScrollArea className="h-44 px-3 py-2">
-                    {filteredEmployees.length === 0 ? (
-                      <div className="text-xs text-muted-foreground text-center py-4">No interviewers found.</div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <div className="flex items-center space-x-2 pb-1.5 border-b border-border/30">
-                          <Checkbox
-                            id="select-all-interviewers"
-                            checked={filteredEmployees.length > 0 && interviewerIds.length === filteredEmployees.length}
-                            onCheckedChange={handleSelectAllInterviewers}
-                          />
-                          <Label htmlFor="select-all-interviewers" className="text-xs cursor-pointer font-bold text-primary">
-                            Select All ({filteredEmployees.length})
-                          </Label>
-                        </div>
-
-                        {filteredEmployees.map((emp) => (
-                          <div key={emp.id} className="flex items-center space-x-2">
-                            <Checkbox 
-                              id={`emp-${emp.id}`} 
-                              checked={interviewerIds.includes(emp.id)}
-                              onCheckedChange={() => toggleInterviewer(emp.id)}
-                            />
-                            <Label htmlFor={`emp-${emp.id}`} className="text-xs cursor-pointer font-medium">
-                              {emp.name || emp.full_name}
-                            </Label>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </div>
-
-                {interviewerIds.length > 0 ? (
-                  <span className="text-[10px] text-primary font-semibold">
-                    Selected {interviewerIds.length} interviewer(s)
-                  </span>
+            <div className="space-y-1.5">
+              <Label htmlFor="interviewer-search">Interviewers *</Label>
+              <Input
+                id="interviewer-search"
+                placeholder="Search by name..."
+                value={interviewerSearch}
+                onChange={(e) => setInterviewerSearch(e.target.value)}
+              />
+              <div className="h-44 overflow-y-auto rounded-lg bg-muted p-1">
+                {filteredEmployees.length === 0 ? (
+                  <p className="py-6 text-center text-muted-foreground">No interviewers found.</p>
                 ) : (
-                  <span className="text-[10px] text-destructive">Please select at least one interviewer.</span>
+                  <>
+                    <label className={interviewerRowClass}>
+                      <Checkbox
+                        checked={filteredEmployees.every((emp) => interviewerIds.includes(emp.id))}
+                        onCheckedChange={handleSelectAllInterviewers}
+                      />
+                      <span className="font-medium">Select all ({filteredEmployees.length})</span>
+                    </label>
+                    {filteredEmployees.map((emp) => (
+                      <label key={emp.id} className={interviewerRowClass}>
+                        <Checkbox
+                          checked={interviewerIds.includes(emp.id)}
+                          onCheckedChange={() => toggleInterviewer(emp.id)}
+                        />
+                        {emp.name || emp.full_name}
+                      </label>
+                    ))}
+                  </>
                 )}
               </div>
+              <p className="text-xs text-muted-foreground">
+                {interviewerIds.length > 0
+                  ? `${interviewerIds.length} selected`
+                  : "Choose at least one interviewer."}
+              </p>
+            </div>
 
-              {/* Interview Status (Reschedule mode) */}
-              {interview && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground">Interview Status</Label>
-                  <SearchableSelect 
-                    value={status}
-                    onChange={(val) => setStatus(val || "scheduled")}
-                    options={[
-                      { value: "scheduled", label: "Scheduled" },
-                      { value: "completed", label: "Completed" },
-                      { value: "cancelled", label: "Cancelled" },
-                    ]}
-                    allowClear={false}
-                    className="rounded-none"
-                  />
-                </div>
-              )}
-
-              {/* Interview Notes */}
+            {interview && (
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                  <Notebook className="h-3.5 w-3.5" /> Interview Notes
-                </Label>
-                <Textarea 
-                  placeholder="Add details, questions, or requirements..." 
-                  value={notes} 
-                  onChange={(e) => setNotes(e.target.value)} 
-                  className="min-h-[80px] text-xs rounded-none"
+                <Label htmlFor="interview-status">Status</Label>
+                <SearchableSelect
+                  id="interview-status"
+                  value={status}
+                  onChange={(val) => setStatus(val || "scheduled")}
+                  options={toOptions(interviewStatusConfig)}
+                  allowClear={false}
                 />
               </div>
+            )}
 
+            <div className="space-y-1.5">
+              <Label htmlFor="interview-notes">Notes</Label>
+              <Textarea
+                id="interview-notes"
+                placeholder="Add details, questions, or requirements..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="min-h-20"
+              />
             </div>
-          </ScrollArea>
+          </div>
 
-          <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving} className="rounded-none">
+          <DialogFooter className="border-t px-5 py-4">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSaving || interviewerIds.length === 0} className="rounded-none">
-              {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {interview ? "Save Changes" : "Schedule Interview"}
+            <Button type="submit" disabled={isSaving || !date || interviewerIds.length === 0}>
+              {isSaving && <Loader2 className="animate-spin" />}
+              {interview ? "Save changes" : "Schedule interview"}
             </Button>
           </DialogFooter>
         </form>
@@ -275,5 +223,3 @@ export function CandidateInterviewDialog({
     </Dialog>
   );
 }
-
-export default CandidateInterviewDialog;

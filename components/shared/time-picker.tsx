@@ -236,7 +236,7 @@ export function TimePicker({
           if (e.key === "Enter") handleInputBlur();
         }}
         placeholder={placeholder}
-        className="h-8 text-xs pr-8 rounded-none"
+        className="pr-9"
       />
 
       <Popover open={open} onOpenChange={setOpen}>
@@ -249,16 +249,16 @@ export function TimePicker({
           <Clock className="h-3.5 w-3.5" />
         </PopoverTrigger>
 
-        <PopoverContent className="w-auto p-3 rounded-none" align={align} side="bottom" sideOffset={4}>
+        <PopoverContent className="w-auto p-3" align={align} side="bottom" sideOffset={4}>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3">
               {/* Hours Wheel Column */}
               <div className="flex flex-col items-center">
-                <span className="text-[10px] text-muted-foreground font-semibold mb-1">HH</span>
-                <div className="relative border border-border bg-background rounded-none select-none overflow-hidden">
+                <span className="text-xs text-muted-foreground mb-1">HH</span>
+                <div className="relative rounded-lg bg-muted select-none overflow-hidden">
                   {/* Fixed Center Selection Highlight Bar */}
                   <div
-                    className="absolute left-0 right-0 pointer-events-none bg-primary/10 border-y border-primary/40 z-0"
+                    className="absolute left-0 right-0 pointer-events-none bg-primary-soft z-0"
                     style={{
                       top: PADDING,
                       height: ITEM_HEIGHT,
@@ -285,7 +285,7 @@ export function TimePicker({
                           className={cn(
                             "h-[28px] text-xs flex items-center justify-center snap-center cursor-pointer transition-all duration-150 font-medium",
                             isSelected
-                              ? "text-primary font-bold text-sm"
+                              ? "text-primary font-semibold text-sm"
                               : "text-muted-foreground/60 hover:text-foreground"
                           )}
                         >
@@ -297,15 +297,15 @@ export function TimePicker({
                 </div>
               </div>
 
-              <span className="font-bold text-xs text-muted-foreground mt-4">:</span>
+              <span className="font-medium text-sm text-muted-foreground mt-4">:</span>
 
               {/* Minutes Wheel Column */}
               <div className="flex flex-col items-center">
-                <span className="text-[10px] text-muted-foreground font-semibold mb-1">MM</span>
-                <div className="relative border border-border bg-background rounded-none select-none overflow-hidden">
+                <span className="text-xs text-muted-foreground mb-1">MM</span>
+                <div className="relative rounded-lg bg-muted select-none overflow-hidden">
                   {/* Fixed Center Selection Highlight Bar */}
                   <div
-                    className="absolute left-0 right-0 pointer-events-none bg-primary/10 border-y border-primary/40 z-0"
+                    className="absolute left-0 right-0 pointer-events-none bg-primary-soft z-0"
                     style={{
                       top: PADDING,
                       height: ITEM_HEIGHT,
@@ -332,7 +332,7 @@ export function TimePicker({
                           className={cn(
                             "h-[28px] text-xs flex items-center justify-center snap-center cursor-pointer transition-all duration-150 font-medium",
                             isSelected
-                              ? "text-primary font-bold text-sm"
+                              ? "text-primary font-semibold text-sm"
                               : "text-muted-foreground/60 hover:text-foreground"
                           )}
                         >
@@ -346,14 +346,14 @@ export function TimePicker({
 
               {/* AM / PM Segmented Control */}
               <div className="flex flex-col items-center ml-1">
-                <span className="text-[10px] text-muted-foreground font-semibold mb-1">Period</span>
-                <div className="flex flex-col gap-1.5 border border-border p-1 bg-muted/20">
+                <span className="text-xs text-muted-foreground mb-1">Period</span>
+                <div className="flex flex-col gap-1">
                   <Button
                     type="button"
                     variant={period === "AM" ? "default" : "ghost"}
                     size="sm"
                     onClick={() => handlePeriodChange("AM")}
-                    className="h-7 px-2.5 text-xs font-semibold rounded-none"
+                    className="h-8"
                   >
                     AM
                   </Button>
@@ -362,7 +362,7 @@ export function TimePicker({
                     variant={period === "PM" ? "default" : "ghost"}
                     size="sm"
                     onClick={() => handlePeriodChange("PM")}
-                    className="h-7 px-2.5 text-xs font-semibold rounded-none"
+                    className="h-8"
                   >
                     PM
                   </Button>
@@ -375,7 +375,7 @@ export function TimePicker({
                 type="button"
                 size="sm"
                 onClick={() => setOpen(false)}
-                className="h-7 text-xs rounded-none px-3"
+                className="px-3"
               >
                 Done
               </Button>

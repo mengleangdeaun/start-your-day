@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   getQuestionBankAction,
@@ -10,8 +10,12 @@ import {
 } from "@/app/actions/quiz-actions";
 import { QuestionBankQueryParams, BankQuestionPayload } from "../../types/quiz";
 
-export function useQuestionBank(params: QuestionBankQueryParams) {
+export function useQuestionBank(
+  params: QuestionBankQueryParams,
+  options?: { placeholderData: typeof keepPreviousData }
+) {
   return useQuery({
+    ...options,
     queryKey: ["question-bank", params],
     queryFn: async () => {
       const res = await getQuestionBankAction(params);

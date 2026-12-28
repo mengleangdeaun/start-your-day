@@ -2,26 +2,22 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { RefreshCcw, Download } from "lucide-react";
+import { Download, Loader2, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
+import { downloadCsv } from "@/lib/download-csv";
+import { getToday } from "@/lib/today";
 import { PageHeaderComposed } from "@/components/page-header";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/shared/delete-modal";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
-import { PaginationPages } from "@/components/shared/pagination-pages";
+import { TablePagination } from "@/components/shared/table-pagination";
 
 import { AttendanceTable } from "./components/attendance-table";
-import { AttendanceFilters } from "./components/attendance-filters";
+import { AttendanceFilters, emptyFilters } from "./components/attendance-filters";
 import { AttendanceDetailsDialog } from "./components/attendance-details-dialog";
 
 import {
@@ -40,15 +36,16 @@ import { useAuth } from "@/hooks/use-auth";
 
 export default function AttendancePage() {
   return (
-    <PermissionGuard permission={["view_attendance_records", "view_attendance"]}>
+    <PermissionGuard permission={["view_attendance_records", "manage_attendance_records"]}>
       <AttendanceContent />
     </PermissionGuard>
   );
 }
 
+const formatDay = (date: Date) => format(date, "yyyy-MM-dd");
+
 function AttendanceContent() {
-  const { hasPermission } = useAuth();
-  const canManage = hasPermission("manage_attendance_records");
+  const canManage = useAuth().hasPermission("manage_attendance_records");
 
   useBreadcrumbs([
     { label: "Home", href: "/" },
@@ -58,54 +55,31 @@ function AttendanceContent() {
   const queryClient = useQueryClient();
 
   // Filters & Pagination State
-  const [search, setSearch] = useState("");
-  const [branchFilter, setBranchFilter] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState("");
-  const [inStatusFilter, setInStatusFilter] = useState("");
-  const [outStatusFilter, setOutStatusFilter] = useState("");
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [filters, setFilters] = useState(emptyFilters);
+  // Always set: without dates the CRM counts, and exports, every record there is
+  const [dateRange, setDateRange] = useState<DateRange>(getToday);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
-  // Derived date string bounds
-  const startDate = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
-  const endDate = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
+  const today = formatDay(getToday().from);
+  const start_date = dateRange.from ? formatDay(dateRange.from) : today;
+  const end_date = dateRange.to ? formatDay(dateRange.to) : start_date;
+  const query = { ...filters, start_date, end_date };
 
-  // Dialog Overlay States
+  const hasActiveFilters =
+    Object.values(filters).some(Boolean) || start_date !== today || end_date !== today;
+
+  // Dialog States
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [recordToDelete, setRecordToDelete] = useState<AttendanceRecord | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  // Query: Attendance Records
-  const {
-    data: attendanceResult,
-    isLoading: isAttendanceLoading,
-    isFetching: isAttendanceFetching,
-    refetch,
-  } = useQuery({
-    queryKey: [
-      "attendance-records",
-      search,
-      branchFilter,
-      departmentFilter,
-      inStatusFilter,
-      outStatusFilter,
-      startDate,
-      endDate,
-      page,
-      perPage,
-    ],
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: ["attendance-records", query, page, perPage],
     queryFn: async () => {
       const res = await getAttendanceRecordsAction({
-        search,
-        branch_id: branchFilter,
-        department_id: departmentFilter,
-        in_status: inStatusFilter,
-        out_status: outStatusFilter,
-        start_date: startDate,
-        end_date: endDate,
+        ...query,
         page,
         per_page: perPage,
         sort_by: "date",
@@ -135,10 +109,8 @@ function AttendanceContent() {
     },
   });
 
-  const records = attendanceResult?.data || [];
-  const pagination = attendanceResult || { current_page: 1, last_page: 1, total: 0 };
+  const pagination = data || { current_page: 1, last_page: 1, total: 0 };
 
-  // Mutation: Delete Attendance Record
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await deleteAttendanceRecordAction(id);
@@ -146,11 +118,10 @@ function AttendanceContent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["attendance-records"] });
-      toast.success("Attendance record deleted successfully!");
+      toast.success("Attendance record deleted");
       setDeleteOpen(false);
-      setRecordToDelete(null);
     },
-    onError: (err: any) => {
+    onError: (err) => {
       toast.error(err.message || "Failed to delete record");
     },
   });
@@ -162,58 +133,28 @@ function AttendanceContent() {
   };
 
   const handleOpenDelete = (record: AttendanceRecord) => {
-    setRecordToDelete(record);
+    setSelectedRecord(record);
     setDeleteOpen(true);
   };
 
-  const handleDeleteConfirm = () => {
-    if (recordToDelete) {
-      deleteMutation.mutate(recordToDelete.id);
-    }
-  };
-
   const handleClearFilters = () => {
-    setSearch("");
-    setBranchFilter("");
-    setDepartmentFilter("");
-    setInStatusFilter("");
-    setOutStatusFilter("");
-    setDateRange(undefined);
+    setFilters(emptyFilters);
+    setDateRange(getToday());
     setPage(1);
   };
 
-  const handleDateRangeChange = (range: DateRange | undefined) => {
-    setDateRange(range);
-    setPage(1);
-  };
-
-  const handleExportCSV = async () => {
+  const handleExport = async () => {
     setIsExporting(true);
     try {
-      const res = await exportAttendanceRecordsAction({
-        search,
-        branch_id: branchFilter,
-        department_id: departmentFilter,
-        in_status: inStatusFilter,
-        out_status: outStatusFilter,
-        start_date: startDate,
-        end_date: endDate,
-      });
+      const res = await exportAttendanceRecordsAction(query);
       if (res.success && res.csvText) {
-        const blob = new Blob([res.csvText], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `attendance_records_${new Date().toISOString().split("T")[0]}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-        toast.success("Attendance records exported successfully!");
+        const days = start_date === end_date ? start_date : `${start_date}_to_${end_date}`;
+        downloadCsv(`attendance_records_${days}.csv`, res.csvText);
+        toast.success("Attendance records exported");
       } else {
         toast.error(res.error || "Failed to export CSV");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error exporting file");
     } finally {
       setIsExporting(false);
@@ -224,15 +165,17 @@ function AttendanceContent() {
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
         title="Attendance Records"
-        description="Track daily employee clock-in, clock-out, session timestamps, and punctuality logs."
+        description="When employees clocked in and out, and who was late or left early."
         actions={
           <>
-            <Button variant="outline" onClick={handleExportCSV} disabled={isExporting}>
-              <Download className="h-4 w-4 mr-2" />
-              {isExporting ? "Exporting..." : "Export CSV"}
-            </Button>
-            <Button variant="outline" onClick={() => refetch()} disabled={isAttendanceFetching}>
-              <RefreshCcw className={`h-4 w-4 mr-2 ${isAttendanceFetching ? "animate-spin" : ""}`} />
+            {canManage && (
+              <Button variant="outline" onClick={handleExport} disabled={isExporting}>
+                {isExporting ? <Loader2 className="animate-spin" /> : <Download />}
+                Export CSV
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
+              <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
               Refresh
             </Button>
           </>
@@ -240,100 +183,70 @@ function AttendanceContent() {
       />
 
       <div className="table-container p-4">
-        {/* Table Filters Component */}
         <AttendanceFilters
-          filters={{
-            search,
-            branch_id: branchFilter,
-            department_id: departmentFilter,
-            in_status: inStatusFilter,
-            out_status: outStatusFilter,
-            start_date: startDate,
-            end_date: endDate,
-            per_page: perPage,
-          }}
-          onFilterChange={(key, val) => {
-            if (key === "search") setSearch(val);
-            if (key === "branch_id") setBranchFilter(val);
-            if (key === "department_id") setDepartmentFilter(val);
-            if (key === "in_status") setInStatusFilter(val);
-            if (key === "out_status") setOutStatusFilter(val);
-            if (key === "per_page") setPerPage(val);
+          filters={filters}
+          onFilterChange={(change) => {
+            setFilters((prev) => ({ ...prev, ...change }));
             setPage(1);
           }}
           dateRange={dateRange}
-          onDateRangeChange={handleDateRangeChange}
+          onDateRangeChange={(range) => {
+            setDateRange(range ?? getToday());
+            setPage(1);
+          }}
+          hasActiveFilters={hasActiveFilters}
           onClearFilters={handleClearFilters}
+          perPage={perPage}
+          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
           branches={branches}
           departments={departments}
         />
 
-        {/* Data Table */}
-        <AttendanceTable
-          records={records}
-          isLoading={isAttendanceLoading}
-          isFetching={isAttendanceFetching}
-          onViewDetails={handleOpenDetails}
-          onDelete={handleOpenDelete}
-        />
-
-        {/* Unified Pagination Block */}
-        {pagination.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-border/40 px-5 py-4 shrink-0 bg-muted/10 mt-4">
-            <span className="text-xs text-muted-foreground">
-              Showing page <strong className="text-foreground">{pagination.current_page}</strong> of <strong className="text-foreground">{pagination.last_page}</strong> ({pagination.total || 0} records total)
-            </span>
-            <Pagination className="w-fit mx-0">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={pagination.current_page === 1}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-                <PaginationPages
-                  currentPage={pagination.current_page}
-                  lastPage={pagination.last_page}
-                  onPageChange={setPage}
-                />
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
-                    disabled={pagination.current_page === pagination.last_page}
-                    className="cursor-pointer select-none"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
+        {error ? (
+          <Alert variant="destructive">{error.message}</Alert>
+        ) : (
+          <AttendanceTable
+            records={data?.data || []}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            page={page}
+            perPage={perPage}
+            onViewDetails={handleOpenDetails}
+            onDelete={canManage ? handleOpenDelete : undefined}
+          />
         )}
+
+        <TablePagination
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          noun="records"
+          onPageChange={setPage}
+        />
       </div>
 
-      {/* Details Dialog */}
       <AttendanceDetailsDialog
         record={selectedRecord}
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
       />
 
-      {/* Delete Modal */}
       <DeleteModal
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete Attendance Record"
-        itemName={recordToDelete ? `${recordToDelete.employee?.full_name} (${recordToDelete.date})` : undefined}
+        title="Delete attendance record"
         description={
           <>
-            Are you sure you want to delete attendance log for{" "}
-            <strong className="text-foreground">"{recordToDelete?.employee?.full_name}"</strong> on{" "}
-            <strong className="text-foreground">{recordToDelete?.date}</strong>? 
-            This action cannot be undone.
+            Are you sure you want to delete the record of{" "}
+            <strong className="font-medium text-foreground">
+              {selectedRecord?.employee?.full_name || "this employee"}
+            </strong>{" "}
+            on {selectedRecord?.date}? This action cannot be undone.
           </>
         }
         isDeleting={deleteMutation.isPending}
-        onConfirm={handleDeleteConfirm}
-        confirmText="Delete Record"
+        onConfirm={() => selectedRecord && deleteMutation.mutate(selectedRecord.id)}
+        confirmText="Delete record"
       />
     </div>
   );

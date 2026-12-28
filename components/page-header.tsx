@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 // ---------------------------------------------------------------------------
 
 /**
- * Root container — full-width with a bottom border and bottom margin.
+ * Root container — full-width with a bottom margin.
  */
 function PageHeader({
   className,
@@ -21,7 +21,7 @@ function PageHeader({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-2 border-b pb-4 mb-6", className)}>
+    <div className={cn("flex flex-col gap-2 mb-6", className)}>
       {children}
     </div>
   );
@@ -47,11 +47,11 @@ function PageHeaderNav({
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 gap-1 px-2 text-muted-foreground hover:text-foreground transition-colors"
+        className="-ml-2.5 text-muted-foreground"
         onClick={() => router.back()}
       >
-        <ChevronLeft className="h-4 w-4" />
-        <span className="text-sm">Back</span>
+        <ChevronLeft />
+        Back
       </Button>
     </div>
   );
@@ -87,7 +87,7 @@ function PageHeaderTitle({
   return (
     <Tag
       className={cn(
-        "text-2xl font-semibold tracking-tight text-primary",
+        "text-2xl font-semibold text-balance wrap-break-word",
         className
       )}
     >
@@ -107,7 +107,7 @@ function PageHeaderDescription({
   children: React.ReactNode;
 }) {
   return (
-    <p className={cn("text-sm text-secondary-foreground", className)}>{children}</p>
+    <p className={cn("max-w-prose text-sm text-muted-foreground", className)}>{children}</p>
   );
 }
 
@@ -122,7 +122,7 @@ function PageHeaderActions({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex items-center gap-2 ml-auto", className)}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {children}
     </div>
   );
@@ -166,8 +166,8 @@ function PageHeaderComposed({
 }) {
   return (
     <PageHeader className={className}>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-2 min-w-0">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-2">
           <PageHeaderNav showBack={showBack} />
           <PageHeaderContent>
             <PageHeaderTitle>{title}</PageHeaderTitle>

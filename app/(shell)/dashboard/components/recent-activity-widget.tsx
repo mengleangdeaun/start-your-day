@@ -1,12 +1,19 @@
-"use client";
-
-import React from "react";
+import type { ElementType, ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Calendar, UserCheck, ArrowRight, MapPin, Clock } from "lucide-react";
+import { Calendar, UserCheck } from "lucide-react";
 import { format, parseISO } from "date-fns";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TableEmpty } from "@/components/shared/table-empty";
+import { interviewStatusConfig, statusConfig } from "@/app/(shell)/talent/candidates/types";
 import { UpcomingInterview, RecentCandidate } from "../types";
 
 interface RecentActivityWidgetProps {
@@ -15,171 +22,145 @@ interface RecentActivityWidgetProps {
   isLoading?: boolean;
 }
 
+function formatDate(date: string | undefined, pattern: string) {
+  if (!date) return "N/A";
+  try {
+    return format(parseISO(date), pattern);
+  } catch {
+    return date;
+  }
+}
+
+interface ActivityRow {
+  id: number;
+  name?: string;
+  job?: string;
+  detail: string;
+  badge: ReactNode;
+}
+
+function ActivityCard({
+  title,
+  description,
+  href,
+  rows,
+  isLoading,
+  emptyIcon,
+  emptyTitle,
+}: {
+  title: string;
+  description: string;
+  href: string;
+  rows: ActivityRow[];
+  isLoading?: boolean;
+  emptyIcon: ElementType;
+  emptyTitle: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+        <CardAction>
+          <Link
+            href={href}
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            View all
+          </Link>
+        </CardAction>
+      </CardHeader>
+
+      <CardContent>
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <TableEmpty icon={emptyIcon} title={emptyTitle} />
+        ) : (
+          <ul className="-mx-2">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={href}
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors duration-120 hover:bg-accent"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{row.name || "Candidate"}</span>
+                    <span className="block truncate text-muted-foreground">
+                      {row.job || "Job position"}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {row.detail}
+                    </span>
+                  </span>
+                  {row.badge}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function RecentActivityWidget({
-  upcomingInterviews = [],
-  recentCandidates = [],
+  upcomingInterviews,
+  recentCandidates,
   isLoading,
 }: RecentActivityWidgetProps) {
-  const router = useRouter();
-
-  const formatDateString = (dateStr?: string, formatPattern: string = "MMM d, yyyy • h:mm a") => {
-    if (!dateStr) return "N/A";
-    try {
-      return format(parseISO(dateStr), formatPattern);
-    } catch {
-      return dateStr;
-    }
-  };
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Upcoming Interviews */}
-      <div className="bg-card rounded-none p-6 border space-y-4">
-        <div className="flex items-center justify-between border-b pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-none bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-foreground">
-                Upcoming Interviews
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Scheduled candidate evaluation meetings
-              </p>
-            </div>
-          </div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <ActivityCard
+        title="Upcoming interviews"
+        description="The next five, in all branches"
+        href="/talent/interviews"
+        isLoading={isLoading}
+        emptyIcon={Calendar}
+        emptyTitle="No upcoming interviews"
+        rows={upcomingInterviews.map((item) => {
+          const app = item.application || item.job_application;
+          const date = formatDate(item.interview_date, "MMM d, yyyy, h:mm a");
+          const place = item.location_or_link?.startsWith("http")
+            ? "Online meeting"
+            : item.location_or_link;
+          return {
+            id: item.id,
+            name: app?.candidate?.full_name,
+            job: app?.job_posting?.title,
+            detail: place ? `${date} · ${place}` : date,
+            badge: (
+              <Badge variant={interviewStatusConfig[item.status]?.variant ?? "secondary"}>
+                {interviewStatusConfig[item.status]?.label ?? item.status}
+              </Badge>
+            ),
+          };
+        })}
+      />
 
-          <Link
-            href="/talent/interviews"
-            className="text-xs font-semibold text-primary flex items-center gap-1 hover:underline"
-          >
-            View All <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-16 rounded-none" />
-            ))}
-          </div>
-        ) : upcomingInterviews.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground text-xs">
-            No upcoming interviews scheduled
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {upcomingInterviews.map((item) => {
-              const app = item.application || item.job_application;
-              const candidateName = app?.candidate?.full_name || "Candidate";
-              const jobTitle = app?.job_posting?.title || "Job Position";
-              const formattedDate = formatDateString(item.interview_date, "MMM d, yyyy • h:mm a");
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => router.push("/talent/interviews")}
-                  className="p-3.5 rounded-none border bg-muted/30 hover:border-primary/50 hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-between gap-2"
-                >
-                  <div className="space-y-1">
-                    <div className="font-bold text-sm text-foreground">
-                      {candidateName}
-                    </div>
-                    <div className="text-xs text-primary font-medium">
-                      {jobTitle}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-muted-foreground/70" /> {formattedDate}
-                      </span>
-                      {item.location && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-muted-foreground/70" /> {item.location}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <Badge variant="outline" className="px-2.5 py-1 text-[11px] font-bold capitalize rounded-none bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800">
-                    {item.status || "Scheduled"}
-                  </Badge>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Recent Applications */}
-      <div className="bg-card rounded-none p-6 border space-y-4">
-        <div className="flex items-center justify-between border-b pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-none bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-              <UserCheck className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-foreground">
-                Recent Applications
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Latest candidates who applied
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/talent/candidates"
-            className="text-xs font-semibold text-primary flex items-center gap-1 hover:underline"
-          >
-            View All <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-16 rounded-none" />
-            ))}
-          </div>
-        ) : recentCandidates.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground text-xs">
-            No recent candidate applications found
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {recentCandidates.map((item) => {
-              const candidateName = item.candidate?.full_name || "Candidate";
-              const jobTitle = item.job_posting?.title || "Job Position";
-              const appliedDate = formatDateString(item.created_at, "MMM d, yyyy");
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => router.push("/talent/candidates")}
-                  className="p-3.5 rounded-none border bg-muted/30 hover:border-primary/50 hover:bg-muted/60 transition-all cursor-pointer flex items-center justify-between gap-2"
-                >
-                  <div className="space-y-1">
-                    <div className="font-bold text-sm text-foreground">
-                      {candidateName}
-                    </div>
-                    <div className="text-xs text-primary font-medium">
-                      {jobTitle}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      Applied on {appliedDate}
-                    </div>
-                  </div>
-
-                  <Badge variant="secondary" className="px-2.5 py-1 text-[11px] font-bold capitalize rounded-none">
-                    {item.status.replace(/_/g, " ")}
-                  </Badge>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <ActivityCard
+        title="Recent applications"
+        description="The latest five, in all branches"
+        href="/talent/candidates"
+        isLoading={isLoading}
+        emptyIcon={UserCheck}
+        emptyTitle="No applications yet"
+        rows={recentCandidates.map((item) => ({
+          id: item.id,
+          name: item.candidate?.full_name,
+          job: item.job_posting?.title,
+          detail: `Applied ${formatDate(item.created_at, "MMM d, yyyy")}`,
+          badge: (
+            <Badge variant={statusConfig[item.status]?.variant ?? "secondary"}>
+              {statusConfig[item.status]?.label ?? item.status}
+            </Badge>
+          ),
+        }))}
+      />
     </div>
   );
 }

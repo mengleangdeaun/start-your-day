@@ -1,15 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Briefcase, FileText, Send } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormProvider, useForm } from "react-hook-form";
+import { ArrowLeft, Briefcase, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isPastDay } from "@/lib/today";
+import { useTranslation } from "@/lib/i18n/use-translation";
 
 import { usePublicJob } from "../hooks/useCareersJobs";
 import { useApplyJob } from "../hooks/useCareersApply";
+import { ApplicationSubmitResponse, ApplicationValues } from "../types";
 
 import PersonalInformationSection from "./PersonalInformationSection";
 import ProfessionalInformationSection from "./ProfessionalInformationSection";
@@ -18,65 +23,85 @@ import DocumentsUploadSection from "./DocumentsUploadSection";
 import ApplicationChecklist from "./ApplicationChecklist";
 import ApplicationFormSkeleton from "./skeletons/ApplicationFormSkeleton";
 import { EmptyState } from "./EmptyState";
+import { FieldName, fieldId } from "./FormFields";
+import { SuccessPanel } from "./SuccessPanel";
 
 interface ApplicationFormProps {
   slug: string;
 }
 
-import { useTranslation } from "@/lib/i18n/use-translation";
+const STEPS = [
+  { label: "personal", title: "personalSection" },
+  { label: "professional", title: "professionalSection" },
+  { label: "documents", title: "documentsSection" },
+  { label: "review", title: "checklistSection" },
+];
+const REVIEW = STEPS.length;
 
 export function ApplicationForm({ slug }: ApplicationFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { data: job, isLoading, isError } = usePublicJob(slug);
   const applyMutation = useApplyJob();
+  const [result, setResult] = useState<ApplicationSubmitResponse | null>(null);
 
-  // Personal Details
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [age, setAge] = useState("");
-  const [currentAddress, setCurrentAddress] = useState("");
+  const form = useForm<ApplicationValues>({
+    defaultValues: {
+      full_name: "",
+      email: "",
+      phone: "",
+      age: "",
+      current_address: "",
+      facebook: "",
+      tiktok: "",
+      linkedin: "",
+      telegram: "",
+      portfolio: "",
+      other_links: "",
+      current_position: "",
+      current_company: "",
+      years_experience: "",
+      current_salary: "",
+      expected_salary: "",
+      how_heard_about: "",
+      available_start_date: "",
+      cover_letter: "",
+      cv_file: null,
+      answers: [],
+    },
+  });
+  const { isDirty } = form.formState;
 
-  // Social Links
-  const [facebook, setFacebook] = useState("");
-  const [tiktok, setTiktok] = useState("");
-  const [linkedin, setLinkedin] = useState("");
-  const [portfolio, setPortfolio] = useState("");
-  const [otherLinks, setOtherLinks] = useState("");
-  const [telegram, setTelegram] = useState("");
+  // The step is in the address, so the phone's back button goes one step back and doesn't lose the form
+  const [reached, setReached] = useState(1);
+  const asked = Number(useSearchParams().get("step")) || 1;
+  const step = Math.min(Math.max(1, asked), reached);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
 
-  // Professional Details
-  const [currentPosition, setCurrentPosition] = useState("");
-  const [currentCompany, setCurrentCompany] = useState("");
-  const [yearsExperience, setYearsExperience] = useState("");
-  const [currentSalary, setCurrentSalary] = useState("");
-  const [expectedSalary, setExpectedSalary] = useState("");
-  const [howHeardAbout, setHowHeardAbout] = useState("");
-  const [availableStartDate, setAvailableStartDate] = useState("");
-
-  // Files & Statements
-  const [cvFile, setCvFile] = useState<File | null>(null);
-  const [coverLetter, setCoverLetter] = useState("");
-
-  // Custom Answers
-  const [customAnswers, setCustomAnswers] = useState<Record<string, any>>({});
-
-  // UI Flow States
-  const [showChecklist, setShowChecklist] = useState(false);
-  const [submittedSuccessfully, setSubmittedSuccessfully] = useState(false);
-  const [candidateUlid, setCandidateUlid] = useState("");
-  const [botUsername, setBotUsername] = useState("sccg_bot");
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, [step]);
 
   if (isLoading) return <ApplicationFormSkeleton />;
 
-  if (isError || !job) {
+  // Someone still filling in the form when the closing day ends may finish it
+  const closed = isPastDay(job?.expiry_date) && !isDirty;
+
+  if (!job || closed) {
+    const message = closed
+      ? "careers.jobDetail.closed"
+      : isError
+        ? "careers.jobList.fetchError"
+        : "careers.jobDetail.notFound";
     return (
-      <div className="mx-auto max-w-xl px-4 py-12">
+      <div className="mx-auto max-w-3xl px-4 py-8">
         <EmptyState
-          icon={<Briefcase className="h-8 w-8" />}
-          title={t("careers.jobDetail.notFound")}
-          description={t("careers.jobDetail.notFound")}
+          icon={<Briefcase className="size-8" />}
+          title={t(message)}
           actionText={t("careers.jobDetail.backToVacancies")}
           actionLink="/careers"
         />
@@ -84,255 +109,183 @@ export function ApplicationForm({ slug }: ApplicationFormProps) {
     );
   }
 
-  const handleCustomAnswerChange = (questionLabel: string, answer: any) => {
-    setCustomAnswers((prev) => ({
-      ...prev,
-      [questionLabel]: answer,
-    }));
-  };
-
-  const handleReviewClick = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!fullName || !phone || !cvFile) {
-      toast.error(t("careers.apply.validation.requiredFields"));
-      return;
-    }
-
-    if (cvFile && cvFile.size > 10 * 1024 * 1024) {
-      toast.error(t("careers.apply.validation.cvSizeLimit"));
-      return;
-    }
-
-    const customQs = job.custom_questions || [];
-    for (const q of customQs) {
-      if (
-        q.required &&
-        (!customAnswers[q.label] ||
-          (Array.isArray(customAnswers[q.label]) && customAnswers[q.label].length === 0))
-      ) {
-        toast.error(t("careers.apply.validation.missingField", { label: q.label }));
-        return;
-      }
-    }
-
-    setShowChecklist(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const formData = new FormData();
-    formData.append("job_posting_id", job.id.toString());
-    formData.append("full_name", fullName);
-    formData.append("email", email);
-    formData.append("phone", phone);
-    if (age) formData.append("age", age);
-    if (currentAddress) formData.append("current_address", currentAddress);
-
-    // Social links
-    if (facebook) formData.append("facebook", facebook);
-    if (tiktok) formData.append("tiktok", tiktok);
-    if (linkedin) formData.append("linkedin", linkedin);
-    if (portfolio) formData.append("portfolio", portfolio);
-    if (otherLinks) formData.append("other_links", otherLinks);
-    if (telegram) formData.append("telegram", telegram);
-
-    // Professional details
-    if (currentPosition) formData.append("current_position", currentPosition);
-    if (currentCompany) formData.append("current_company", currentCompany);
-    if (yearsExperience) formData.append("years_experience", yearsExperience);
-    if (currentSalary) formData.append("current_salary", currentSalary);
-    if (expectedSalary) formData.append("expected_salary", expectedSalary);
-    if (howHeardAbout) formData.append("how_heard_about", howHeardAbout);
-    if (availableStartDate) formData.append("available_start_date", availableStartDate);
-
-    // Custom questions
-    const formattedCustomAnswers = (job.custom_questions || []).map((q) => {
-      const answer = customAnswers[q.label];
-      return {
-        label: q.label,
-        type: q.type,
-        value: Array.isArray(answer) ? answer.join(", ") : answer || "",
-      };
-    });
-    formData.append("custom_questions_answers", JSON.stringify(formattedCustomAnswers));
-
-    if (cvFile) formData.append("cv_file", cvFile);
-    if (coverLetter) formData.append("cover_letter", coverLetter);
-
-    try {
-      const res = await applyMutation.mutateAsync(formData);
-      toast.success(t("careers.apply.validation.submitSuccess"));
-
-      if (res.quiz_token) {
-        // Redirect instantly to proctored quiz engine
-        router.push(`/test/take/${res.quiz_token}`);
-      } else {
-        setCandidateUlid(res.candidate_ulid || "");
-        setBotUsername(res.bot_username || "sccg_bot");
-        setSubmittedSuccessfully(true);
-      }
-    } catch (err: any) {
-      toast.error(err.message || t("careers.apply.validation.submitError"));
-    }
-  };
-
-  if (submittedSuccessfully) {
+  if (result) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12">
-        <div className="p-8 border border-border bg-card text-center space-y-6">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto">
-            <FileText className="h-7 w-7" />
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="text-xl font-extrabold text-foreground">{t("careers.apply.success.title")}</h2>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              {t("careers.apply.success.description")}
-            </p>
-          </div>
-
-          {candidateUlid && (
-            <div className="p-4 border border-sky-500/30 bg-sky-500/10 text-left space-y-3">
-              <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400">
-                <Send className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">
-                  {t("careers.apply.telegramUpdates.title")}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {t("careers.apply.telegramUpdates.description")}
-              </p>
-              <a
-                href={`https://t.me/${botUsername}?start=cand_${candidateUlid}`}
-                target="_blank"
-                rel="noreferrer"
-                className={cn(buttonVariants({ variant: "default", size: "sm" }), "w-full text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white")}
-              >
-                {t("careers.apply.telegramUpdates.linkButton")}
-              </a>
-            </div>
-          )}
-
-          <Link
-            href="/careers"
-            className={cn(buttonVariants({ variant: "default" }), "w-full text-xs font-semibold")}
-          >
-            {t("careers.apply.success.backHome")}
-          </Link>
-        </div>
-      </div>
+      <SuccessPanel
+        candidateUlid={result.candidate_ulid}
+        botUsername={result.bot_username || "sccg_bot"}
+      />
     );
   }
 
+  const questions = job.custom_questions ?? [];
+  const sending = applyMutation.isPending || applyMutation.isSuccess;
+
+  const goTo = (target: number) => window.history.pushState(null, "", `?step=${target}`);
+
+  const fieldsOf = (number: number): FieldName[] =>
+    [
+      ["full_name", "phone", "email", "age"] as FieldName[],
+      ["years_experience", "current_salary", "expected_salary"] as FieldName[],
+      ["cv_file", ...questions.map((_, index) => `answers.${index}` as const)] as FieldName[],
+    ][number - 1] ?? [];
+
+  /** Opens a step. Going forward, the current one must be right first. */
+  const openStep = async (target: number) => {
+    if (target > step) {
+      const fields = fieldsOf(step);
+      if (!(await form.trigger(fields))) {
+        const wrong = fields.find((name) => form.getFieldState(name).invalid);
+        if (wrong) document.getElementById(fieldId(wrong))?.focus();
+        return;
+      }
+      setReached((prev) => Math.max(prev, target));
+    }
+    goTo(target);
+  };
+
+  const submit = async ({ answers, cv_file, ...texts }: ApplicationValues) => {
+    const formData = new FormData();
+    formData.append("job_posting_id", String(job.id));
+    for (const [name, value] of Object.entries(texts)) {
+      // The CRM fails when the email is missing, but takes an empty one
+      if (value.trim() || name === "email") formData.append(name, value.trim());
+    }
+    if (questions.length) {
+      // The CRM reads these as question → answer
+      const byQuestion = questions.map((question, index) => [question.label, answers[index] ?? ""]);
+      formData.append("custom_answers", JSON.stringify(Object.fromEntries(byQuestion)));
+    }
+    if (cv_file) formData.append("cv_file", cv_file);
+
+    try {
+      const response = await applyMutation.mutateAsync(formData);
+      toast.success(t("careers.apply.validation.submitSuccess"));
+      if (response.quiz_token) router.push(`/test/take/${response.quiz_token}`);
+      else setResult(response);
+    } catch {
+      // Shown above the buttons
+    }
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (step < REVIEW) return openStep(step + 1);
+    if (sending) return;
+    return form.handleSubmit(submit, () => {
+      // Something was changed for the worse after its step was checked
+      const wrong = [1, 2, 3].find((number) =>
+        fieldsOf(number).some((name) => form.getFieldState(name).invalid)
+      );
+      if (wrong) goTo(wrong);
+    })();
+  };
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <Link
         href={`/careers/${slug}`}
-        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+        className="inline-flex items-center gap-1.5 rounded-lg text-sm text-muted-foreground transition-colors duration-120 hover:text-foreground pointer-coarse:min-h-11"
       >
-        <ArrowLeft className="h-3.5 w-3.5" /> {t("careers.jobDetail.backToVacancies")}
+        <ArrowLeft aria-hidden className="size-4" /> {t("careers.jobDetail.backToVacancy")}
       </Link>
 
-      <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-foreground">{t("careers.apply.submittingFor", { title: job.title })}</h1>
-        <p className="text-xs text-muted-foreground">{t("careers.apply.personalSection.subtitle")}</p>
-      </div>
+      <h1 className="text-2xl font-semibold text-balance wrap-break-word">
+        {t("careers.apply.submittingFor", { title: job.title })}
+      </h1>
 
-      {showChecklist ? (
-        <ApplicationChecklist
-          fullName={fullName}
-          email={email}
-          phone={phone}
-          age={age}
-          currentAddress={currentAddress}
-          facebook={facebook}
-          tiktok={tiktok}
-          linkedin={linkedin}
-          portfolio={portfolio}
-          otherLinks={otherLinks}
-          telegram={telegram}
-          currentPosition={currentPosition}
-          currentCompany={currentCompany}
-          yearsExperience={yearsExperience}
-          currentSalary={currentSalary}
-          expectedSalary={expectedSalary}
-          howHeardAbout={howHeardAbout}
-          availableStartDate={availableStartDate}
-          cvFile={cvFile}
-          coverLetter={coverLetter}
-          customQuestions={job.custom_questions || []}
-          customAnswers={customAnswers}
-          onEdit={() => setShowChecklist(false)}
-          onSubmit={handleSubmit}
-          submitting={applyMutation.isPending}
-        />
-      ) : (
-        <form onSubmit={handleReviewClick} className="space-y-6">
-          <PersonalInformationSection
-            fullName={fullName}
-            setFullName={setFullName}
-            email={email}
-            setEmail={setEmail}
-            phone={phone}
-            setPhone={setPhone}
-            age={age}
-            setAge={setAge}
-            currentAddress={currentAddress}
-            setCurrentAddress={setCurrentAddress}
-            facebook={facebook}
-            setFacebook={setFacebook}
-            tiktok={tiktok}
-            setTiktok={setTiktok}
-            linkedin={linkedin}
-            setLinkedin={setLinkedin}
-            portfolio={portfolio}
-            setPortfolio={setPortfolio}
-            otherLinks={otherLinks}
-            setOtherLinks={setOtherLinks}
-            telegram={telegram}
-            setTelegram={setTelegram}
-          />
+      <ol className="grid grid-cols-4 gap-2">
+        {STEPS.map(({ label }, index) => {
+          const number = index + 1;
+          return (
+            <li key={label}>
+              <button
+                type="button"
+                disabled={number > reached || sending}
+                aria-current={number === step ? "step" : undefined}
+                onClick={() => openStep(number)}
+                className={cn(
+                  "w-full space-y-2 rounded-lg pb-1 text-left text-sm font-medium text-muted-foreground",
+                  number === step && "text-foreground"
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "block h-1 rounded-full bg-secondary transition-colors duration-120",
+                    number <= step && "bg-primary"
+                  )}
+                />
+                <span className="block max-sm:sr-only">
+                  {number}. {t(`careers.apply.steps.${label}`)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
 
-          <ProfessionalInformationSection
-            currentPosition={currentPosition}
-            setCurrentPosition={setCurrentPosition}
-            currentCompany={currentCompany}
-            setCurrentCompany={setCurrentCompany}
-            yearsExperience={yearsExperience}
-            setYearsExperience={setYearsExperience}
-            currentSalary={currentSalary}
-            setCurrentSalary={setCurrentSalary}
-            expectedSalary={expectedSalary}
-            setExpectedSalary={setExpectedSalary}
-            howHeardAbout={howHeardAbout}
-            setHowHeardAbout={setHowHeardAbout}
-            availableStartDate={availableStartDate}
-            setAvailableStartDate={setAvailableStartDate}
-          />
+      <FormProvider {...form}>
+        <form noValidate onSubmit={handleSubmit} className="space-y-6 rounded-xl bg-card p-5 sm:p-6">
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground tabular-nums sm:hidden">
+              {step} / {REVIEW}
+            </p>
+            <h2 ref={heading} tabIndex={-1} className="text-base font-semibold outline-none">
+              {t(`careers.apply.${STEPS[step - 1].title}.title`)}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {t(`careers.apply.${STEPS[step - 1].title}.subtitle`)}
+            </p>
+          </div>
 
-          <AdditionalQuestionsSection
-            customQuestions={job.custom_questions || []}
-            customAnswers={customAnswers}
-            onAnswerChange={handleCustomAnswerChange}
-          />
+          {/* Hidden, not removed: fields that aren't on the page are skipped when the form is checked */}
+          <div hidden={step !== 1} className="space-y-6">
+            <PersonalInformationSection />
+          </div>
+          <div hidden={step !== 2} className="space-y-6">
+            <ProfessionalInformationSection />
+          </div>
+          <div hidden={step !== 3} className="space-y-6">
+            <DocumentsUploadSection />
+            <AdditionalQuestionsSection questions={questions} />
+          </div>
+          {step === REVIEW && (
+            <>
+              <ApplicationChecklist questions={questions} onEdit={openStep} disabled={sending} />
+              {applyMutation.isError && (
+                <Alert variant="destructive">
+                  {applyMutation.error.message || t("careers.apply.validation.submitError")}
+                </Alert>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {t("careers.apply.checklistSection.termsNotice")}
+              </p>
+            </>
+          )}
 
-          <DocumentsUploadSection
-            cvFile={cvFile}
-            setCvFile={setCvFile}
-            coverLetter={coverLetter}
-            setCoverLetter={setCoverLetter}
-          />
-
-          <div className="flex justify-end">
-            <Button type="submit" size="lg" className="w-full sm:w-auto text-xs font-bold uppercase tracking-wider">
-              {t("careers.apply.steps.review")}
+          <div className="flex justify-between gap-3 border-t pt-5">
+            {step > 1 ? (
+              <Button type="button" variant="secondary" disabled={sending} onClick={() => goTo(step - 1)}>
+                {t("common.back")}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {/* A new button for the review, so a double click on "Next" can't send the application */}
+            <Button key={step === REVIEW ? "send" : "next"} type="submit" disabled={sending}>
+              {sending && <Loader2 className="animate-spin" />}
+              {t(
+                step < REVIEW
+                  ? "common.next"
+                  : sending
+                    ? "common.submitting"
+                    : "careers.apply.checklistSection.submitApplication"
+              )}
             </Button>
           </div>
         </form>
-      )}
+      </FormProvider>
     </div>
   );
 }

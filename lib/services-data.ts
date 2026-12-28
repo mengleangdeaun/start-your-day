@@ -20,12 +20,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Our cutting-edge heat insulation materials offer superior thermal resistance, reducing energy consumption and maintaining stable internal temperatures. Engineered for resilience in industrial plants, retail warehouses, and modern commercial offices, they prevent heat transfer, minimize thermal bridging, and significantly lower climate control costs.",
     khLongDesc: "សម្ភារៈអ៊ីសូឡង់កម្តៅដ៏ទំនើបរបស់យើងផ្តល់នូវភាពធន់នឹងកម្ដៅខ្ពស់ កាត់បន្ថយការប្រើប្រាស់ថាមពល និងរក្សាសីតុណ្ហភាពខាងក្នុងឱ្យមានស្ថិរភាព។ រចនាឡើងជាពិសេសសម្រាប់រោងចក្រឧស្សាហកម្ម ឃ្លាំងទំនិញ និងការិយាល័យពាណិជ្ជកម្មទំនើប ដើម្បីទប់ស្កាត់ការបញ្ជូនកម្ដៅ និងកាត់បន្ថយការចំណាយថាមពលបានយ៉ាងប្រសើរ។",
     images: [
-      "/images/heat-isolation/image1.jpg",
-      "/images/heat-isolation/image2.jpg",
-      "/images/heat-isolation/image3.jpg",
-      "/images/heat-isolation/image4.jpg",
-      "/images/heat-isolation/image5.jpg",
-      "/images/heat-isolation/image6.jpg"
+      "/images/heat-isolation/image1.webp",
+      "/images/heat-isolation/image2.webp",
+      "/images/heat-isolation/image3.webp",
+      "/images/heat-isolation/image4.webp",
+      "/images/heat-isolation/image5.webp",
+      "/images/heat-isolation/image6.webp"
     ],
     features: [
       "High thermal resistance (R-value)",
@@ -78,12 +78,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Our advanced roofing solutions combine durable structural designs with maximum weather protection. Able to withstand intense sun, wind uplift, and heavy monsoons, these systems provide long-lasting safety, solar reflectivity, and architectural elegance for large-span industrial and commercial complexes.",
     khLongDesc: "ដំណោះស្រាយប្រព័ន្ធដំបូលដ៏ទំនើបរបស់យើង រួមបញ្ចូលគ្នានូវរចនាសម្ព័ន្ធដ៏រឹងមាំជាមួយនឹងការការពារអាកាសធាតុបានខ្ពស់បំផុត។ មានសមត្ថភាពទប់ទល់នឹងកម្ដៅថ្ងៃខ្លាំង ខ្យល់បក់ខ្លាំង និងភ្លៀងមូសុងខ្លាំង ប្រព័ន្ធទាំងនេះផ្តល់នូវសុវត្ថិភាព ឆ្លុះកម្ដៅថ្ងៃ និងសោភ័ណភាពស្ថាបត្យកម្មសម្រាប់សំណង់ឧស្សាហកម្ម និងពាណិជ្ជកម្មខ្នាតធំ។",
     images: [
-      "/images/roofing/image1.jpg",
-      "/images/roofing/image2.jpg",
-      "/images/roofing/image3.jpg",
-      "/images/roofing/image4.jpg",
-      "/images/roofing/image5.jpg",
-      "/images/roofing/image6.jpg"
+      "/images/roofing/image1.webp",
+      "/images/roofing/image2.webp",
+      "/images/roofing/image3.webp",
+      "/images/roofing/image4.webp",
+      "/images/roofing/image5.webp",
+      "/images/roofing/image6.webp"
     ],
     features: [
       "High wind uplift resistance class",
@@ -136,12 +136,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Our advanced geosystem engineering integrates high-tensile geotextiles, geogrids, and geomembranes to solve civil soil stabilization, erosion control, and earth retention issues. We strengthen soil integrity on hillsides, roads, and foundations to ensure structural stability under intense loads.",
     khLongDesc: "វិស្វកម្មប្រព័ន្ធភូមិសាស្ត្រសំណង់ដ៏ទំនើបរបស់យើង រួមបញ្ចូលគ្នានូវសរសៃភូមិសាស្ត្រ (Geotextiles), សំណាញ់ភូមិសាស្ត្រ (Geogrids) និងស្រទាប់ភូមិសាស្ត្រ (Geomembranes) ដើម្បីដោះស្រាយការទប់លំនឹងដី ការគ្រប់គ្រងសំណឹក និងការរក្សាដី។ យើងពង្រឹងដីនៅលើជម្រាលភ្នំ ផ្លូវថ្នល់ និងគ្រឹះ ដើម្បីធានាបាននូវស្ថិរភាពសំណង់ក្រោមបន្ទុកធ្ងន់ៗ។",
     images: [
-      "/images/geo/image1.jpg",
-      "/images/geo/image2.jpg",
-      "/images/geo/image3.jpg",
-      "/images/geo/image4.jpg",
-      "/images/geo/image5.jpg",
-      "/images/geo/image6.jpg"
+      "/images/geo/image1.webp",
+      "/images/geo/image2.webp",
+      "/images/geo/image3.webp",
+      "/images/geo/image4.webp",
+      "/images/geo/image5.webp",
+      "/images/geo/image6.webp"
     ],
     features: [
       "High-tensile load distribution geosynthetics",
@@ -165,12 +165,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Protecting structures from waterlogged soil is vital. Our subsurface drainage systems collect and channel excess groundwater away from structural footings, retaining walls, and commercial developments, ensuring basement dry-states and preventing foundation displacement.",
     khLongDesc: "ការការពារសំណង់ពីការជ្រាបទឹកពីក្នុងដីគឺសំខាន់ណាស់។ ប្រព័ន្ធបង្ហូរទឹកក្រោមដីរបស់យើងប្រមូល និងបង្វែរទឹកក្រោមដីដែលលើសចេញពីគ្រឹះសំណង់ ជញ្ជាំងទប់ដី និងគម្រោងពាណិជ្ជកម្ម ធានាឱ្យបន្ទប់ក្រោមដីស្ងួតល្អ និងការពារការរអិលគ្រឹះអគារ។",
     images: [
-      "/images/drainage/image1.jpg",
-      "/images/drainage/image2.jpg",
-      "/images/drainage/image3.jpg",
-      "/images/drainage/image4.jpg",
-      "/images/drainage/image5.jpg",
-      "/images/drainage/image6.jpg"
+      "/images/drainage/image1.webp",
+      "/images/drainage/image2.webp",
+      "/images/drainage/image3.webp",
+      "/images/drainage/image4.webp",
+      "/images/drainage/image5.webp",
+      "/images/drainage/image6.webp"
     ],
     features: [
       "High-discharge drainage capacity cell modules",
@@ -194,12 +194,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Supporting modern agribusiness, our agro-envelope systems protect crop systems from environmental hazards. These advanced netting and canopy setups control solar exposure, reduce evaporation loss, block pest threats, and optimize local microclimates for commercial greenhouse farms.",
     khLongDesc: "គាំទ្រដល់អាជីវកម្មកសិកម្មទំនើប ប្រព័ន្ធស្រោបកសិកម្មរបស់យើងការពារដំណាំពីគ្រោះថ្នាក់បរិស្ថាន។ ការរៀបចំសំណាញ់ និងដំបូលគ្របដ៏ទំនើបទាំងនេះគ្រប់គ្រងការប៉ះពន្លឺថ្ងៃ កាត់បន្ថយការបាត់បង់ជាតិទឹក ការពារសត្វល្អិតបំផ្លាញ និងបង្កើនលក្ខខណ្ឌអាកាសធាតុសមស្របសម្រាប់កសិដ្ឋានផ្ទះកញ្ចក់ពាណិជ្ជកម្ម។",
     images: [
-      "/images/agro/image1.jpg",
-      "/images/agro/image2.jpg",
-      "/images/agro/image3.jpg",
-      "/images/agro/image4.jpg",
-      "/images/agro/image5.jpg",
-      "/images/agro/image6.jpg"
+      "/images/agro/image1.webp",
+      "/images/agro/image2.webp",
+      "/images/agro/image3.webp",
+      "/images/agro/image4.webp",
+      "/images/agro/image5.webp",
+      "/images/agro/image6.webp"
     ],
     features: [
       "Optimized UV-filtering shade mesh panels",
@@ -252,12 +252,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Ensuring proper ventilation and air quality is fundamental. Our industrial fans, blower units, and comprehensive HVAC systems maintain optimal air exchange, cooling distribution, and humidity balances in commercial spaces and warehouses.",
     khLongDesc: "ការធានាបាននូវខ្យល់ចេញចូលត្រឹមត្រូវ និងគុណភាពខ្យល់ល្អគឺជារឿងចម្បង។ កង្ហារឧស្សាហកម្ម ម៉ាស៊ីនផ្លុំខ្យល់ និងប្រព័ន្ធ HVAC ដ៏ទូលំទូលាយរបស់យើងរក្សាការផ្លាស់ប្តូរខ្យល់ ការចែកចាយភាពត្រជាក់ និងតុល្យភាពសំណើមនៅក្នុងកន្លែងពាណិជ្ជកម្ម និងឃ្លាំងទំនិញធំៗ។",
     images: [
-      "/images/fan/image1.jpg",
-      "/images/fan/image2.jpg",
-      "/images/fan/image3.jpg",
-      "/images/fan/image4.jpg",
-      "/images/fan/image5.jpg",
-      "/images/fan/image6.jpg"
+      "/images/fan/image1.webp",
+      "/images/fan/image2.webp",
+      "/images/fan/image3.webp",
+      "/images/fan/image4.webp",
+      "/images/fan/image5.webp",
+      "/images/fan/image6.webp"
     ],
     features: [
       "High airflow output cubic capacity (CFM)",
@@ -310,12 +310,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Dry construction technologies offer speed and flexible layouts. We construct high-performance partition drywalls, fire-barrier gypsum structures, and aesthetic suspended ceiling systems that expedite project timelines while delivering thermal and acoustical performance.",
     khLongDesc: "បច្ចេកវិទ្យាសំណង់ស្ងួតផ្តល់នូវភាពរហ័ស និងបត់បែនខ្ពស់ក្នុងការរៀបចំបន្ទប់។ យើងសាងសង់ជញ្ជាំងខណ្ឌបន្ទប់ (Drywall) គុណភាពខ្ពស់ រចនាសម្ព័ន្ធហ្គីបស៊ូមការពារភ្លើង និងប្រព័ន្ធពិដានព្យួរដ៏ស្រស់ស្អាត ដែលជួយពន្លឿនពេលវេលាសាងសង់ ព្រមទាំងផ្តល់នូវអ៊ីសូឡង់កម្ដៅ និងសំឡេងបានយ៉ាងល្អ។",
     images: [
-      "/images/dry-construction/image1.jpg",
-      "/images/dry-construction/image2.jpg",
-      "/images/dry-construction/image3.jpg",
-      "/images/dry-construction/image4.jpg",
-      "/images/dry-construction/image5.jpg",
-      "/images/dry-construction/image6.jpg"
+      "/images/dry-construction/image1.webp",
+      "/images/dry-construction/image2.webp",
+      "/images/dry-construction/image3.webp",
+      "/images/dry-construction/image4.webp",
+      "/images/dry-construction/image5.webp",
+      "/images/dry-construction/image6.webp"
     ],
     features: [
       "Fast, moisture-free drywall assembly",
@@ -339,12 +339,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Preserve and protect building windows and automotive surfaces with premium clear paint protection films (PPF) and solar heat rejection films. High optical clarity protects from deep scratches, solar glare, and UV damage.",
     khLongDesc: "ថែរក្សា និងការពារកញ្ចក់អគារ និងផ្ទៃរថយន្តរបស់អ្នកជាមួយនឹងហ្វីលការពារឆ្កូតគុណភាពខ្ពស់ (PPF) និងហ្វីលការពារកម្ដៅថ្ងៃ។ ភាពថ្លាខ្ពស់ជួយការពារពីការឆ្កូតខ្លាំង ការពារចំណាំងផ្លាតពន្លឺថ្ងៃ និងការខូចខាតដោយសារកាំរស្មី UV។",
     images: [
-      "/images/protective-film/image1.jpg",
-      "/images/protective-film/image2.jpg",
-      "/images/protective-film/image3.jpg",
-      "/images/protective-film/image4.jpg",
-      "/images/protective-film/image5.jpg",
-      "/images/protective-film/image6.jpg"
+      "/images/protective-film/image1.webp",
+      "/images/protective-film/image2.webp",
+      "/images/protective-film/image3.webp",
+      "/images/protective-film/image4.webp",
+      "/images/protective-film/image5.webp",
+      "/images/protective-film/image6.webp"
     ],
     features: [
       "Self-healing surface technology films",
