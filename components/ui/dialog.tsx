@@ -37,7 +37,10 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-scrim duration-200 max-md:opacity-[calc(1-var(--drawer-swipe-progress))] max-md:transition-opacity data-swiping:transition-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-scrim",
+        "md:duration-200 md:data-open:animate-in md:data-open:fade-in-0 md:data-closed:animate-out md:data-closed:fade-out-0",
+        // As long as the sheet's own movement: a shorter fade would end first and turn dark again
+        "max-md:opacity-[calc(1-var(--drawer-swipe-progress))] max-md:transition-opacity max-md:duration-[450ms] max-md:ease-[cubic-bezier(0.32,0.72,0,1)] max-md:data-swiping:duration-0 max-md:data-starting-style:opacity-0 max-md:data-ending-style:opacity-0 max-md:data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
         className
       )}
       {...props}
