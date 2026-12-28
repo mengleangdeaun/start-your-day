@@ -5,6 +5,7 @@ import { Calendar as IconCalendar, X } from "lucide-react";
 import { format, startOfDay, endOfDay, getYear, isSameDay, setMonth, setYear } from "date-fns";
 import { DateRange } from "react-day-picker";
 
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { controlClass } from "@/components/ui/control";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ export function DateRangePicker({
   error,
   showClear = true,
 }: DateRangePickerProps) {
+  const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const [internalRange, setInternalRange] = useState<DateRange | undefined>(value);
   const [selectedMonth, setSelectedMonth] = useState<Date | undefined>(
@@ -225,22 +227,24 @@ export function DateRangePicker({
           </PopoverTrigger>
 
           <PopoverContent
-            className="w-auto p-0"
+            className="max-h-(--available-height) w-auto overflow-y-auto p-0"
             align={align}
+            // A phone has no room above or below the field, so the calendar may cover it
+            collisionAvoidance={isMobile ? { side: "shift" } : undefined}
           >
-            <div className="flex flex-col sm:flex-row">
+            <div className="flex flex-col md:flex-row">
               {/* Left Side: Presets */}
-              <div className="w-full sm:w-36 flex flex-col border-b p-2 sm:border-r sm:border-b-0">
-                <h4 className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
+              <div className="flex w-full flex-col border-b p-2 max-md:w-0 max-md:min-w-full md:w-36 md:border-r md:border-b-0">
+                <h4 className="px-2.5 py-1.5 text-xs max-md:sr-only font-medium text-muted-foreground">
                   Quick select
                 </h4>
-                <div className="space-y-1 max-h-[340px] overflow-y-auto">
+                <div className="no-scrollbar flex gap-1 overflow-x-auto md:max-h-[340px] md:flex-col md:overflow-y-auto">
                   {presets.map((preset) => (
                     <Button
                       key={`${preset.label}-${preset.value}`}
                       variant="ghost"
                       size="sm"
-                      className="w-full justify-start font-normal"
+                      className="justify-start font-normal max-md:bg-muted"
                       onClick={() => handlePresetSelect(preset)}
                     >
                       {preset.label}
@@ -250,7 +254,7 @@ export function DateRangePicker({
               </div>
 
               {/* Right Side: Month/Year Dropdowns + Calendar + Actions */}
-              <div className="w-full sm:w-auto p-4">
+              <div className="w-full p-4 md:w-auto">
                 {/* Month + Year selectors */}
                 <div className="flex items-center gap-2 mb-3 pb-3 border-b border-border">
                   <Select
@@ -311,7 +315,7 @@ export function DateRangePicker({
                 />
 
                 {/* Selected Range Preview */}
-                <div className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs">
+                <div className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs max-md:hidden">
                   <div className="font-medium">Selected range</div>
                   <div className="text-muted-foreground mt-0.5">
                     {internalRange?.from ? (

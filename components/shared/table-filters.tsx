@@ -1,9 +1,17 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectTrigger,
@@ -40,6 +48,7 @@ export function TableFilters({
 }: TableFiltersProps) {
   // Internal local value so the input feels instant while debouncing the API call
   const [localSearch, setLocalSearch] = useState(search ?? "");
+  const [sheetOpen, setSheetOpen] = useState(false);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sync local value when the parent prop changes (e.g. "Clear Filters" resets search to "").
@@ -73,12 +82,27 @@ export function TableFilters({
     };
   }, []);
 
+  const rowsPerPage = onPerPageChange && perPage !== undefined && (
+    <Select value={String(perPage)} onValueChange={(val) => onPerPageChange(Number(val))}>
+      <SelectTrigger className="min-w-18" aria-label="Rows per page">
+        <SelectValue placeholder={String(perPage)} />
+      </SelectTrigger>
+      <SelectContent align="end" side="bottom" className="min-w-18">
+        {perPageOptions.map((opt) => (
+          <SelectItem key={opt} value={String(opt)}>
+            {opt}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+    <div className="flex items-center justify-between gap-2 pb-4 md:flex-wrap md:gap-3">
       {/* Left side: Search & Custom Filter dropdowns */}
-      <div className="flex flex-wrap items-center gap-2 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-wrap">
         {onSearchChange && search !== undefined && (
-          <div className="relative min-w-[200px] max-w-sm flex-1">
+          <div className="relative min-w-0 flex-1 md:max-w-sm md:min-w-[200px]">
             <Input
               className="pr-8"
               aria-label={searchPlaceholder}
@@ -99,39 +123,70 @@ export function TableFilters({
           </div>
         )}
 
-        {/* Custom page-specific filters (e.g. status, categories dropdowns) */}
-        {children}
+        {/* Page-specific filters (e.g. status). Phones get them in a sheet instead. */}
+        <div className="hidden md:contents">
+          {children}
 
-        {/* Clear Filters Button */}
-        {hasActiveFilters && onClearFilters && (
-          <Button
-            variant="ghost"
-            size="default"
-            onClick={onClearFilters}
-            className="text-muted-foreground"
-          >
-            <X />
-            Clear filters
-          </Button>
-        )}
+          {hasActiveFilters && onClearFilters && (
+            <Button
+              variant="ghost"
+              size="default"
+              onClick={onClearFilters}
+              className="text-muted-foreground"
+            >
+              <X />
+              Clear filters
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Right side: Items per page selector */}
-      {onPerPageChange && perPage !== undefined && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground ml-auto shrink-0 select-none">
-          <Select value={String(perPage)} onValueChange={(val) => onPerPageChange(Number(val))}>
-            <SelectTrigger className="min-w-18" aria-label="Rows per page">
-              <SelectValue placeholder={String(perPage)} />
-            </SelectTrigger>
-            <SelectContent align="end" side="bottom" className="min-w-18">
-              {perPageOptions.map((opt) => (
-                <SelectItem key={opt} value={String(opt)}>
-                  {opt}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      {/* Right side: Items per page selector. With no other filter, phones show it here too. */}
+      {rowsPerPage && (
+        <div className={cn("shrink-0", children && "hidden md:block")}>{rowsPerPage}</div>
+      )}
+
+      {children && (
+        <>
+          <Button
+            variant="outline"
+            className="shrink-0 md:hidden"
+            onClick={() => setSheetOpen(true)}
+          >
+            <SlidersHorizontal />
+            Filters
+            {hasActiveFilters && (
+              <span className="size-2 rounded-full bg-primary">
+                <span className="sr-only">(on)</span>
+              </span>
+            )}
+          </Button>
+
+          <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
+            <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0">
+              <DialogHeader className="p-5 pr-12 pb-0">
+                <DialogTitle>Filters</DialogTitle>
+              </DialogHeader>
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5 *:w-full!">
+                {children}
+                {rowsPerPage && (
+                  <div className="flex items-center justify-between gap-3">
+                    Rows per page
+                    {rowsPerPage}
+                  </div>
+                )}
+              </div>
+              <DialogFooter className="flex-row border-t px-5 py-4 *:flex-1">
+                {onClearFilters && (
+                  <Button variant="outline" onClick={onClearFilters} disabled={!hasActiveFilters}>
+                    Clear filters
+                  </Button>
+                )}
+                <Button onClick={() => setSheetOpen(false)}>Show results</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </div>
   );

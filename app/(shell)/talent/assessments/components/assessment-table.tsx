@@ -36,6 +36,7 @@ interface AssessmentTableProps {
   isLoading: boolean;
   isFetching?: boolean;
   canViewResults: boolean;
+  canGrade: boolean;
   canManage: boolean;
   page: number;
   perPage: number;
@@ -63,6 +64,7 @@ export function AssessmentTable({
   isLoading,
   isFetching,
   canViewResults,
+  canGrade,
   canManage,
   page,
   perPage,
@@ -106,6 +108,7 @@ export function AssessmentTable({
             variant: "info",
           };
           const isSubmitted = assessment.status !== "in_progress";
+          const needsGrading = canGrade && assessment.status === "pending_review";
 
           return (
             <TableRow
@@ -159,8 +162,14 @@ export function AssessmentTable({
                 <div className="flex items-center justify-end gap-1">
                   {isSubmitted && (
                     <ActionButton
-                      actionType="view"
-                      tooltip={canViewResults ? "View answers" : "You cannot view results"}
+                      actionType={needsGrading ? "edit" : "view"}
+                      tooltip={
+                        !canViewResults
+                          ? "You cannot view results"
+                          : needsGrading
+                            ? "Grade answers"
+                            : "View answers"
+                      }
                       onClick={() => onOpenResponses(assessment.ulid)}
                       disabled={!canViewResults}
                     />

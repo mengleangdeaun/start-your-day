@@ -39,9 +39,9 @@ export function PdfPreview({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl! w-full h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
-        <DialogHeader className="px-5 py-3 border-b flex flex-row items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-primary" />
+        <DialogHeader className="px-5 py-3 border-b flex flex-row items-center justify-between shrink-0 max-md:flex-col max-md:items-start max-md:gap-3 max-md:pt-5">
+          <div className="flex items-center gap-2 max-md:pr-8">
+            <FileText className="h-4 w-4 shrink-0 text-primary" />
             <DialogTitle className="text-base">
               {title}
             </DialogTitle>
@@ -54,7 +54,7 @@ export function PdfPreview({
               onClick={handleRefresh}
             >
               <RefreshCw />
-              Refresh
+              <span className="max-md:sr-only">Refresh</span>
             </Button>
 
             <a
@@ -64,7 +64,7 @@ export function PdfPreview({
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               <ExternalLink />
-              Open in New Tab
+              <span className="max-md:sr-only">Open in New Tab</span>
             </a>
 
             <a

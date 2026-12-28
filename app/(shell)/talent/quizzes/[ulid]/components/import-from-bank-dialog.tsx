@@ -115,7 +115,7 @@ function BankPicker({
 
   return (
     <>
-      <div className="px-5 pt-5">
+      <div data-base-ui-swipe-ignore className="px-5 pt-5">
         <TableFilters
           search={filters.search}
           onSearchChange={(search) => changeFilter({ search })}
@@ -150,7 +150,7 @@ function BankPicker({
         </TableFilters>
       </div>
 
-      <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-3", isFetching && "opacity-70")}>
+      <div data-base-ui-swipe-ignore className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-3", isFetching && "opacity-70")}>
         {isLoading ? (
           <Loader2 className="mx-auto my-16 size-6 animate-spin text-muted-foreground" />
         ) : error ? (

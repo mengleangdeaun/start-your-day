@@ -268,6 +268,7 @@ export function JobFormDialog({
         </DialogHeader>
 
         <form
+          data-base-ui-swipe-ignore
           onSubmit={handleSubmit(handleFormSubmit, (invalid) =>
             setTab(hasDetailsError(invalid) ? "details" : "description")
           )}

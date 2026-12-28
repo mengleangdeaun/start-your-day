@@ -4,17 +4,21 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { DifficultyBadge } from "../../components/difficulty-badge";
-import { useUpdateAssessmentReview } from "../hooks/use-assessments";
+import { checkPoints } from "../grading";
+import { useGradeAssessment, useUpdateAssessmentReview } from "../hooks/use-assessments";
 import { PassBadge, assessmentStatuses } from "./assessment-table";
 
 interface ResponsesDialogProps {
@@ -33,9 +37,50 @@ export function ResponsesDialog({
   isLoading,
 }: ResponsesDialogProps) {
   const test = details?.data || details;
+  const { user, hasPermission } = useAuth();
+  const gradeAssessment = useGradeAssessment();
+  // What HR typed, by question id. Kept while this test is selected, so closing by accident loses nothing.
+  const [draft, setDraft] = useState<{ testId: typeof testId; points: Record<number, string> }>({
+    testId,
+    points: {},
+  });
+  const typed = draft.testId === testId ? draft.points : {};
+
+  // The rule of the CRM: people who manage assessments, or the one who sent this test
+  const canReview =
+    hasPermission(["manage_assessments", "assign_assessments"]) &&
+    (hasPermission(["manage_assessments", "manage_quizzes"]) ||
+      (test != null && test.created_by === user?.id));
+  const canGrade = canReview && ["pending_review", "completed"].includes(test?.status);
+
+  const written = ((test?.quiz?.questions || []) as any[]).flatMap((question) => {
+    const answer = findAnswer(test, question);
+    if (question.question_type !== "text" || !answer) return [];
+    const id = Number(question.id);
+    const state = checkPoints(typed[id], answer.points_awarded, question.points ?? 1);
+    return [{ id, answer, state }];
+  });
+  const changed = written.filter(({ state }) => state === "changed");
+  const hasWrong = written.some(({ state }) => state === "wrong");
+  const toGrade = written.filter(({ answer }) => answer.points_awarded == null).length;
+
+  const savePoints = () => {
+    if (!testId) return;
+    gradeAssessment.mutate(
+      {
+        id: testId,
+        grades: changed.map(({ id }) => ({ question_id: id, points: Number(typed[id]) })),
+      },
+      { onSuccess: () => setDraft({ testId, points: {} }) }
+    );
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      disablePointerDismissal={changed.length > 0 || hasWrong}
+    >
       <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="border-b p-5 pr-12">
           <DialogTitle>{test?.quiz?.title || "Assessment answers"}</DialogTitle>
@@ -48,7 +93,11 @@ export function ResponsesDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-48 flex-1 space-y-6 overflow-y-auto p-5">
+        <div
+          // Typed points and notes are safe from a drag; people who only read can drag from anywhere
+          data-base-ui-swipe-ignore={canGrade || canReview ? "" : undefined}
+          className="min-h-48 flex-1 space-y-6 overflow-y-auto p-5"
+        >
           {isLoading ? (
             <Loader2 className="mx-auto my-16 size-6 animate-spin text-muted-foreground" />
           ) : !test ? (
@@ -56,15 +105,46 @@ export function ResponsesDialog({
           ) : (
             <>
               <Summary test={test} />
-              <Answers test={test} />
-              <ReviewNote key={test.id} testId={testId} savedNote={test.admin_note || ""} />
+              <Answers
+                test={test}
+                canGrade={canGrade}
+                typed={typed}
+                onType={(id, value) => setDraft({ testId, points: { ...typed, [id]: value } })}
+                disabled={gradeAssessment.isPending}
+              />
+              <ReviewNote
+                key={test.id}
+                testId={testId}
+                savedNote={test.admin_note || ""}
+                canEdit={canReview}
+              />
             </>
           )}
         </div>
+
+        {!isLoading && canGrade && written.length > 0 && (
+          <DialogFooter className="flex-col border-t p-5 sm:items-center sm:justify-between">
+            <p className="text-muted-foreground tabular-nums">
+              {toGrade === 0
+                ? "All written answers have points."
+                : `${toGrade} written ${toGrade === 1 ? "answer" : "answers"} to grade`}
+            </p>
+            <Button
+              onClick={savePoints}
+              disabled={changed.length === 0 || hasWrong || gradeAssessment.isPending}
+            >
+              {gradeAssessment.isPending && <Loader2 className="animate-spin" />}
+              Save points
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
 }
+
+const findAnswer = (test: any, question: any) =>
+  (test.answers || []).find((answer: any) => Number(answer.question_id) === Number(question.id));
 
 function Summary({ test }: { test: any }) {
   const minutes =
@@ -100,7 +180,16 @@ function Summary({ test }: { test: any }) {
   );
 }
 
-function Answers({ test }: { test: any }) {
+interface AnswersProps {
+  test: any;
+  canGrade: boolean;
+  /** Points HR typed but didn't save yet, by question id */
+  typed: Record<number, string>;
+  onType: (questionId: number, value: string) => void;
+  disabled: boolean;
+}
+
+function Answers({ test, canGrade, typed, onType, disabled }: AnswersProps) {
   // `quiz` is the copy the employee was graded on; only very old records use the live quiz
   const questions: any[] = test.quiz?.questions || [];
 
@@ -113,9 +202,7 @@ function Answers({ test }: { test: any }) {
       <h3 className="text-base font-semibold">Answers</h3>
       <ol className="space-y-3">
         {questions.map((question, index) => {
-          const answer = (test.answers || []).find(
-            (ans: any) => Number(ans.question_id) === Number(question.id)
-          );
+          const answer = findAnswer(test, question);
           const chosen: number[] = (answer?.selected_options || []).map(Number);
           const isText = question.question_type === "text";
           const points = question.points ?? 1;
@@ -141,9 +228,24 @@ function Answers({ test }: { test: any }) {
               </div>
 
               {isText ? (
-                <p className="mt-2 wrap-break-word whitespace-pre-line text-muted-foreground">
-                  {answer?.text_answer || "No answer"}
-                </p>
+                <>
+                  <p className="mt-2 wrap-break-word whitespace-pre-line text-muted-foreground">
+                    {answer?.text_answer || "No answer"}
+                  </p>
+                  {canGrade && answer && (
+                    <PointsField
+                      id={`points-${question.id}`}
+                      number={index + 1}
+                      value={typed[Number(question.id)] ?? String(answer.points_awarded ?? "")}
+                      max={points}
+                      isWrong={
+                        checkPoints(typed[Number(question.id)], answer.points_awarded, points) === "wrong"
+                      }
+                      onChange={(value) => onType(Number(question.id), value)}
+                      disabled={disabled}
+                    />
+                  )}
+                </>
               ) : (
                 <ul className="mt-2 space-y-1">
                   {(question.options || []).map((opt: any) => {
@@ -184,7 +286,45 @@ function Answers({ test }: { test: any }) {
   );
 }
 
-/** A written answer has no points until HR grades it in the CRM. */
+interface PointsFieldProps {
+  id: string;
+  number: number;
+  value: string;
+  max: number;
+  isWrong: boolean;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}
+
+function PointsField({ id, number, value, max, isWrong, onChange, disabled }: PointsFieldProps) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <Label htmlFor={id}>
+        Points<span className="sr-only"> for question {number}</span>
+      </Label>
+      {/* Not type="number": scrolling over that changes the points */}
+      <Input
+        id={id}
+        inputMode="decimal"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        aria-invalid={isWrong || undefined}
+        aria-describedby={isWrong ? `${id}-error` : undefined}
+        className="w-20 text-right tabular-nums"
+      />
+      <span className="text-muted-foreground tabular-nums">/ {max}</span>
+      {isWrong && (
+        <p id={`${id}-error`} role="alert" className="text-destructive tabular-nums">
+          0 to {max}, up to 2 decimals.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A written answer has no points until HR grades it. */
 function PointsBadge({ awarded, points }: { awarded: number | null; points: number }) {
   if (awarded == null) return <Badge variant="warning">Not graded</Badge>;
   return (
@@ -197,9 +337,26 @@ function PointsBadge({ awarded, points }: { awarded: number | null; points: numb
   );
 }
 
-function ReviewNote({ testId, savedNote }: { testId: string | number | null; savedNote: string }) {
+interface ReviewNoteProps {
+  testId: string | number | null;
+  savedNote: string;
+  canEdit: boolean;
+}
+
+function ReviewNote({ testId, savedNote, canEdit }: ReviewNoteProps) {
   const [note, setNote] = useState(savedNote);
   const updateReview = useUpdateAssessmentReview();
+
+  if (!canEdit) {
+    return (
+      <section className="space-y-1.5">
+        <h3 className="text-sm font-medium">Review note</h3>
+        <p className="wrap-break-word whitespace-pre-line text-muted-foreground">
+          {savedNote || "No note"}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-1.5">

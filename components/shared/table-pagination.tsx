@@ -16,7 +16,10 @@ interface TablePaginationProps {
   onPageChange: (page: number) => void;
 }
 
-/** Footer of a table panel. Shows nothing when everything fits on one page. */
+/**
+ * Footer of a table panel. Shows nothing when everything fits on one page.
+ * Phones have no room for the page numbers, so they get "Previous, Page 1 of 3, Next".
+ */
 export function TablePagination({
   currentPage,
   lastPage,
@@ -28,17 +31,20 @@ export function TablePagination({
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <span className="text-sm text-muted-foreground tabular-nums">
+      <span className="text-sm text-muted-foreground tabular-nums max-md:hidden">
         Page {currentPage} of {lastPage} · {total.toLocaleString()} {noun}
       </span>
-      <Pagination className="mx-0 w-fit">
-        <PaginationContent>
+      <Pagination className="mx-0 md:w-fit">
+        <PaginationContent className="max-md:w-full max-md:justify-between">
           <PaginationItem>
             <PaginationPrevious
               onClick={() => onPageChange(currentPage - 1)}
               disabled={currentPage === 1}
               className="cursor-pointer select-none"
             />
+          </PaginationItem>
+          <PaginationItem className="text-sm text-muted-foreground tabular-nums md:hidden">
+            Page {currentPage} of {lastPage}
           </PaginationItem>
           <PaginationPages
             currentPage={currentPage}

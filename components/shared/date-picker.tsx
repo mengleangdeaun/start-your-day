@@ -4,6 +4,7 @@ import * as React from "react";
 import { format, parseISO, isValid } from "date-fns";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { controlClass } from "@/components/ui/control";
 import { Calendar } from "@/components/ui/calendar";
@@ -39,6 +40,7 @@ export function DatePicker({
   align = "start",
   allowClear = false,
 }: DatePickerProps) {
+  const isMobile = useIsMobile();
   const [open, setOpen] = React.useState(false);
 
   const parsedDate = React.useMemo(() => {
@@ -93,7 +95,12 @@ export function DatePicker({
           )}
         </PopoverTrigger>
 
-        <PopoverContent className="w-auto p-0" align={align}>
+        <PopoverContent
+          className="max-h-(--available-height) w-auto overflow-y-auto p-0"
+          align={align}
+          // A phone has no room above or below the field, so the calendar may cover it
+          collisionAvoidance={isMobile ? { side: "shift" } : undefined}
+        >
           <Calendar
             mode="single"
             selected={parsedDate}

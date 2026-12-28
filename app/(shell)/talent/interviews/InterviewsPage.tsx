@@ -306,12 +306,12 @@ function InterviewsContent() {
 
       {/* Telegram Modal */}
       <Dialog open={telegramOpen} onOpenChange={setTelegramOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0">
+          <DialogHeader className="border-b p-5 pr-12">
             <DialogTitle>Send Telegram Alert</DialogTitle>
             <DialogDescription>To {selectedInterview?.application?.candidate?.full_name}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div data-base-ui-swipe-ignore className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
             <div className="space-y-1.5">
               <Label htmlFor="telegram-message">Message text</Label>
               <Textarea
@@ -322,7 +322,7 @@ function InterviewsContent() {
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="border-t px-5 py-4">
             <Button variant="outline" onClick={() => setTelegramOpen(false)} disabled={sendTelegramMutation.isPending}>
               Cancel
             </Button>
@@ -336,12 +336,12 @@ function InterviewsContent() {
 
       {/* Email Modal */}
       <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[90svh] flex-col gap-0 p-0">
+          <DialogHeader className="border-b p-5 pr-12">
             <DialogTitle>Send Email Notification</DialogTitle>
             <DialogDescription>To {selectedInterview?.application?.candidate?.full_name}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div data-base-ui-swipe-ignore className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
             <div className="space-y-1.5">
               <Label htmlFor="email-subject">Subject</Label>
               <Input
@@ -360,7 +360,7 @@ function InterviewsContent() {
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="border-t px-5 py-4">
             <Button variant="outline" onClick={() => setEmailOpen(false)} disabled={sendEmailMutation.isPending}>
               Cancel
             </Button>

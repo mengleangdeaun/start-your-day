@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import { format } from "date-fns";
+import { DateRange } from "react-day-picker";
 import { RefreshCcw, Plus } from "lucide-react";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
+import { getThisMonth } from "@/lib/today";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +13,7 @@ import { DeleteModal } from "@/components/shared/delete-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { TableFilters } from "@/components/shared/table-filters";
 import { SearchableSelect } from "@/components/shared/searchable-select";
+import { DateRangePicker } from "@/components/shared/date-range-picker";
 import { AssessmentTable, assessmentStatuses } from "./components/assessment-table";
 import { TablePagination } from "@/components/shared/table-pagination";
 
@@ -59,8 +63,18 @@ function AssessmentsContent() {
   const [statusFilter, setStatusFilter] = useState("");
   const [quizFilter, setQuizFilter] = useState("");
   const [assessmentTypeFilter, setAssessmentTypeFilter] = useState("");
+  const [employeeFilter, setEmployeeFilter] = useState("");
+  // undefined: not picked yet, null: cleared (all dates)
+  const [pickedDates, setPickedDates] = useState<DateRange | null | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+
+  // This month, unless HR looks for something that may be older, such as a test still to grade
+  const looksInAllDates =
+    search.trim() !== "" || employeeFilter !== "" || statusFilter === "pending_review";
+  const defaultDates = looksInAllDates ? undefined : getThisMonth();
+  const dateRange = pickedDates === undefined ? defaultDates : (pickedDates ?? undefined);
+  const formatDay = (date?: Date) => (date ? format(date, "yyyy-MM-dd") : undefined);
 
   // Modal / Selection State
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | number | null>(null);
@@ -78,6 +92,9 @@ function AssessmentsContent() {
     status: statusFilter,
     quiz_id: quizFilter,
     assessment_type_id: assessmentTypeFilter,
+    employee_id: employeeFilter,
+    start_date: formatDay(dateRange?.from),
+    end_date: formatDay(dateRange?.to),
     page,
     per_page: perPage,
   });
@@ -112,6 +129,8 @@ function AssessmentsContent() {
     setStatusFilter("");
     setQuizFilter("");
     setAssessmentTypeFilter("");
+    setEmployeeFilter("");
+    setPickedDates(undefined);
     setPage(1);
   };
 
@@ -169,11 +188,38 @@ function AssessmentsContent() {
           search={search}
           onSearchChange={(val) => { setSearch(val); setPage(1); }}
           searchPlaceholder="Search employee name or ID..."
-          hasActiveFilters={search !== "" || statusFilter !== "" || quizFilter !== "" || assessmentTypeFilter !== ""}
+          hasActiveFilters={
+            [search, statusFilter, quizFilter, assessmentTypeFilter, employeeFilter].some(Boolean) ||
+            pickedDates !== undefined
+          }
           onClearFilters={handleClearFilters}
           perPage={perPage}
           onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
         >
+          <DateRangePicker
+            value={dateRange}
+            onChange={(range) => { setPickedDates(range ?? null); setPage(1); }}
+            placeholder="Assigned on any date"
+            className="w-72 pointer-coarse:w-80"
+          />
+
+          <div className="w-56">
+            <SearchableSelect
+              options={[
+                { value: "", label: "All employees" },
+                ...employees.map((employee: any) => ({
+                  value: String(employee.id),
+                  label: [employee.full_name, employee.employee_id && `(${employee.employee_id})`]
+                    .filter(Boolean)
+                    .join(" "),
+                })),
+              ]}
+              value={employeeFilter}
+              onChange={(val) => { setEmployeeFilter(val); setPage(1); }}
+              searchPlaceholder="Search name or ID..."
+            />
+          </div>
+
           <div className="w-40">
             <SearchableSelect
               options={[
@@ -213,6 +259,7 @@ function AssessmentsContent() {
             isLoading={isLoading}
             isFetching={isFetching}
             canViewResults={canViewResults}
+            canGrade={canManage || canAssign}
             canManage={canManage}
             page={page}
             perPage={perPage}

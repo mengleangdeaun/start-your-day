@@ -199,6 +199,10 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Pulling down in an open window must not reload the page and lose what was typed. */
+  :is(html, body):has([data-slot="dialog-viewport"]) {
+    overscroll-behavior-y: none;
+  }
   body {
     @apply bg-background text-foreground;
   }

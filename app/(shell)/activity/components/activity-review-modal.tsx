@@ -92,7 +92,7 @@ function ReviewForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form data-base-ui-swipe-ignore onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-5 md:grid-cols-2">
         <div className="min-w-0 space-y-3">
           <div className="h-72 overflow-hidden rounded-lg bg-muted">

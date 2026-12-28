@@ -109,7 +109,7 @@ function QuizForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+    <form data-base-ui-swipe-ignore onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
         <div className="space-y-1.5">
           <Label htmlFor="quiz-title">Title *</Label>

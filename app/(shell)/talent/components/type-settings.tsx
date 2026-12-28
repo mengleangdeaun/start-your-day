@@ -346,7 +346,7 @@ function TypeForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form data-base-ui-swipe-ignore onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-1.5">
         <Label htmlFor="type-name">Name *</Label>
         <Input
