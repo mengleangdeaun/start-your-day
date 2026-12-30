@@ -61,7 +61,7 @@ function QuizWorkbench() {
 
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Training & Development" },
     { label: "Quizzes", href: "/talent/quizzes" },
     { label: "Questions" },
   ]);

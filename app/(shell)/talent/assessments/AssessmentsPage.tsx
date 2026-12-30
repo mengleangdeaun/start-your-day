@@ -48,7 +48,7 @@ export default function AssessmentsPage() {
 function AssessmentsContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Training & Development" },
     { label: "Assessments" },
   ]);
 

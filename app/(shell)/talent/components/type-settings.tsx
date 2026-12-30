@@ -90,8 +90,7 @@ export function TypeSettings({
 }: TypeSettingsProps) {
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
-    { label: "Settings" },
+    { label: "HR Settings" },
     { label: title },
   ]);
 
