@@ -11,6 +11,7 @@ import {
   Send,
   Mail,
   Megaphone,
+  UserPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,8 @@ export type ActionType =
   | "link"
   | "message"
   | "send"
-  | "mail";
+  | "mail"
+  | "add-people";
 
 interface ActionButtonProps extends React.ComponentProps<typeof Button> {
   actionType: ActionType;
@@ -54,6 +56,7 @@ const iconMap: Record<ActionType, React.ElementType> = {
   message: MessageSquare,
   send: Send,
   mail: Mail,
+  "add-people": UserPlus,
 };
 
 const defaultTooltipMap: Record<ActionType, string> = {
@@ -69,6 +72,7 @@ const defaultTooltipMap: Record<ActionType, string> = {
   message: "Send message",
   send: "Send alert",
   mail: "Send email",
+  "add-people": "Add people",
 };
 
 export function ActionButton({

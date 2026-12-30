@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Network,
   Settings,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { recordTypes } from "@/app/(shell)/records/records";
@@ -29,6 +30,14 @@ export const dashboardLink = { title: "Dashboard", url: "/dashboard", icon: Layo
 
 /** Daily work first. Pages that are set up once, such as types and policies, go in HR Settings. */
 export const navGroups: NavGroup[] = [
+  {
+    title: "Employees",
+    icon: Users,
+    items: [
+      { title: "Org Chart", url: "/employees/org-chart", permission: ["view_employees", "manage_employees"] },
+      { title: "Staff Notices", url: "/employees/notices", permission: ["view_employees", "manage_employees"] },
+    ],
+  },
   {
     title: "Time & Attendance",
     icon: Clock,
@@ -83,6 +92,7 @@ export const navGroups: NavGroup[] = [
       { title: "Announcements", url: "/announcements", permission: ["manage_announcements"] },
       { title: "Staff Orientation", url: "/staff-orientation", permission: ["view_staff_orientation", "manage_staff_orientation"] },
       { title: "Department Mission", url: "/department-mission", permission: ["view_department_mission", "manage_department_mission"] },
+      { title: "Feedbacks", url: "/feedbacks", permission: ["manage_company_feedbacks"] },
     ],
   },
   {

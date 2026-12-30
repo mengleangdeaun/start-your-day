@@ -87,8 +87,9 @@ export async function getCrmPage<Item>(
 ): Promise<{ success: boolean; data?: { items: Item[]; total: number; last_page: number }; error?: string }> {
   const res = await getCrm(endpoint, fallback);
   if (!res.success) return { success: false, error: res.error };
-  const { data, total, last_page } = res.data;
-  return { success: true, data: { items: data.map(pick), total, last_page } };
+  // Some pages have their numbers inside a "meta" field
+  const { total, last_page } = res.data.meta ?? res.data;
+  return { success: true, data: { items: res.data.data.map(pick), total, last_page } };
 }
 
 type CrmRequest = [method: "POST" | "PUT" | "DELETE", endpoint: string, fallback: string, body?: object | FormData];
