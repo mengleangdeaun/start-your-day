@@ -21,6 +21,7 @@ import {
   stickyActionsClass,
 } from "@/components/ui/table";
 import { ActionButton } from "@/components/shared/action-button";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { TableEmpty } from "@/components/shared/table-empty";
@@ -50,6 +51,7 @@ function LeaveBalancesContent() {
   const thisYear = Number(cambodiaDay().slice(0, 4));
   const [year, setYear] = useState(thisYear);
   const [search, setSearch] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -66,9 +68,9 @@ function LeaveBalancesContent() {
   };
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ["leave-balances", year, search, page, perPage],
+    queryKey: ["leave-balances", year, search, employeeId, page, perPage],
     queryFn: async () => {
-      const res = await getLeaveBalancesAction({ year, search, page, per_page: perPage });
+      const res = await getLeaveBalancesAction({ year, search, employee_id: employeeId, page, per_page: perPage });
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
@@ -102,11 +104,12 @@ function LeaveBalancesContent() {
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search by employee name or ID..."
-          hasActiveFilters={Boolean(search) || year !== thisYear}
-          onClearFilters={() => { setSearch(""); setYear(thisYear); setPage(1); }}
+          hasActiveFilters={Boolean(search || employeeId) || year !== thisYear}
+          onClearFilters={() => { setSearch(""); setEmployeeId(""); setYear(thisYear); setPage(1); }}
           perPage={perPage}
           onPerPageChange={(value) => { setPerPage(value); setPage(1); }}
         >
+          <EmployeeFilter value={employeeId} onChange={(value) => { setEmployeeId(value); setPage(1); }} />
           <div className="w-32">
             <SearchableSelect
               options={yearOptions}
@@ -127,8 +130,8 @@ function LeaveBalancesContent() {
             icon={CalendarDays}
             title={`No leave balances found for ${year}`}
             description={
-              search
-                ? "Check the name or ID, or choose another year."
+              search || employeeId
+                ? "Check the employee, or choose another year."
                 : "Employees without a balance can't request leave in that year."
             }
           />

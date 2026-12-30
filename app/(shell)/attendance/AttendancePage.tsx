@@ -9,7 +9,7 @@ import { format } from "date-fns";
 
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { downloadCsv } from "@/lib/download-csv";
-import { getToday } from "@/lib/today";
+import { getThisMonth, getToday } from "@/lib/today";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -56,18 +56,20 @@ function AttendanceContent() {
 
   // Filters & Pagination State
   const [filters, setFilters] = useState(emptyFilters);
-  // Always set: without dates the CRM counts, and exports, every record there is
-  const [dateRange, setDateRange] = useState<DateRange>(getToday);
+  const [pickedDates, setPickedDates] = useState<DateRange>();
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
+  // Always set: without dates the CRM counts, and exports, every record there is
+  // One employee has few rows a day, so choosing one starts with this month
+  const dateRange = pickedDates ?? (filters.employee_id ? getThisMonth() : getToday());
   const today = formatDay(getToday().from);
   const start_date = dateRange.from ? formatDay(dateRange.from) : today;
   const end_date = dateRange.to ? formatDay(dateRange.to) : start_date;
   const query = { ...filters, start_date, end_date };
 
   const hasActiveFilters =
-    Object.values(filters).some(Boolean) || start_date !== today || end_date !== today;
+    Object.values(filters).some(Boolean) || Boolean(pickedDates);
 
   // Dialog States
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null);
@@ -139,7 +141,7 @@ function AttendanceContent() {
 
   const handleClearFilters = () => {
     setFilters(emptyFilters);
-    setDateRange(getToday());
+    setPickedDates(undefined);
     setPage(1);
   };
 
@@ -191,7 +193,7 @@ function AttendanceContent() {
           }}
           dateRange={dateRange}
           onDateRangeChange={(range) => {
-            setDateRange(range ?? getToday());
+            setPickedDates(range);
             setPage(1);
           }}
           hasActiveFilters={hasActiveFilters}

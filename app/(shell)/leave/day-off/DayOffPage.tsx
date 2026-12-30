@@ -23,6 +23,7 @@ import { ActionButton } from "@/components/shared/action-button";
 import { useChoices } from "@/components/shared/choice-field";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { EmployeeCell } from "@/components/shared/employee-cell";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { TableEmpty } from "@/components/shared/table-empty";
@@ -47,6 +48,7 @@ function DayOffContent() {
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [branchId, setBranchId] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -56,9 +58,9 @@ function DayOffContent() {
 
   const { data: branches = [] } = useChoices("branches");
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ["day-offs", search, branchId, page, perPage],
+    queryKey: ["day-offs", search, employeeId, branchId, page, perPage],
     queryFn: async () => {
-      const res = await getDayOffEmployeesAction({ search, branch_id: branchId, page, per_page: perPage });
+      const res = await getDayOffEmployeesAction({ search, employee_id: employeeId, branch_id: branchId, page, per_page: perPage });
       if (!res.success) throw new Error(res.error);
       return res.data!;
     },
@@ -96,11 +98,12 @@ function DayOffContent() {
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search by employee name or ID..."
-          hasActiveFilters={Boolean(search || branchId)}
-          onClearFilters={() => { setSearch(""); setBranchId(""); setPage(1); }}
+          hasActiveFilters={Boolean(search || employeeId || branchId)}
+          onClearFilters={() => { setSearch(""); setEmployeeId(""); setBranchId(""); setPage(1); }}
           perPage={perPage}
           onPerPageChange={(value) => { setPerPage(value); setPage(1); }}
         >
+          <EmployeeFilter value={employeeId} onChange={(value) => { setEmployeeId(value); setPage(1); }} />
           <div className="w-48">
             <SearchableSelect
               options={[

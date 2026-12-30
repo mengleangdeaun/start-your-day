@@ -5,6 +5,7 @@ import type { LeaveBalancePayload, LeavePolicyPayload, LeaveTypePayload } from "
 
 export interface LeaveRequestFilters {
   search?: string;
+  employee_id?: string;
   status?: string;
   /** The CRM only looks at the dates when both are set */
   start_date?: string;
@@ -49,7 +50,7 @@ export async function exportLeaveRequestsAction(filters: LeaveRequestFilters) {
 export async function getLeaveBalancesAction(filters: {
   year: number;
   search?: string;
-  employee_id?: number;
+  employee_id?: string | number;
   leave_type_id?: number;
   page?: number;
   per_page?: number;

@@ -16,6 +16,8 @@ export interface Choice {
   name: string;
   /** Branches only: a branch is in one section at a time */
   section_id?: number | null;
+  /** Employees only: some CRM addresses want this instead of the id */
+  ulid?: string;
 }
 
 const endpoints: Record<ChoiceKind, string> = {
@@ -38,6 +40,7 @@ export async function getChoicesAction(kind: ChoiceKind) {
       id: row.id,
       name: row.status === "inactive" ? `${name} (inactive)` : name,
       section_id: row.section_id,
+      ulid: kind === "employees" ? row.ulid : undefined,
     };
   });
 }

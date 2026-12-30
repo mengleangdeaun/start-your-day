@@ -16,6 +16,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { DateRangePicker } from "@/components/shared/date-range-picker";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { TableFilters } from "@/components/shared/table-filters";
@@ -49,7 +50,10 @@ function LeaveRequestsContent() {
   const canReview = useAuth().hasPermission("manage_leave_records");
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("pending");
+  const [employeeId, setEmployeeId] = useState("");
+  const [pickedStatus, setPickedStatus] = useState<string>();
+  // Someone who is chosen may have nothing pending
+  const status = pickedStatus ?? (employeeId ? "" : "pending");
   const [dateRange, setDateRange] = useState<DateRange>();
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -61,6 +65,7 @@ function LeaveRequestsContent() {
 
   const filters = {
     search,
+    employee_id: employeeId,
     status,
     start_date: formatDay(dateRange?.from),
     end_date: formatDay(dateRange?.to),
@@ -154,16 +159,18 @@ function LeaveRequestsContent() {
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search by employee name or ID..."
-          hasActiveFilters={Boolean(search || dateRange) || status !== "pending"}
+          hasActiveFilters={Boolean(search || employeeId || dateRange) || status !== "pending"}
           onClearFilters={() => {
             setSearch("");
-            setStatus("pending");
+            setEmployeeId("");
+            setPickedStatus(undefined);
             setDateRange(undefined);
             setPage(1);
           }}
           perPage={perPage}
           onPerPageChange={(value) => { setPerPage(value); setPage(1); }}
         >
+          <EmployeeFilter value={employeeId} onChange={(value) => { setEmployeeId(value); setPage(1); }} />
           <DateRangePicker
             value={dateRange}
             onChange={(range) => { setDateRange(range); setPage(1); }}
@@ -174,7 +181,7 @@ function LeaveRequestsContent() {
             <SearchableSelect
               options={[{ value: "", label: "All statuses" }, ...leaveStatusOptions]}
               value={status}
-              onChange={(value) => { setStatus(value); setPage(1); }}
+              onChange={(value) => { setPickedStatus(value); setPage(1); }}
               placeholder="All statuses"
             />
           </div>

@@ -15,6 +15,8 @@ export function useChoices(kind: ChoiceKind) {
       if (!res.success) throw new Error(res.error);
       return res.data ?? [];
     },
+    // Many pages use the same lists, and saving one loads it again
+    staleTime: 5 * 60 * 1000,
   });
 }
 

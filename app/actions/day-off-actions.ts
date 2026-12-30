@@ -30,6 +30,7 @@ const toPattern = (row: Row, days: string[] | null) => ({
 
 export async function getDayOffEmployeesAction(filters: {
   search?: string;
+  employee_id?: string;
   branch_id?: string;
   page: number;
   per_page: number;
@@ -58,6 +59,7 @@ export async function removeDayOffAction(id: number) {
 
 export async function getDayOffRequestsAction(filters: {
   search?: string;
+  employee_id?: string;
   status?: string;
   page: number;
   per_page: number;
