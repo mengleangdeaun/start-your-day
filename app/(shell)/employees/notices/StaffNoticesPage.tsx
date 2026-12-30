@@ -33,6 +33,7 @@ import { DatePicker } from "@/components/shared/date-picker";
 import { DateRangePicker } from "@/components/shared/date-range-picker";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { EmployeeCell } from "@/components/shared/employee-cell";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import { DialogForm, DialogFormProps, FormDialog, TextField } from "@/components/shared/form-dialog";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { SearchableSelect } from "@/components/shared/searchable-select";
@@ -65,6 +66,7 @@ function StaffNoticesContent() {
   const canManage = useAuth().hasPermission("manage_employees");
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [type, setType] = useState("");
   const [branchId, setBranchId] = useState("");
   const [dates, setDates] = useState<DateRange>();
@@ -76,6 +78,7 @@ function StaffNoticesContent() {
 
   const filters = {
     search,
+    employee_id: employeeId,
     type,
     branch_id: branchId,
     start_date: toDay(dates?.from),
@@ -157,11 +160,12 @@ function StaffNoticesContent() {
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search by employee name or ID..."
-          hasActiveFilters={Boolean(search || type || branchId || dates?.from)}
-          onClearFilters={() => { setSearch(""); setType(""); setBranchId(""); setDates(undefined); setPage(1); }}
+          hasActiveFilters={Boolean(search || employeeId || type || branchId || dates?.from)}
+          onClearFilters={() => { setSearch(""); setEmployeeId(""); setType(""); setBranchId(""); setDates(undefined); setPage(1); }}
           perPage={perPage}
           onPerPageChange={(value) => { setPerPage(value); setPage(1); }}
         >
+          <EmployeeFilter value={employeeId} onChange={(value) => { setEmployeeId(value); setPage(1); }} />
           <div className="w-36">
             <SearchableSelect
               options={[{ value: "", label: "All kinds" }, ...noticeTypeOptions]}

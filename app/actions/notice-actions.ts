@@ -5,6 +5,7 @@ import type { StaffNotice, StaffNoticePayload } from "@/app/(shell)/employees/no
 
 interface NoticeFilters {
   search?: string;
+  employee_id?: string;
   type?: string;
   branch_id?: string;
   start_date?: string;

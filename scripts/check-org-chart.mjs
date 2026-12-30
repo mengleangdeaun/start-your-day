@@ -25,6 +25,12 @@ assert.deepEqual([...findInChart(chart, "siem")].sort(), [1, 2, 3]);
 assert.deepEqual([...findInChart(chart, "SC-5")], [5]);
 assert.equal(findInChart(chart, "nobody").size, 0);
 
+// One chosen person: everyone above, and the team below, but not the team's team
+assert.deepEqual([...findInChart(chart, "", 2)].sort(), [1, 2, 3]);
+assert.deepEqual([...findInChart(chart, "", 5)], [5]);
+assert.deepEqual([...findInChart(buildChart([person(1, "A"), person(2, "B", [1]), person(3, "C", [2])]), "", 1)].sort(), [1, 2]);
+assert.equal(findInChart(chart, "worker", 1).size, 0); // the search counts as well
+
 // People who manage each other still show, and nothing runs forever
 const loop = buildChart([person(1, "A", [2]), person(2, "B", [1]), person(3, "C", [2])]);
 assert.equal(names(loop.top), "A");

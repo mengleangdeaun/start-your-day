@@ -26,6 +26,7 @@ import { ActionButton } from "@/components/shared/action-button";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { EmployeeCell } from "@/components/shared/employee-cell";
 import { FormDialog } from "@/components/shared/form-dialog";
+import { EmployeeSelect } from "@/components/shared/employee-filter";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { TableEmpty } from "@/components/shared/table-empty";
@@ -65,6 +66,7 @@ function RecordsContent({ slug, type }: { slug: RecordSlug; type: RecordType }) 
   const { badge, followUp } = type;
 
   const [search, setSearch] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [badgeFilter, setBadgeFilter] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -94,9 +96,22 @@ function RecordsContent({ slug, type }: { slug: RecordSlug; type: RecordType }) 
     Boolean(followUp?.isDue(record, today)) &&
     (followUp?.action === "apply" || (canDeactivate && Boolean(findActive(record))));
 
+  // From the records themselves, so that people who left are in it too
+  const employeeOptions = [
+    ...new Map(
+      (data ?? []).map((record) => [
+        String(record.employee_id),
+        [record.employee?.full_name || "Unknown employee", employeeNumber(record)].filter(Boolean).join(" · "),
+      ])
+    ),
+  ]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
   const term = search.trim().toLowerCase();
   const records = (data ?? []).filter(
     (record) =>
+      (!employeeId || String(record.employee_id) === employeeId) &&
       (!badgeFilter || record[badge!.field] === badgeFilter) &&
       `${record.employee?.full_name} ${employeeNumber(record)}`.toLowerCase().includes(term)
   );
@@ -108,8 +123,8 @@ function RecordsContent({ slug, type }: { slug: RecordSlug; type: RecordType }) 
   // A promotion also makes a salary movement, and both can change the employee
   const refresh = () =>
     Promise.all(
-      ["records", "active-employees-compact", "employee-job"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] })
+      [["records"], ["active-employees-compact"], ["employee-job"], ["choices", "employees"]].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey })
       )
     );
 
@@ -174,11 +189,16 @@ function RecordsContent({ slug, type }: { slug: RecordSlug; type: RecordType }) 
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search by employee name or ID..."
-          hasActiveFilters={Boolean(search || badgeFilter)}
-          onClearFilters={() => { setSearch(""); setBadgeFilter(""); setPage(1); }}
+          hasActiveFilters={Boolean(search || employeeId || badgeFilter)}
+          onClearFilters={() => { setSearch(""); setEmployeeId(""); setBadgeFilter(""); setPage(1); }}
           perPage={perPage}
           onPerPageChange={(value) => { setPerPage(value); setPage(1); }}
         >
+          <EmployeeSelect
+            options={employeeOptions}
+            value={employeeId}
+            onChange={(value) => { setEmployeeId(value); setPage(1); }}
+          />
           {badge && (
             <div className="w-40">
               <SearchableSelect
@@ -200,7 +220,7 @@ function RecordsContent({ slug, type }: { slug: RecordSlug; type: RecordType }) 
         ) : records.length === 0 ? (
           <TableEmpty
             title={`No ${nounPlural} found`}
-            description={term || badgeFilter ? "Try another search or filter." : undefined}
+            description={term || employeeId || badgeFilter ? "Try another search or filter." : undefined}
           />
         ) : (
           <Table>

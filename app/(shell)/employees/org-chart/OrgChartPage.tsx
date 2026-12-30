@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ActionButton } from "@/components/shared/action-button";
 import { EmployeeAvatar } from "@/components/shared/employee-avatar";
+import { EmployeeSelect } from "@/components/shared/employee-filter";
 import { DialogForm, DialogFormProps, FormDialog } from "@/components/shared/form-dialog";
 import { MultiSelect } from "@/components/shared/multi-select";
 import { PermissionGuard } from "@/components/shared/permission-guard";
@@ -46,6 +47,7 @@ function OrgChartContent() {
   const canManage = useAuth().hasPermission("manage_employees");
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [personId, setPersonId] = useState("");
   // Teams at the top start open, the others closed
   const [toggled, setToggled] = useState<ReadonlySet<number>>(new Set());
   const [selected, setSelected] = useState<{ person: Person; manager: Person | null } | null>(null);
@@ -61,7 +63,7 @@ function OrgChartContent() {
     },
   });
   const chart = useMemo(() => buildChart(data ?? []), [data]);
-  const found = useMemo(() => findInChart(chart, search), [chart, search]);
+  const found = useMemo(() => findInChart(chart, search, Number(personId)), [chart, search, personId]);
   const shown = (people: Person[]) => (found ? people.filter(({ id }) => found.has(id)) : people);
   const top = shown(chart.top);
   const alone = shown(chart.alone);
@@ -118,9 +120,11 @@ function OrgChartContent() {
           search={search}
           onSearchChange={setSearch}
           searchPlaceholder="Search by name, ID, job or branch..."
-          hasActiveFilters={Boolean(search)}
-          onClearFilters={() => setSearch("")}
-        />
+          hasActiveFilters={Boolean(search || personId)}
+          onClearFilters={() => { setSearch(""); setPersonId(""); }}
+        >
+          <EmployeeSelect options={toOptions(chart.people)} value={personId} onChange={setPersonId} />
+        </TableFilters>
 
         {error ? (
           <Alert variant="destructive">{error.message}</Alert>

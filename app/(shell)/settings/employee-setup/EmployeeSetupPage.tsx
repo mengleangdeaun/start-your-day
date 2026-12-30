@@ -24,6 +24,7 @@ import { ActionButton } from "@/components/shared/action-button";
 import { ChoiceField } from "@/components/shared/choice-field";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { EmployeeCell } from "@/components/shared/employee-cell";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import {
   CheckField,
   DialogForm,
@@ -64,6 +65,7 @@ function EmployeeSetupContent() {
 
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [employeeUlid, setEmployeeUlid] = useState("");
   const [status, setStatus] = useState("active");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -72,9 +74,9 @@ function EmployeeSetupContent() {
   const [isPhoneOpen, setIsPhoneOpen] = useState(false);
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ["employee-setup", search, status, page, perPage],
+    queryKey: ["employee-setup", search, employeeUlid, status, page, perPage],
     queryFn: async () => {
-      const res = await getEmployeeSetupsAction({ search, status, page, per_page: perPage });
+      const res = await getEmployeeSetupsAction({ search, employee_id: employeeUlid, status, page, per_page: perPage });
       if (!res.success) throw new Error(res.error);
       return res.data!;
     },
@@ -91,6 +93,8 @@ function EmployeeSetupContent() {
     onSuccess: () => {
       toast.success("Changes saved");
       setIsFormOpen(false);
+      // Someone may be active or inactive now
+      queryClient.invalidateQueries({ queryKey: ["choices", "employees"] });
     },
     onError: (err) => toast.error(err.message),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["employee-setup"] }),
@@ -127,11 +131,16 @@ function EmployeeSetupContent() {
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search by employee name or ID..."
-          hasActiveFilters={Boolean(search) || status !== "active"}
-          onClearFilters={() => { setSearch(""); setStatus("active"); setPage(1); }}
+          hasActiveFilters={Boolean(search || employeeUlid) || status !== "active"}
+          onClearFilters={() => { setSearch(""); setEmployeeUlid(""); setStatus("active"); setPage(1); }}
           perPage={perPage}
           onPerPageChange={(value) => { setPerPage(value); setPage(1); }}
         >
+          <EmployeeFilter
+            by="ulid"
+            value={employeeUlid}
+            onChange={(value) => { setEmployeeUlid(value); setPage(1); }}
+          />
           <div className="w-40">
             <SearchableSelect
               options={statusOptions}

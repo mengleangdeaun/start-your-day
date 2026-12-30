@@ -56,10 +56,13 @@ export function buildChart(list: Person[]) {
 }
 export type Chart = ReturnType<typeof buildChart>;
 
-/** The people that match, with everyone above them so that their place is clear. Null without a search. */
-export function findInChart({ people, managersOf }: Chart, search: string) {
+/**
+ * The people that match, with everyone above them so that their place is clear. Null without a filter.
+ * One chosen person also comes with their team.
+ */
+export function findInChart({ people, managersOf, teams }: Chart, search: string, personId?: number) {
   const text = search.trim().toLowerCase();
-  if (!text) return null;
+  if (!text && !personId) return null;
 
   const found = new Set<number>();
   const add = (person: Person) => {
@@ -67,8 +70,11 @@ export function findInChart({ people, managersOf }: Chart, search: string) {
     found.add(person.id);
     managersOf(person).forEach(add);
   };
-  for (const person of people)
+  for (const person of people) {
+    if (personId && person.id !== personId) continue;
     if ([person.full_name, person.employee_id, person.designation, person.branch].some((value) => value.toLowerCase().includes(text)))
       add(person);
+  }
+  if (personId && found.size) teams.get(personId)?.forEach(({ id }) => found.add(id));
   return found;
 }

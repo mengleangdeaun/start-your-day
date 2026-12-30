@@ -8,6 +8,8 @@ const toChoice = (row?: { id: number; name?: string; full_name?: string } | null
 
 export async function getEmployeeSetupsAction(filters: {
   search?: string;
+  /** The ulid, not the id */
+  employee_id?: string;
   status?: string;
   page: number;
   per_page: number;
