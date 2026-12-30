@@ -29,7 +29,7 @@ import { getDepartmentsAction } from "@/app/actions/training-actions";
 
 export default function TrainingResourcesPage() {
   return (
-    <PermissionGuard permission="view_training_resources">
+    <PermissionGuard permission={["view_training_resources", "manage_training_resources"]}>
       <TrainingResourcesPageContent />
     </PermissionGuard>
   );
@@ -38,7 +38,7 @@ export default function TrainingResourcesPage() {
 function TrainingResourcesPageContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Learning" },
+    { label: "Training & Development" },
     { label: "Training Resources" },
   ]);
 

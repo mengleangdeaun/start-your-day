@@ -13,6 +13,7 @@ import {
   TableCell,
   stickyActionsClass,
 } from "@/components/ui/table";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { interviewStatusConfig } from "../../candidates/types";
 
@@ -41,6 +42,8 @@ export function InterviewTable({
   onEdit,
   onDelete,
 }: InterviewTableProps) {
+  const canManage = useAuth().hasPermission("manage_interviews");
+
   if (isLoading && interviews.length === 0) {
     return <TableLoading columns={7} rows={5} />;
   }
@@ -65,7 +68,9 @@ export function InterviewTable({
           <TableHead>Date & location</TableHead>
           <TableHead>Interviewers</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className={cn("text-right", stickyActionsClass)}>Actions</TableHead>
+          {canManage && (
+            <TableHead className={cn("text-right", stickyActionsClass)}>Actions</TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -123,35 +128,37 @@ export function InterviewTable({
                   {status?.label ?? interview.status}
                 </Badge>
               </TableCell>
-              <TableCell className={stickyActionsClass}>
-                <div className="flex items-center justify-end gap-1">
-                  <ActionButton
-                    actionType="message"
-                    tooltip="Submit Feedback"
-                    onClick={() => onOpenFeedback(interview)}
-                  />
-                  <ActionButton
-                    actionType="send"
-                    tooltip="Send Telegram Message"
-                    onClick={() => onSendTelegram(interview)}
-                  />
-                  <ActionButton
-                    actionType="mail"
-                    tooltip="Send Email"
-                    onClick={() => onSendEmail(interview)}
-                  />
-                  <ActionButton
-                    actionType="edit"
-                    tooltip="Edit / Reschedule"
-                    onClick={() => onEdit(interview)}
-                  />
-                  <ActionButton
-                    actionType="delete"
-                    tooltip="Delete Interview"
-                    onClick={() => onDelete(interview)}
-                  />
-                </div>
-              </TableCell>
+              {canManage && (
+                <TableCell className={stickyActionsClass}>
+                  <div className="flex items-center justify-end gap-1">
+                    <ActionButton
+                      actionType="message"
+                      tooltip="Submit Feedback"
+                      onClick={() => onOpenFeedback(interview)}
+                    />
+                    <ActionButton
+                      actionType="send"
+                      tooltip="Send Telegram Message"
+                      onClick={() => onSendTelegram(interview)}
+                    />
+                    <ActionButton
+                      actionType="mail"
+                      tooltip="Send Email"
+                      onClick={() => onSendEmail(interview)}
+                    />
+                    <ActionButton
+                      actionType="edit"
+                      tooltip="Edit / Reschedule"
+                      onClick={() => onEdit(interview)}
+                    />
+                    <ActionButton
+                      actionType="delete"
+                      tooltip="Delete Interview"
+                      onClick={() => onDelete(interview)}
+                    />
+                  </div>
+                </TableCell>
+              )}
             </TableRow>
           );
         })}

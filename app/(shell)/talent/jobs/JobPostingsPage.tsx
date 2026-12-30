@@ -31,7 +31,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 export default function JobPostingsPage() {
   return (
-    <PermissionGuard permission="view_job_postings">
+    <PermissionGuard permission={["view_job_postings", "manage_job_postings"]}>
       <JobPostingsContent />
     </PermissionGuard>
   );
@@ -43,7 +43,7 @@ function JobPostingsContent() {
 
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Recruitment" },
     { label: "Job Postings" },
   ]);
 

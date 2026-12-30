@@ -11,7 +11,7 @@ import { TypeSettings } from "../components/type-settings";
 
 export default function JobCategoriesPage() {
   return (
-    <PermissionGuard permission="view_job_categories">
+    <PermissionGuard permission={["view_job_categories", "manage_job_categories"]}>
       <TypeSettings
         title="Job Categories"
         description="Groups for job postings, such as Sales or Software engineering."
