@@ -6,6 +6,7 @@ import {
   GraduationCap,
   IdCard,
   LayoutDashboard,
+  Network,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +43,9 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: "Requests", url: "/leave/requests", permission: ["manage_leave_records", "view_leave_balances"] },
       { title: "Balances", url: "/leave/balances", permission: ["view_leave_balances", "manage_leave_allocations"] },
+      { title: "Day Off", url: "/leave/day-off", permission: ["manage_day_offs"] },
+      { title: "Day Off Requests", url: "/leave/day-off-requests", permission: ["manage_day_offs"] },
+      { title: "Holidays", url: "/leave/holidays", permission: ["manage_holidays"] },
     ],
   },
   {
@@ -82,11 +86,29 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: "Organization",
+    icon: Network,
+    items: [
+      { title: "Branches", url: "/organization/branches", permission: ["manage_branches"] },
+      { title: "Departments", url: "/organization/departments", permission: ["manage_departments"] },
+      { title: "Designations", url: "/organization/designations", permission: ["manage_designations"] },
+      { title: "Sections", url: "/organization/sections", permission: ["manage_departments"] },
+      { title: "Business Units", url: "/organization/business-units", permission: ["manage_branches"] },
+    ],
+  },
+  {
     title: "HR Settings",
     icon: Settings,
     items: [
       { title: "Leave Types", url: "/leave/types", permission: ["manage_leave_types"] },
       { title: "Leave Policies", url: "/leave/policies", permission: ["manage_leave_policies"] },
+      { title: "Employee Setup", url: "/settings/employee-setup", permission: ["manage_employee_config"] },
+      { title: "Working Shifts", url: "/settings/working-shifts", permission: ["manage_working_shifts"] },
+      { title: "Attendance Policies", url: "/settings/attendance-policies", permission: ["manage_attendance_policies"] },
+      { title: "Attendance Reasons", url: "/settings/attendance-reasons", permission: ["manage_attendance_policies"] },
+      { title: "Branch QR Codes", url: "/settings/branch-qr", permission: ["manage_branch_qr"] },
+      { title: "Document Types", url: "/settings/document-types", permission: ["manage_document_types"] },
+      { title: "Award Types", url: "/settings/award-types", permission: ["manage_award_types"] },
       { title: "Job Categories", url: "/talent/categories", permission: ["view_job_categories", "manage_job_categories"] },
       { title: "Quiz Types", url: "/talent/quiz-types", permission: ["view_quizzes", "manage_quizzes"] },
       { title: "Assessment Types", url: "/talent/assessment-types", permission: ["view_assessments", "manage_assessments"] },
