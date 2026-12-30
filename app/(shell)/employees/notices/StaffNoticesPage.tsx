@@ -60,7 +60,7 @@ export default function StaffNoticesPage() {
 }
 
 function StaffNoticesContent() {
-  useBreadcrumbs([{ label: "Home", href: "/" }, { label: "Employees" }, { label: "Staff Notices" }]);
+  useBreadcrumbs([{ label: "Home", href: "/" }, { label: "Employee Records" }, { label: "Staff Notices" }]);
 
   const canManage = useAuth().hasPermission("manage_employees");
   const queryClient = useQueryClient();

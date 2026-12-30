@@ -41,7 +41,7 @@ const toOptions = (people: Person[]) =>
   }));
 
 function OrgChartContent() {
-  useBreadcrumbs([{ label: "Home", href: "/" }, { label: "Employees" }, { label: "Org Chart" }]);
+  useBreadcrumbs([{ label: "Home", href: "/" }, { label: "Organization" }, { label: "Org Chart" }]);
 
   const canManage = useAuth().hasPermission("manage_employees");
   const queryClient = useQueryClient();

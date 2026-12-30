@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Network,
   Settings,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { recordTypes } from "@/app/(shell)/records/records";
@@ -31,14 +30,6 @@ export const dashboardLink = { title: "Dashboard", url: "/dashboard", icon: Layo
 /** Daily work first. Pages that are set up once, such as types and policies, go in HR Settings. */
 export const navGroups: NavGroup[] = [
   {
-    title: "Employees",
-    icon: Users,
-    items: [
-      { title: "Org Chart", url: "/employees/org-chart", permission: ["view_employees", "manage_employees"] },
-      { title: "Staff Notices", url: "/employees/notices", permission: ["view_employees", "manage_employees"] },
-    ],
-  },
-  {
     title: "Time & Attendance",
     icon: Clock,
     items: [
@@ -60,11 +51,14 @@ export const navGroups: NavGroup[] = [
   {
     title: "Employee Records",
     icon: IdCard,
-    items: Object.entries(recordTypes).map(([slug, { title, permission }]) => ({
-      title,
-      url: `/records/${slug}`,
-      permission: [permission],
-    })),
+    items: [
+      ...Object.entries(recordTypes).map(([slug, { title, permission }]) => ({
+        title,
+        url: `/records/${slug}`,
+        permission: [permission],
+      })),
+      { title: "Staff Notices", url: "/employees/notices", permission: ["view_employees", "manage_employees"] },
+    ],
   },
   {
     title: "Recruitment",
@@ -99,6 +93,7 @@ export const navGroups: NavGroup[] = [
     title: "Organization",
     icon: Network,
     items: [
+      { title: "Org Chart", url: "/employees/org-chart", permission: ["view_employees", "manage_employees"] },
       { title: "Branches", url: "/organization/branches", permission: ["manage_branches"] },
       { title: "Departments", url: "/organization/departments", permission: ["manage_departments"] },
       { title: "Designations", url: "/organization/designations", permission: ["manage_designations"] },
