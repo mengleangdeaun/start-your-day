@@ -49,12 +49,12 @@ export const servicesData: ServiceItem[] = [
     longDesc: "Designed to meet complex acoustic demands, our sound insulation systems absorb sound vibrations and block noise transmission. From commercial recording studios and workspaces to massive manufacturing facilities, we deliver acoustic comfort by containing indoor noise pollution and dampening mechanical vibrations.",
     khLongDesc: "រចនាឡើងដើម្បីឆ្លើយតបទៅនឹងតម្រូវការសូរស័ព្ទដ៏ស្មុគស្មាញ ប្រព័ន្ធអ៊ីសូឡង់សំឡេងរបស់យើងស្រូបទាញរំញ័រ និងរារាំងការបញ្ជូនសំឡេងរំខាន។ ចាប់ពីស្ទូឌីយ៉ូថតសំឡេង និងកន្លែងធ្វើការរហូតដល់រោងចក្រផលិតខ្នាតធំ យើងផ្តល់ជូននូវភាពស្ងប់ស្ងាត់ដោយការទប់ស្កាត់ការបំពុលសំឡេង និងកាត់បន្ថយរំញ័រគ្រឿងម៉ាស៊ីន។",
     images: [
-      "/images/sound-isolation/image1.jpg",
-      "/images/sound-isolation/image2.jpg",
-      "/images/sound-isolation/image3.jpg",
-      "/images/sound-isolation/image4.jpg",
-      "/images/sound-isolation/image5.jpg",
-      "/images/sound-isolation/image6.jpg"
+      "/images/sound-isolation/image1.webp",
+      "/images/sound-isolation/image2.webp",
+      "/images/sound-isolation/image3.webp",
+      "/images/sound-isolation/image4.webp",
+      "/images/sound-isolation/image5.webp",
+      "/images/sound-isolation/image6.webp"
     ],
     features: [
       "Outstanding sound absorption coefficient",
