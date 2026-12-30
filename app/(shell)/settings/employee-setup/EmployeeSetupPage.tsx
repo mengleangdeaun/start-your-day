@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCcw, Smartphone, Users } from "lucide-react";
+import { FileDown, Loader2, RefreshCcw, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
@@ -11,6 +11,7 @@ import { PageHeaderComposed } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableHeader,
@@ -45,11 +46,19 @@ import {
 } from "@/app/actions/employee-setup-actions";
 
 import { EmployeeSetup, EmployeeSetupPayload } from "./employee-setup";
+import { downloadLoginPdf, LoginCode } from "./login-code";
 
 const statusOptions = [
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
-  { value: "", label: "All employees" },
+  { value: "", label: "Any status" },
+];
+
+const sortOptions = [
+  { value: "full_name asc", label: "Name A–Z" },
+  { value: "full_name desc", label: "Name Z–A" },
+  { value: "employee_id asc", label: "Employee ID" },
+  { value: "created_at desc", label: "Newest first" },
 ];
 
 export default function EmployeeSetupPage() {
@@ -67,16 +76,28 @@ function EmployeeSetupContent() {
   const [search, setSearch] = useState("");
   const [employeeUlid, setEmployeeUlid] = useState("");
   const [status, setStatus] = useState("active");
+  const [sort, setSort] = useState(sortOptions[0].value);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [selected, setSelected] = useState<EmployeeSetup | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPhoneOpen, setIsPhoneOpen] = useState(false);
+  const [isCodeOpen, setIsCodeOpen] = useState(false);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ["employee-setup", search, employeeUlid, status, page, perPage],
+    queryKey: ["employee-setup", search, employeeUlid, status, sort, page, perPage],
     queryFn: async () => {
-      const res = await getEmployeeSetupsAction({ search, employee_id: employeeUlid, status, page, per_page: perPage });
+      const [sort_by, sort_direction] = sort.split(" ");
+      const res = await getEmployeeSetupsAction({
+        search,
+        employee_id: employeeUlid,
+        status,
+        sort_by,
+        sort_direction,
+        page,
+        per_page: perPage,
+      });
       if (!res.success) throw new Error(res.error);
       return res.data!;
     },
@@ -113,16 +134,50 @@ function EmployeeSetupContent() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["employee-setup"] }),
   });
 
+  // Only people that are on the screen, so that no one is forgotten on another page
+  const chosen = employees.filter(({ ulid }) => ticked.has(ulid));
+  const tick = (ulids: string[], on: boolean) =>
+    setTicked((prev) => {
+      const next = new Set(prev);
+      for (const ulid of ulids) if (on) next.add(ulid); else next.delete(ulid);
+      return next;
+    });
+
+  const downloadAll = useMutation({
+    mutationFn: async () => {
+      for (const [index, employee] of chosen.entries()) {
+        toast.loading(`Making PDF ${index + 1} of ${chosen.length}...`, { id: "login-pdfs" });
+        await downloadLoginPdf(employee);
+        // If a later one fails, only the missing ones are still ticked
+        tick([employee.ulid], false);
+        // Browsers drop downloads that come too fast
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      return chosen.length;
+    },
+    onSuccess: (count) =>
+      toast.success(count === 1 ? "1 PDF downloaded" : `${count} PDFs downloaded`, { id: "login-pdfs" }),
+    onError: (err) => toast.error(err.message, { id: "login-pdfs" }),
+  });
+
   return (
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
         title="Employee Setup"
-        description="The shift, attendance policy, manager and phone of each employee."
+        description="The shift, attendance policy, manager, phone and login QR code of each employee."
         actions={
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-            <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
-            Refresh
-          </Button>
+          <>
+            {(chosen.length > 0 || downloadAll.isPending) && (
+              <Button onClick={() => downloadAll.mutate()} disabled={downloadAll.isPending}>
+                {downloadAll.isPending ? <Loader2 className="animate-spin" /> : <FileDown />}
+                Login PDFs ({chosen.length})
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
+              <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
+              Refresh
+            </Button>
+          </>
         }
       />
 
@@ -146,7 +201,15 @@ function EmployeeSetupContent() {
               options={statusOptions}
               value={status}
               onChange={(value) => { setStatus(value); setPage(1); }}
-              placeholder="All employees"
+              placeholder="Any status"
+            />
+          </div>
+          <div className="w-40">
+            <SearchableSelect
+              options={sortOptions}
+              value={sort}
+              onChange={(value) => { setSort(value); setPage(1); }}
+              allowClear={false}
             />
           </div>
         </TableFilters>
@@ -154,13 +217,22 @@ function EmployeeSetupContent() {
         {error ? (
           <Alert variant="destructive">{error.message}</Alert>
         ) : isLoading ? (
-          <TableLoading columns={9} rows={5} />
+          <TableLoading columns={10} rows={5} />
         ) : employees.length === 0 ? (
           <TableEmpty icon={Users} title="No employees found" />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    aria-label="Tick everyone on this page"
+                    checked={chosen.length === employees.length}
+                    indeterminate={chosen.length > 0 && chosen.length < employees.length}
+                    disabled={downloadAll.isPending}
+                    onCheckedChange={(on) => tick(employees.map(({ ulid }) => ulid), on)}
+                  />
+                </TableHead>
                 <TableHead className="w-12">#</TableHead>
                 <TableHead>Employee</TableHead>
                 <TableHead>Branch</TableHead>
@@ -175,15 +247,28 @@ function EmployeeSetupContent() {
             <TableBody>
               {employees.map((employee, index) => (
                 <TableRow key={employee.ulid} className={cn("tabular-nums", isFetching && "opacity-70")}>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Tick ${employee.full_name}`}
+                      checked={ticked.has(employee.ulid)}
+                      disabled={downloadAll.isPending}
+                      onCheckedChange={(on) => tick([employee.ulid], on)}
+                    />
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{(page - 1) * perPage + index + 1}</TableCell>
                   <EmployeeCell employee={employee} />
                   <TableCell>
                     <div>{employee.branch || "—"}</div>
-                    <div className="text-xs text-muted-foreground">{employee.designation}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {[employee.department, employee.designation].filter(Boolean).join(" · ")}
+                    </div>
                   </TableCell>
                   <TableCell>{employee.shift?.name ?? "—"}</TableCell>
                   <TableCell>{employee.policy?.name ?? "—"}</TableCell>
-                  <TableCell>{employee.manager?.name ?? "—"}</TableCell>
+                  <TableCell>
+                    <div>{employee.manager?.name ?? "—"}</div>
+                    <div className="text-xs text-muted-foreground">{employee.manager_code}</div>
+                  </TableCell>
                   <TableCell>{employee.has_phone ? "Set" : "—"}</TableCell>
                   <TableCell>
                     <Badge variant={employee.is_active ? "success" : "secondary"}>
@@ -193,15 +278,19 @@ function EmployeeSetupContent() {
                   <TableCell className={stickyActionsClass}>
                     <div className="flex justify-end gap-1">
                       {employee.has_phone && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
+                        <ActionButton
+                          actionType="phone"
+                          tooltip="Remove phone"
                           aria-label={`Remove phone of ${employee.full_name}`}
                           onClick={() => { setSelected(employee); setIsPhoneOpen(true); }}
-                        >
-                          <Smartphone /> Remove phone
-                        </Button>
+                        />
                       )}
+                      <ActionButton
+                        actionType="qr"
+                        tooltip="Login QR code"
+                        aria-label={`Login QR code of ${employee.full_name}`}
+                        onClick={() => { setSelected(employee); setIsCodeOpen(true); }}
+                      />
                       <ActionButton
                         actionType="edit"
                         aria-label={`Edit ${employee.full_name}`}
@@ -239,6 +328,15 @@ function EmployeeSetupContent() {
             isSaving={save.isPending}
           />
         )}
+      </FormDialog>
+
+      <FormDialog
+        open={isCodeOpen}
+        onOpenChange={setIsCodeOpen}
+        title="Login QR code"
+        description={[selected?.full_name, selected?.employee_id].filter(Boolean).join(" · ")}
+      >
+        {selected && <LoginCode employee={selected} />}
       </FormDialog>
 
       <DeleteModal
@@ -317,6 +415,7 @@ function EmployeeSetupForm({
         value={form.telegram_user_id}
         onChange={(telegram_user_id) => change({ telegram_user_id })}
         placeholder="e.g. 123456789"
+        hint="For signing in with Telegram and getting attendance reports."
         maxLength={255}
       />
       <CheckField label="Active" checked={form.is_active} onChange={(is_active) => change({ is_active })} />
