@@ -7,6 +7,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmployeeAvatar } from "@/components/shared/employee-avatar";
+import { Place } from "@/components/shared/place";
 import { AttendanceRecord, formatTime, getOutStatus } from "../types";
 import { AttendanceStatusBadge } from "./attendance-status-badge";
 
@@ -38,21 +39,6 @@ const formatMinutes = (minutes?: number | null) => (minutes == null ? "—" : `$
 
 const formatHours = (from?: string | null, to?: string | null) =>
   from && to ? `${from.slice(0, 5)} – ${to.slice(0, 5)}` : "—";
-
-/** The CRM stores a place as "latitude,longitude". */
-function Place({ at }: { at?: string | null }) {
-  if (!at) return "—";
-  return (
-    <a
-      href={`https://www.google.com/maps?q=${encodeURIComponent(at)}`}
-      target="_blank"
-      rel="noreferrer"
-      className="text-primary underline-offset-4 hover:underline"
-    >
-      View on map
-    </a>
-  );
-}
 
 export function AttendanceDetailsDialog({
   record,

@@ -23,6 +23,7 @@ const currentAt = (pathname) => urls.filter((url) => isCurrent(url, pathname));
 for (const url of urls) assert.deepEqual(currentAt(url), [url]);
 assert.deepEqual(currentAt("/talent/quizzes/01ABC"), ["/talent/quizzes"]);
 assert.deepEqual(currentAt("/announcements/5/edit"), ["/announcements"]);
+assert.deepEqual(currentAt("/reports/attendance/11"), ["/reports/attendance"]);
 assert.deepEqual(currentAt("/"), []);
 assert.deepEqual(currentAt(null), []);
 
@@ -32,6 +33,8 @@ assert.equal(find("leave request")[0], "/leave/requests");
 assert.equal(find("  REQUEST leave ")[0], "/leave/requests");
 assert.deepEqual(find("telegram"), ["/settings/employee-setup"]);
 assert.deepEqual(find("home"), ["/dashboard"]);
+assert.deepEqual(find("action overview"), ["/reports/attendance"]);
+assert.deepEqual(find("hours worked"), ["/reports/attendance"]);
 assert.equal(find("salary")[0], "/records/salary-movements");
 assert.equal(find("leave policy")[0], "/leave/policies");
 // The page with the word in its name comes before others of the same group

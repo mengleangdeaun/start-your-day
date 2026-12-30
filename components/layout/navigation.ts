@@ -2,6 +2,7 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
+  ChartColumn,
   Clock,
   GraduationCap,
   IdCard,
@@ -44,6 +45,13 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: "Attendance Records", url: "/attendance", permission: ["view_attendance_records", "manage_attendance_records"], keywords: "clock in out late" },
       { title: "Activity Logs", url: "/activity", permission: ["view_hr_activity_log"], keywords: "photos visits field" },
+    ],
+  },
+  {
+    title: "Reports",
+    icon: ChartColumn,
+    items: [
+      { title: "Attendance Report", url: "/reports/attendance", permission: ["view_attendance_report", "view_action_overview_report", "view_action_report"], keywords: "action overview hours worked overtime late summary" },
     ],
   },
   {

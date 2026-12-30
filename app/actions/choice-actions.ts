@@ -5,6 +5,7 @@ import { getCrmList } from "@/lib/crm-api";
 export type ChoiceKind =
   | "branches"
   | "departments"
+  | "designations"
   | "sections"
   | "business-units"
   | "employees"
@@ -24,6 +25,7 @@ const endpoints: Record<ChoiceKind, string> = {
   // Inactive ones too: a section that is saved without one of its branches loses it
   branches: "/hr/branches?compact=1&all_statuses=1",
   departments: "/hr/departments?compact=1",
+  designations: "/hr/designations?compact=1",
   sections: "/hr/sections?compact=1",
   "business-units": "/hr/business-units",
   employees: "/hr/employees?compact=true&without_branch_isolation=true",
