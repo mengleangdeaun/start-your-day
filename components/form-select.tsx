@@ -42,7 +42,7 @@ export function FormSelect({
           <span className="flex-1 text-left text-subtle-foreground">{placeholder}</span>
         )}
       </SelectTrigger>
-      <SelectContent className="min-w-50">
+      <SelectContent align="end" side="bottom" className="min-w-50">
         {options.map((opt) => (
           <SelectItem key={opt.value} value={String(opt.value)}>
             {opt.label}

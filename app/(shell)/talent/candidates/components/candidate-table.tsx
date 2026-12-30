@@ -14,6 +14,7 @@ import {
   stickyActionsClass,
 } from "@/components/ui/table";
 import { Application, statusConfig } from "../types";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
 interface CandidateTableProps {
@@ -42,6 +43,8 @@ export function CandidateTable({
   onOpenFeedback,
   onDelete,
 }: CandidateTableProps) {
+  const { hasPermission } = useAuth();
+
   if (isLoading && candidates.length === 0) {
     return <TableLoading columns={7} rows={5} />;
   }
@@ -124,16 +127,20 @@ export function CandidateTable({
                       onClick={() => onViewQuiz(app)}
                     />
                   )}
-                  <ActionButton
-                    actionType="message"
-                    tooltip="Add Interview Feedback"
-                    onClick={() => onOpenFeedback(app)}
-                  />
-                  <ActionButton
-                    actionType="delete"
-                    tooltip="Delete Application"
-                    onClick={() => onDelete(app)}
-                  />
+                  {hasPermission("manage_interviews") && (
+                    <ActionButton
+                      actionType="message"
+                      tooltip="Add Interview Feedback"
+                      onClick={() => onOpenFeedback(app)}
+                    />
+                  )}
+                  {hasPermission("manage_candidates") && (
+                    <ActionButton
+                      actionType="delete"
+                      tooltip="Delete Application"
+                      onClick={() => onDelete(app)}
+                    />
+                  )}
                 </div>
               </TableCell>
             </TableRow>

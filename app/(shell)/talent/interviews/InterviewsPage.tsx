@@ -47,7 +47,7 @@ import { PermissionGuard } from "@/components/shared/permission-guard";
 
 export default function InterviewsPage() {
   return (
-    <PermissionGuard permission="view_interviews">
+    <PermissionGuard permission={["view_interviews", "manage_interviews"]}>
       <InterviewsContent />
     </PermissionGuard>
   );
@@ -56,7 +56,7 @@ export default function InterviewsPage() {
 function InterviewsContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Recruitment" },
     { label: "Interviews" },
   ]);
 

@@ -1,6 +1,7 @@
 import {
   Trash2,
   Eye,
+  EyeOff,
   Info,
   Settings,
   Copy,
@@ -9,6 +10,10 @@ import {
   MessageSquare,
   Send,
   Mail,
+  Megaphone,
+  QrCode,
+  Smartphone,
+  UserPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,13 +28,18 @@ export type ActionType =
   | "edit"
   | "delete"
   | "view"
+  | "show"
+  | "hide"
   | "info"
   | "settings"
   | "copy"
   | "link"
   | "message"
   | "send"
-  | "mail";
+  | "mail"
+  | "add-people"
+  | "qr"
+  | "phone";
 
 interface ActionButtonProps extends React.ComponentProps<typeof Button> {
   actionType: ActionType;
@@ -41,6 +51,8 @@ const iconMap: Record<ActionType, React.ElementType> = {
   edit: SquarePen,
   delete: Trash2,
   view: Eye,
+  show: Megaphone,
+  hide: EyeOff,
   info: Info,
   settings: Settings,
   copy: Copy,
@@ -48,12 +60,17 @@ const iconMap: Record<ActionType, React.ElementType> = {
   message: MessageSquare,
   send: Send,
   mail: Mail,
+  "add-people": UserPlus,
+  qr: QrCode,
+  phone: Smartphone,
 };
 
 const defaultTooltipMap: Record<ActionType, string> = {
   edit: "Edit",
   delete: "Delete",
   view: "View details",
+  show: "Show again",
+  hide: "Hide",
   info: "Information",
   settings: "Settings",
   copy: "Copy to clipboard",
@@ -61,6 +78,9 @@ const defaultTooltipMap: Record<ActionType, string> = {
   message: "Send message",
   send: "Send alert",
   mail: "Send email",
+  "add-people": "Add people",
+  qr: "QR code",
+  phone: "Phone",
 };
 
 export function ActionButton({

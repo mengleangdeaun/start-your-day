@@ -1,6 +1,6 @@
 "use client"
 
-import { lazy, Suspense } from "react"
+import dynamic from "next/dynamic"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -17,15 +17,15 @@ export interface RichTextEditorProps {
 }
 
 // The editor is large, so it loads when it is first shown. If that fails, writing still works.
-const Editor = lazy(() => import("./rich-text-editor-impl").catch(() => ({ default: PlainEditor })))
+// It only works in the browser, not while the server prepares the page.
+const Editor = dynamic(() => import("./rich-text-editor-impl").catch(() => ({ default: PlainEditor })), {
+  ssr: false,
+  loading: () => <Skeleton className="h-32" />,
+})
 
 /** Text box with formatting. */
 export function RichTextEditor(props: RichTextEditorProps) {
-  return (
-    <Suspense fallback={<Skeleton className="h-32" />}>
-      <Editor {...props} />
-    </Suspense>
-  )
+  return <Editor {...props} />
 }
 
 function PlainEditor({ onChange, ...props }: RichTextEditorProps) {

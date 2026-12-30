@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ActionButton } from "@/components/shared/action-button";
 import { FormSelect } from "@/components/form-select";
-import { PdfPreview } from "@/components/shared/pdf-preview";
+import { FilePreview } from "@/components/shared/file-preview";
+import { useAuth } from "@/hooks/use-auth";
 import {
   Application,
   interviewStatusConfig,
@@ -57,7 +58,10 @@ export function CandidateProfileDialog({
   onAddFeedback,
   onDeleteInterview,
 }: CandidateProfileDialogProps) {
-  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const { hasPermission } = useAuth();
+  const canManageInterviews = hasPermission("manage_interviews");
+
+  const [isCvPreviewOpen, setIsCvPreviewOpen] = useState(false);
   const [cvBlobUrl, setCvBlobUrl] = useState<string | null>(null);
   const [isDocFileType, setIsDocFileType] = useState(false);
   const [cvError, setCvError] = useState(false);
@@ -191,11 +195,17 @@ export function CandidateProfileDialog({
               <div className="min-w-0 space-y-6">
                 <div className="space-y-1.5">
                   <span className="block font-medium">Pipeline status</span>
-                  <FormSelect
-                    value={app.status}
-                    onValueChange={(val) => val && onStatusChange(app.ulid, val)}
-                    options={toOptions(statusConfig)}
-                  />
+                  {hasPermission("manage_candidates") ? (
+                    <FormSelect
+                      value={app.status}
+                      onValueChange={(val) => val && onStatusChange(app.ulid, val)}
+                      options={toOptions(statusConfig)}
+                    />
+                  ) : (
+                    <Badge variant={statusConfig[app.status]?.variant ?? "secondary"}>
+                      {statusConfig[app.status]?.label ?? app.status}
+                    </Badge>
+                  )}
                 </div>
 
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
@@ -228,7 +238,7 @@ export function CandidateProfileDialog({
                       <h3 className="text-base font-semibold">CV</h3>
                       <div className="flex gap-1">
                         {cvBlobUrl && !isDocFileType && (
-                          <Button variant="ghost" size="sm" onClick={() => setPdfPreviewOpen(true)}>
+                          <Button variant="ghost" size="sm" onClick={() => setIsCvPreviewOpen(true)}>
                             <Maximize2 /> Expand
                           </Button>
                         )}
@@ -297,9 +307,11 @@ export function CandidateProfileDialog({
                 <section className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-semibold">Interviews</h3>
-                    <Button variant="secondary" size="sm" onClick={() => onScheduleInterview(app)}>
-                      <Plus /> Schedule interview
-                    </Button>
+                    {canManageInterviews && (
+                      <Button variant="secondary" size="sm" onClick={() => onScheduleInterview(app)}>
+                        <Plus /> Schedule interview
+                      </Button>
+                    )}
                   </div>
 
                   {app.interviews?.length ? (
@@ -319,18 +331,20 @@ export function CandidateProfileDialog({
                                 {status?.label ?? int.status}
                               </Badge>
                             </div>
-                            <div className="-mt-1 -mr-1 flex">
-                              <ActionButton
-                                actionType="edit"
-                                tooltip="Edit / Reschedule"
-                                onClick={() => onScheduleInterview(app, int)}
-                              />
-                              <ActionButton
-                                actionType="delete"
-                                tooltip="Delete Interview"
-                                onClick={() => onDeleteInterview(int.ulid)}
-                              />
-                            </div>
+                            {canManageInterviews && (
+                              <div className="-mt-1 -mr-1 flex">
+                                <ActionButton
+                                  actionType="edit"
+                                  tooltip="Edit / Reschedule"
+                                  onClick={() => onScheduleInterview(app, int)}
+                                />
+                                <ActionButton
+                                  actionType="delete"
+                                  tooltip="Delete Interview"
+                                  onClick={() => onDeleteInterview(int.ulid)}
+                                />
+                              </div>
+                            )}
                           </div>
                           <p className="wrap-break-word text-muted-foreground">
                             {int.location_or_link || "Online / not specified"}
@@ -352,9 +366,11 @@ export function CandidateProfileDialog({
                 <section className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-semibold">Interview feedback</h3>
-                    <Button variant="secondary" size="sm" onClick={() => onAddFeedback(app)}>
-                      <Plus /> Add feedback
-                    </Button>
+                    {canManageInterviews && (
+                      <Button variant="secondary" size="sm" onClick={() => onAddFeedback(app)}>
+                        <Plus /> Add feedback
+                      </Button>
+                    )}
                   </div>
 
                   {app.feedbacks?.length ? (
@@ -396,18 +412,23 @@ export function CandidateProfileDialog({
               </div>
             </div>
           )}
+
+          {cvBlobUrl && !isDocFileType && (
+            <FilePreview
+              files={[
+                {
+                  url: cvBlobUrl,
+                  name: `CV of ${candidateName}`,
+                  type: "application/pdf",
+                  downloadName: downloadFileName,
+                },
+              ]}
+              index={isCvPreviewOpen ? 0 : null}
+              onChange={(index) => setIsCvPreviewOpen(index !== null)}
+            />
+          )}
         </DialogContent>
       </Dialog>
-
-      {cvBlobUrl && !isDocFileType && (
-        <PdfPreview
-          open={pdfPreviewOpen}
-          onOpenChange={setPdfPreviewOpen}
-          pdfUrl={cvBlobUrl}
-          title={`${candidateName} — CV`}
-          downloadFileName={downloadFileName}
-        />
-      )}
     </>
   );
 }

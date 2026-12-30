@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { useAuth } from "@/hooks/use-auth";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import { TableFilters } from "@/components/shared/table-filters";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { DateRangePicker } from "@/components/shared/date-range-picker";
@@ -48,7 +49,7 @@ export default function AssessmentsPage() {
 function AssessmentsContent() {
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Training & Development" },
     { label: "Assessments" },
   ]);
 
@@ -203,22 +204,7 @@ function AssessmentsContent() {
             className="w-72 pointer-coarse:w-80"
           />
 
-          <div className="w-56">
-            <SearchableSelect
-              options={[
-                { value: "", label: "All employees" },
-                ...employees.map((employee: any) => ({
-                  value: String(employee.id),
-                  label: [employee.full_name, employee.employee_id && `(${employee.employee_id})`]
-                    .filter(Boolean)
-                    .join(" "),
-                })),
-              ]}
-              value={employeeFilter}
-              onChange={(val) => { setEmployeeFilter(val); setPage(1); }}
-              searchPlaceholder="Search name or ID..."
-            />
-          </div>
+          <EmployeeFilter value={employeeFilter} onChange={(val) => { setEmployeeFilter(val); setPage(1); }} />
 
           <div className="w-40">
             <SearchableSelect

@@ -2,12 +2,13 @@
 
 import React from "react";
 import { DateRange } from "react-day-picker";
+import { EmployeeFilter } from "@/components/shared/employee-filter";
 import { TableFilters } from "@/components/shared/table-filters";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { DateRangePicker } from "@/components/shared/date-range-picker";
 import { activityStatusOptions } from "../types";
 
-export const emptyFilters = { search: "", branch_id: "", status: "" };
+export const emptyFilters = { search: "", employee_id: "", branch_id: "", status: "" };
 
 export type ActivityFilterValues = typeof emptyFilters;
 
@@ -44,6 +45,10 @@ export function ActivityFilters({
       perPage={perPage}
       onPerPageChange={onPerPageChange}
     >
+      <EmployeeFilter
+        value={filters.employee_id}
+        onChange={(employee_id) => onFilterChange({ employee_id })}
+      />
       {/* No clear button: the list always has dates, so it never asks for every activity */}
       <DateRangePicker
         value={dateRange}

@@ -2,29 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Users, 
-  Target, 
-  GraduationCap, 
-  Briefcase, 
-  ChevronRight, 
-  ClipboardList,
-  BookOpen,
-  UserCheck,
-  Database,
-  FileQuestion,
-  Calendar,
-  Settings,
-  LayoutDashboard,
-  Clock,
-  type LucideIcon
-} from "lucide-react";
+import { ChevronRight, CornerDownLeft, Search, X } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { dashboardLink, isCurrent, navGroups, searchMenu, type NavGroup, type NavItem } from "@/components/layout/navigation";
 
 import {
   Sidebar,
@@ -33,50 +18,15 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarInput,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
-
-interface NavItem {
-  title: string;
-  url: string;
-  icon?: LucideIcon;
-  permission?: string[];
-}
-
-// Main menu items with optional permissions
-const menuItems: NavItem[] = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Attendance", url: "/attendance", icon: Clock, permission: ["view_attendance_records", "manage_attendance_records"] },
-  { title: "Activity", url: "/activity", icon: ClipboardList, permission: ["view_hr_activity_log"] },
-  { title: "Staff Orientation", url: "/staff-orientation", icon: Users, permission: ["view_staff_orientation", "manage_staff_orientation"] },
-  { title: "Department Mission", url: "/department-mission", icon: Target, permission: ["view_department_mission", "manage_department_mission"] },
-  { title: "Learning", url: "/learning", icon: GraduationCap, permission: ["view_learning", "manage_learning"] },
-];
-
-const talentMenuItems: NavItem[] = [
-  { title: "Job Postings", url: "/talent/jobs", icon: Briefcase, permission: ["view_job_postings", "manage_job_postings"] },
-  { title: "Candidates", url: "/talent/candidates", icon: UserCheck, permission: ["view_candidates", "manage_candidates"] },
-  { title: "Interviews", url: "/talent/interviews", icon: Calendar, permission: ["view_interviews", "manage_interviews"] },
-  { title: "Assessments", url: "/talent/assessments", icon: ClipboardList, permission: ["view_assessments", "assign_assessments", "manage_assessments"] },
-  { title: "Question Bank", url: "/talent/question-bank", icon: Database, permission: ["view_question_bank", "manage_question_bank"] },
-  { title: "Quizzes", url: "/talent/quizzes", icon: FileQuestion, permission: ["view_quizzes", "manage_quizzes"] },
-];
-
-const talentSettingsMenuItems: NavItem[] = [
-  { title: "Job Category", url: "/talent/categories", permission: ["view_job_categories", "manage_job_categories"] },
-  { title: "Quiz Type", url: "/talent/quiz-types", permission: ["view_quizzes", "manage_quizzes"] },
-  { title: "Assessment Type", url: "/talent/assessment-types", permission: ["view_assessments", "manage_assessments"] },
-];
-
-// Training submenu items
-const trainingMenuItems: NavItem[] = [
-  { title: "Resources", url: "/training/resource", icon: BookOpen, permission: ["view_training_resources", "manage_training_resources"] },
-];
 
 /** Opens and closes the list under a menu group. */
 function NavCollapse({ open, children }: { open: boolean; children: React.ReactNode }) {
@@ -103,150 +53,173 @@ function NavChevron({ open }: { open: boolean }) {
   );
 }
 
-function SubLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
-  return items.map((item) => (
-    <SidebarMenuSubItem key={item.title}>
-      <SidebarMenuSubButton
-        isActive={pathname === item.url}
-        render={
-          <Link href={item.url as any}>
-            {item.icon && <item.icon />}
-            <span>{item.title}</span>
-          </Link>
-        }
-      />
-    </SidebarMenuSubItem>
-  ));
+/** The page that Enter opens */
+function EnterHint() {
+  return <CornerDownLeft aria-hidden className="ml-auto text-muted-foreground" />;
+}
+
+interface MenuGroupProps extends NavGroup {
+  /** The pages that match the search, best first. Null without a search. */
+  found: NavItem[] | null;
+  onNavigate: () => void;
+}
+
+function MenuGroup({ title, icon: Icon, items, found, onNavigate }: MenuGroupProps) {
+  const pathname = usePathname();
+  const { hasPermission } = useAuth();
+  const isActive = items.some((item) => isCurrent(item.url, pathname));
+  const [isOpenByUser, setIsOpen] = useState(isActive);
+  // Search results are always in view. The user's own choice comes back after the search.
+  const isOpen = found !== null || isOpenByUser;
+
+  // Open the group when the user goes to one of its pages
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (isActive) setIsOpen(true);
+  }
+
+  const visibleItems = items.filter((item) => (found ? found.includes(item) : hasPermission(item.permission)));
+  if (visibleItems.length === 0) return null;
+
+  return (
+    <SidebarMenuItem>
+      {/* A closed group is highlighted when the current page is inside it */}
+      <SidebarMenuButton isActive={isActive && !isOpen} aria-expanded={isOpen} onClick={() => !found && setIsOpen(!isOpen)}>
+        <Icon />
+        <span>{title}</span>
+        <NavChevron open={isOpen} />
+      </SidebarMenuButton>
+      <NavCollapse open={isOpen}>
+        <SidebarMenuSub>
+          {visibleItems.map((item) => (
+            <SidebarMenuSubItem key={item.url}>
+              <SidebarMenuSubButton
+                isActive={isCurrent(item.url, pathname)}
+                render={
+                  <Link href={item.url} onNavigate={onNavigate}>
+                    <span>{item.title}</span>
+                    {found?.[0] === item && <EnterHint />}
+                  </Link>
+                }
+              />
+            </SidebarMenuSubItem>
+          ))}
+        </SidebarMenuSub>
+      </NavCollapse>
+    </SidebarMenuItem>
+  );
 }
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { hasPermission } = useAuth();
-  
-  // Talent & Growth State
-  const isTalentActive = pathname?.startsWith("/talent") || false;
-  const [isTalentOpen, setIsTalentOpen] = useState(isTalentActive);
+  const { isMobile, setOpen, setOpenMobile } = useSidebar();
+  const [search, setSearch] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Settings State under Talent & Growth
-  const isSettingsActive = pathname === "/talent/categories" || pathname === "/talent/quiz-types" || pathname === "/talent/assessment-types";
-  const [isSettingsOpen, setIsSettingsOpen] = useState(isSettingsActive);
+  const found = search.trim()
+    ? searchMenu(search).filter((item) => item.url === dashboardLink.url || hasPermission(item.permission))
+    : null;
 
-  // Training State
-  const isTrainingActive = pathname?.startsWith("/training") || false;
-  const [isTrainingOpen, setIsTrainingOpen] = useState(isTrainingActive);
+  const handleNavigate = () => {
+    setSearch("");
+    // On phones the menu covers the page
+    setOpenMobile(false);
+  };
 
-  // Auto-expand groups if navigating to any of their sub-pages
-  const [prevPathname, setPrevPathname] = useState(pathname);
-  if (pathname !== prevPathname) {
-    setPrevPathname(pathname);
-    if (isTalentActive) setIsTalentOpen(true);
-    if (isTrainingActive) setIsTrainingOpen(true);
-    if (isSettingsActive) setIsSettingsOpen(true);
-  }
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      // A text editor has its own use for these keys, and an open window keeps the focus
+      const isWriting = event.target instanceof HTMLElement && event.target.isContentEditable;
+      if (event.defaultPrevented || isWriting || document.querySelector("[role=dialog]")) return;
 
-  // Filter items according to permissions
-  const visibleMenuItems = menuItems.filter(
-    (item) => !item.permission || hasPermission(item.permission)
-  );
-
-  const visibleTalentMenuItems = talentMenuItems.filter(
-    (item) => !item.permission || hasPermission(item.permission)
-  );
-
-  const visibleTalentSettingsMenuItems = talentSettingsMenuItems.filter(
-    (item) => !item.permission || hasPermission(item.permission)
-  );
-
-  const visibleTrainingMenuItems = trainingMenuItems.filter(
-    (item) => !item.permission || hasPermission(item.permission)
-  );
-
-  const hasTalentAccess = visibleTalentMenuItems.length > 0 || visibleTalentSettingsMenuItems.length > 0;
-  const hasTrainingAccess = visibleTrainingMenuItems.length > 0;
+      event.preventDefault();
+      if (isMobile) return setOpenMobile(true);
+      setOpen(true);
+      // The closed sidebar is beside the screen: scrolling to it would move the page
+      inputRef.current?.focus({ preventScroll: true });
+      inputRef.current?.select();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobile, setOpen, setOpenMobile]);
 
   return (
     <Sidebar>
-      <SidebarHeader className="h-16 items-center justify-center border-b px-6">
+      <SidebarHeader className="h-16 items-start justify-center border-b px-4">
         <Image src={logoLandscape} alt="SCC Group" className="h-9 w-auto select-none" priority />
       </SidebarHeader>
+      <form
+        role="search"
+        className="relative px-4 pt-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!found?.length) return;
+          router.push(found[0].url);
+          handleNavigate();
+        }}
+      >
+        <Search aria-hidden className="pointer-events-none absolute left-7 bottom-2.5 size-4 text-muted-foreground pointer-coarse:bottom-3.5" />
+        <SidebarInput
+          ref={inputRef}
+          className="h-9 px-9"
+          aria-label="Search menu"
+          aria-keyshortcuts="Control+K Meta+K"
+          placeholder="Search menu..."
+          autoComplete="off"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !search) return;
+            // On phones, Escape would also close the menu
+            event.stopPropagation();
+            setSearch("");
+          }}
+        />
+        {search ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="absolute right-7 bottom-2.5 text-muted-foreground hover:text-foreground pointer-coarse:bottom-3.5"
+            onClick={() => { setSearch(""); inputRef.current?.focus(); }}
+          >
+            <X className="size-4" />
+          </button>
+        ) : (
+          <kbd aria-hidden className="pointer-events-none absolute right-7 bottom-2.5 text-xs text-muted-foreground pointer-coarse:hidden">
+            Ctrl K
+          </kbd>
+        )}
+      </form>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <p role="status" className={found?.length === 0 ? "px-3 py-2 text-sm text-muted-foreground" : "sr-only"}>
+            {found && (found.length ? `${found.length} ${found.length === 1 ? "page" : "pages"} found` : "No pages found.")}
+          </p>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
-              {visibleMenuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+              {(!found || found.includes(dashboardLink)) && (
+                <SidebarMenuItem>
                   <SidebarMenuButton
-                    isActive={pathname?.startsWith(item.url)}
+                    isActive={isCurrent(dashboardLink.url, pathname)}
                     render={
-                      <Link href={item.url as any}>
-                        {item.icon && <item.icon />}
-                        <span>{item.title}</span>
+                      <Link href={dashboardLink.url} onNavigate={handleNavigate}>
+                        <dashboardLink.icon />
+                        <span>{dashboardLink.title}</span>
+                        {found?.[0] === dashboardLink && <EnterHint />}
                       </Link>
                     }
                   />
                 </SidebarMenuItem>
+              )}
+
+              {navGroups.map((group) => (
+                <MenuGroup key={group.title} {...group} found={found} onNavigate={handleNavigate} />
               ))}
-
-              {/* A closed group is highlighted when the current page is inside it */}
-              {hasTalentAccess && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    isActive={isTalentActive && !isTalentOpen}
-                    aria-expanded={isTalentOpen}
-                    onClick={() => setIsTalentOpen(!isTalentOpen)}
-                  >
-                    <Briefcase />
-                    <span>Talent & Growth</span>
-                    <NavChevron open={isTalentOpen} />
-                  </SidebarMenuButton>
-                  <NavCollapse open={isTalentOpen}>
-                    <SidebarMenuSub>
-                      <SubLinks items={visibleTalentMenuItems} pathname={pathname} />
-
-                      {visibleTalentSettingsMenuItems.length > 0 && (
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            isActive={isSettingsActive && !isSettingsOpen}
-                            aria-expanded={isSettingsOpen}
-                            onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                            className="w-full"
-                            render={<button type="button" />}
-                          >
-                            <Settings />
-                            <span>Settings</span>
-                            <NavChevron open={isSettingsOpen} />
-                          </SidebarMenuSubButton>
-                          <NavCollapse open={isSettingsOpen}>
-                            <SidebarMenuSub>
-                              <SubLinks items={visibleTalentSettingsMenuItems} pathname={pathname} />
-                            </SidebarMenuSub>
-                          </NavCollapse>
-                        </SidebarMenuSubItem>
-                      )}
-                    </SidebarMenuSub>
-                  </NavCollapse>
-                </SidebarMenuItem>
-              )}
-
-              {hasTrainingAccess && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    isActive={isTrainingActive && !isTrainingOpen}
-                    aria-expanded={isTrainingOpen}
-                    onClick={() => setIsTrainingOpen(!isTrainingOpen)}
-                  >
-                    <GraduationCap />
-                    <span>Training</span>
-                    <NavChevron open={isTrainingOpen} />
-                  </SidebarMenuButton>
-                  <NavCollapse open={isTrainingOpen}>
-                    <SidebarMenuSub>
-                      <SubLinks items={visibleTrainingMenuItems} pathname={pathname} />
-                    </SidebarMenuSub>
-                  </NavCollapse>
-                </SidebarMenuItem>
-              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

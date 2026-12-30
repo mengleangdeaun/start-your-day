@@ -39,7 +39,7 @@ function QuizzesPageContent() {
 
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Training & Development" },
     { label: "Quizzes" },
   ]);
 

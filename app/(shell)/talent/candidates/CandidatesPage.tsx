@@ -42,7 +42,7 @@ import { PermissionGuard } from "@/components/shared/permission-guard";
 
 export default function CandidatesPage({ initialStatus }: { initialStatus: string }) {
   return (
-    <PermissionGuard permission="view_candidates">
+    <PermissionGuard permission={["view_candidates", "manage_candidates"]}>
       <CandidatesContent initialStatus={initialStatus} />
     </PermissionGuard>
   );
@@ -51,7 +51,7 @@ export default function CandidatesPage({ initialStatus }: { initialStatus: strin
 function CandidatesContent({ initialStatus }: { initialStatus: string }) {
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Recruitment" },
     { label: "Candidates" },
   ]);
 

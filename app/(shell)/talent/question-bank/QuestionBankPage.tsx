@@ -38,7 +38,7 @@ function QuestionBankPageContent() {
 
   useBreadcrumbs([
     { label: "Home", href: "/" },
-    { label: "Talent & Growth" },
+    { label: "Training & Development" },
     { label: "Question Bank" },
   ]);
 

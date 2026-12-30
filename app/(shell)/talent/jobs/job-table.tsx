@@ -1,4 +1,5 @@
 import React from "react";
+import { format, parseISO } from "date-fns";
 import { Briefcase, Check, ChevronDown } from "lucide-react";
 import { Badge, badgeVariants } from "@/components/ui/badge";
 import {
@@ -20,6 +21,7 @@ import { ActionButton } from "@/components/shared/action-button";
 import { TableLoading } from "@/components/shared/table-loading";
 import { TableEmpty } from "@/components/shared/table-empty";
 import { toast } from "sonner";
+import { crmDay, isPastDay } from "@/lib/today";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -187,6 +189,14 @@ export function JobTable({
                   </DropdownMenu>
                 ) : (
                   <Badge variant={status.variant}>{status.label}</Badge>
+                )}
+                {/* The careers page hides it after its expiry date, whatever the status is */}
+                {statusKey !== "closed" && isPastDay(job.expiry_date) && (
+                  <div className="mt-1">
+                    <Badge variant="warning">
+                      Expired {format(parseISO(crmDay(job.expiry_date)), "MMM d, yyyy")}
+                    </Badge>
+                  </div>
                 )}
               </TableCell>
               <TableCell>
