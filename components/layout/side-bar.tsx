@@ -149,7 +149,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="h-16 items-center justify-center border-b px-6">
+      <SidebarHeader className="h-16 items-start justify-center border-b px-4">
         <Image src={logoLandscape} alt="SCC Group" className="h-9 w-auto select-none" priority />
       </SidebarHeader>
       <form

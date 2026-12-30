@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Database, Loader2, Plus, Upload } from "lucide-react";
+import { Database, Loader2, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   useSensors,
@@ -231,17 +231,8 @@ function QuizWorkbench() {
 
   return (
     <div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2.5 mb-2 text-muted-foreground"
-        nativeButton={false}
-        render={<Link href="/talent/quizzes" />}
-      >
-        <ArrowLeft />
-        Quizzes
-      </Button>
       <PageHeaderComposed
+        showBack="/talent/quizzes"
         title={quiz.title}
         description={quiz.description || "Write the questions and mark the correct answers."}
         actions={

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,14 +29,14 @@ function PageHeader({
 }
 
 /**
- * Optional top row that shows a Back button.
- * Renders nothing when `showBack` is false.
+ * Optional Back button, in front of the title so that the title stays at its height.
+ * Renders nothing when `showBack` is false. A path, such as "/talent/quizzes", always goes to that page.
  */
 function PageHeaderNav({
   showBack = false,
   className,
 }: {
-  showBack?: boolean;
+  showBack?: boolean | string;
   className?: string;
 }) {
   const router = useRouter();
@@ -43,15 +44,18 @@ function PageHeaderNav({
   if (!showBack) return null;
 
   return (
-    <div className={cn("flex items-center", className)}>
+    // As high as one line of the title
+    <div className={cn("-ml-2 flex h-10 shrink-0 items-center", className)}>
       <Button
         variant="ghost"
-        size="sm"
-        className="-ml-2.5 text-muted-foreground"
-        onClick={() => router.back()}
+        size="icon"
+        aria-label="Back"
+        className="text-muted-foreground"
+        {...(typeof showBack === "string"
+          ? { nativeButton: false, render: <Link href={showBack} /> }
+          : { onClick: () => router.back() })}
       >
         <ChevronLeft />
-        Back
       </Button>
     </div>
   );
@@ -160,16 +164,17 @@ function PageHeaderComposed({
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
-  showBack?: boolean;
+  showBack?: boolean | string;
   actions?: React.ReactNode;
   className?: string;
 }) {
   return (
     <PageHeader className={className}>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-2">
+        {/* self-start: actions on two lines don't push the title down */}
+        <div className="flex min-w-0 flex-[1_1_20rem] gap-1 self-start">
           <PageHeaderNav showBack={showBack} />
-          <PageHeaderContent>
+          <PageHeaderContent className="min-w-0">
             <PageHeaderTitle>{title}</PageHeaderTitle>
             {description && (
               <PageHeaderDescription>{description}</PageHeaderDescription>

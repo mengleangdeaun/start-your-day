@@ -12,7 +12,8 @@ export default function ShellLayout({
       <AppSidebar />
       <SidebarInset className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Header />
-        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+        {/* pt-3.5 puts the page title at the same height as the menu search */}
+        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 md:pt-3.5">
           {children}
         </main>
       </SidebarInset>
