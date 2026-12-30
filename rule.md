@@ -139,3 +139,10 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 <RichTextEditor value={field.value} onChange={field.onChange} aria-labelledby="description-label" />
 ```
+
+### 2.10. Forms and Setup Pages
+- **Setup page** (a short list with add, edit and maybe delete): Use `SettingsPage` from `@/components/shared/settings-page`.
+- **Form in a window**: Use `FormDialog`, `DialogForm`, `TextField`, `NumberField` and `CheckField` from `@/components/shared/form-dialog`.
+- **Branch, department, employee, shift...**: Use `ChoiceField` (one) or `ChoicesField` (several) from `@/components/shared/choice-field`.
+- **Approve or reject**: Use `ReviewForm` from `@/components/shared/review-form`.
+- **CRM data**: Use `getCrmList`, `getCrmPage`, `saveToCrm` and `sendCrm` from `@/lib/crm-api`. Pick only the fields the page needs.
