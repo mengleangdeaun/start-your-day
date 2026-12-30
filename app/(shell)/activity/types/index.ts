@@ -58,7 +58,7 @@ export const activityStatusOptions = Object.entries(activityStatusConfig).map(
 
 /** The main photo is also the first attachment, so it is counted once. */
 export const getPhotos = (activity: HrActivity) => [
-  ...new Set([activity.photo_url, ...(activity.attachment_urls ?? [])].filter(Boolean)),
+  ...new Set([activity.photo_url, ...(activity.attachment_urls ?? [])].filter((url): url is string => Boolean(url))),
 ];
 
 export const formatSubmittedAt = (value: string) =>

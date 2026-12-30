@@ -19,6 +19,8 @@ export interface User {
   is_active?: boolean;
   roles: Role[];
   permissions: string[];
+  /** How much of the company the CRM lets this person reach, such as "global" or "branch" */
+  data_scope_level?: string;
 }
 
 export type TwoFactorMethod = "totp" | "telegram";
@@ -121,6 +123,7 @@ function normalizeUser(rawUser: any, topLevelPermissions?: string[]): User {
     is_active: rawUser.is_active ?? true,
     roles: rawUser.roles || [],
     permissions: Array.from(permissionsSet),
+    data_scope_level: rawUser.data_scope_level,
   };
 }
 

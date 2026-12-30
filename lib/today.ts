@@ -18,3 +18,7 @@ export function getThisMonth() {
 /** For CRM dates such as a closing date, which is itself still open. */
 export const isPastDay = (value?: string | null) =>
   Boolean(value) && cambodiaDay(new Date(value!)) < cambodiaDay();
+
+/** The day of a CRM date: either "2026-12-31", or that midnight in UTC, "2026-12-30T17:00:00.000000Z". */
+export const crmDay = (value?: string | null) =>
+  !value ? "" : value.length === 10 ? value : cambodiaDay(new Date(value));

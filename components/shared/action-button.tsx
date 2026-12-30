@@ -1,6 +1,7 @@
 import {
   Trash2,
   Eye,
+  EyeOff,
   Info,
   Settings,
   Copy,
@@ -9,6 +10,7 @@ import {
   MessageSquare,
   Send,
   Mail,
+  Megaphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +25,8 @@ export type ActionType =
   | "edit"
   | "delete"
   | "view"
+  | "show"
+  | "hide"
   | "info"
   | "settings"
   | "copy"
@@ -41,6 +45,8 @@ const iconMap: Record<ActionType, React.ElementType> = {
   edit: SquarePen,
   delete: Trash2,
   view: Eye,
+  show: Megaphone,
+  hide: EyeOff,
   info: Info,
   settings: Settings,
   copy: Copy,
@@ -54,6 +60,8 @@ const defaultTooltipMap: Record<ActionType, string> = {
   edit: "Edit",
   delete: "Delete",
   view: "View details",
+  show: "Show again",
+  hide: "Hide",
   info: "Information",
   settings: "Settings",
   copy: "Copy to clipboard",

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EmployeeAvatar } from "@/components/shared/employee-avatar";
+import { FilePreview } from "@/components/shared/file-preview";
 import {
   HrActivity,
   ActivityStatus,
@@ -82,6 +83,7 @@ function ReviewForm({
   const [status, setStatus] = useState<ActivityStatus>(activity.status || "submitted");
   const [adminNote, setAdminNote] = useState(activity.admin_note || "");
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const photos = getPhotos(activity);
   const { latitude, longitude } = activity;
@@ -95,13 +97,23 @@ function ReviewForm({
     <form data-base-ui-swipe-ignore onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-5 md:grid-cols-2">
         <div className="min-w-0 space-y-3">
-          <div className="h-72 overflow-hidden rounded-lg bg-muted">
-            <ActivityPhoto
-              src={photos[photoIndex]}
-              alt={`Photo ${photoIndex + 1} of ${photos.length}`}
-              className="object-contain"
-            />
-          </div>
+          <button
+            type="button"
+            disabled={photos.length === 0}
+            onClick={() => setIsPreviewOpen(true)}
+            aria-label={photos.length ? `View photo ${photoIndex + 1} of ${photos.length}` : "No photo"}
+            className="block h-72 w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted disabled:cursor-default"
+          >
+            <ActivityPhoto src={photos[photoIndex]} alt="" className="object-contain" />
+          </button>
+          <FilePreview
+            files={photos.map((url, index) => ({ url, name: `Photo ${index + 1}`, type: "image/*" }))}
+            index={isPreviewOpen ? photoIndex : null}
+            onChange={(index) => {
+              if (index !== null) setPhotoIndex(index);
+              setIsPreviewOpen(index !== null);
+            }}
+          />
           {photos.length > 1 && (
             <div className="flex gap-2 overflow-x-auto p-1">
               {photos.map((url, index) => (
