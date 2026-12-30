@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 export function FormDialog({
   open,
@@ -88,6 +89,47 @@ export function DialogForm({
         )}
       </DialogFooter>
     </form>
+  );
+}
+
+/** One line of text, or more with `multiline` */
+export function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  multiline = false,
+  hint,
+  ...props
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  multiline?: boolean;
+  hint?: string;
+  type?: React.HTMLInputTypeAttribute;
+  placeholder?: string;
+  required?: boolean;
+  maxLength?: number;
+}) {
+  const Field = multiline ? Textarea : Input;
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Field
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={hint && `${id}-hint`}
+        {...props}
+      />
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
+    </div>
   );
 }
 

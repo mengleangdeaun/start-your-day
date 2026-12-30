@@ -7,16 +7,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { ColorPicker } from "@/components/shared/color-picker";
 import { CheckField, DialogForm, DialogFormProps, NumberField } from "@/components/shared/form-dialog";
 import { PermissionGuard } from "@/components/shared/permission-guard";
+import { SettingsPage } from "@/components/shared/settings-page";
 import { getLeaveTypesAction, saveLeaveTypeAction } from "@/app/actions/leave-actions";
 import { DEFAULT_COLOR } from "@/lib/color";
 
-import { LeaveSettings } from "../components/leave-settings";
 import { LeaveType, LeaveTypePayload, formatDays } from "../leave";
 
 export default function LeaveTypesPage() {
   return (
     <PermissionGuard permission="manage_leave_types">
-      <LeaveSettings<LeaveType, LeaveTypePayload>
+      {/* No delete: the employee app stops working for everyone who has a balance or policy that is gone */}
+      <SettingsPage<LeaveType, LeaveTypePayload>
         title="Leave Types"
         description="Kinds of leave, such as annual or sick leave."
         noun="leave type"

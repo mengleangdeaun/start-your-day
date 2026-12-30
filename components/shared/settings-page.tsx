@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Plus, RefreshCcw } from "lucide-react";
+import { Plus, RefreshCcw, Settings } from "lucide-react";
 import { toast } from "sonner";
 
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
@@ -21,39 +21,44 @@ import {
   stickyActionsClass,
 } from "@/components/ui/table";
 import { ActionButton } from "@/components/shared/action-button";
+import { DeleteModal } from "@/components/shared/delete-modal";
 import { DialogFormProps, FormDialog } from "@/components/shared/form-dialog";
 import { TableEmpty } from "@/components/shared/table-empty";
 import { TableFilters } from "@/components/shared/table-filters";
 import { TableLoading } from "@/components/shared/table-loading";
 import { TablePagination } from "@/components/shared/table-pagination";
 
-interface LeaveSettingsProps<Item, Payload> {
+interface SettingsPageProps<Item, Payload> {
+  /** Its group in the menu */
+  group?: string;
   title: string;
   description: string;
-  /** One item in lower case: "leave type" */
+  /** One item in lower case: "leave type". The title is used for more than one. */
   noun: string;
   queryKey: string;
   /** The columns between the name and the status */
   columns: { label: string; cell: (item: Item) => React.ReactNode }[];
   list: () => Promise<{ success: boolean; data?: Item[]; error?: string }>;
   save: (payload: Payload, id?: number) => Promise<{ success: boolean; error?: string }>;
+  /** Leave out where the CRM would also delete or change what uses the item: people can make it inactive instead */
+  remove?: (id: number) => Promise<{ success: boolean; error?: string }>;
+  /** What happens to the things that use it */
+  deleteNote?: string;
   Form: React.ComponentType<DialogFormProps & { item: Item | null; onSave: (payload: Payload) => void }>;
 }
 
-/**
- * The page of leave types and of leave policies. Neither can be deleted here: the employee app
- * stops working for everyone who has a balance or a policy that is gone.
- */
-export function LeaveSettings<
-  Item extends { id: number; name: string; description?: string | null; status: boolean },
+/** A page of things that are set up once: a short list that is loaded whole, with a form to add and edit. */
+export function SettingsPage<
+  Item extends { id: number; name: string; description?: string | null; status?: boolean },
   Payload,
->({ title, description, noun, queryKey, columns, list, save, Form }: LeaveSettingsProps<Item, Payload>) {
-  useBreadcrumbs([{ label: "Home", href: "/" }, { label: "HR Settings" }, { label: title }]);
+>({ group = "HR Settings", title, description, noun, queryKey, columns, list, save, remove, deleteNote, Form }: SettingsPageProps<Item, Payload>) {
+  useBreadcrumbs([{ label: "Home", href: "/" }, { label: group }, { label: title }]);
 
   const queryClient = useQueryClient();
   const nounPlural = title.toLowerCase();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selected, setSelected] = useState<Item | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -68,10 +73,13 @@ export function LeaveSettings<
     },
   });
 
+  const hasStatus = data?.some((item) => item.status !== undefined);
   const term = search.trim().toLowerCase();
   const items = (data ?? []).filter((item) => item.name.toLowerCase().includes(term));
   const lastPage = Math.max(1, Math.ceil(items.length / perPage));
-  const firstIndex = (page - 1) * perPage;
+  // The last item of the last page may just have been deleted
+  const currentPage = Math.min(page, lastPage);
+  const firstIndex = (currentPage - 1) * perPage;
 
   const saveMutation = useMutation({
     mutationFn: async (payload: Payload) => {
@@ -79,13 +87,24 @@ export function LeaveSettings<
       if (!res.success) throw new Error(res.error);
     },
     onSuccess: async () => {
-      // The names are also on the other leave pages. Before the dialog closes, or it could be
-      // opened again with the old values.
-      await queryClient.invalidateQueries({
-        predicate: (query) => String(query.queryKey[0]).startsWith("leave-"),
-      });
+      // Everything, because other pages show the names too: they load again when they are opened.
+      // Before the dialog closes, or it could be opened again with the old values.
+      await queryClient.invalidateQueries();
       toast.success(selected ? "Changes saved" : `New ${noun} added`);
       setIsFormOpen(false);
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await remove!(id);
+      if (!res.success) throw new Error(res.error);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries();
+      toast.success("Deleted");
+      setIsDeleteOpen(false);
     },
     onError: (err) => toast.error(err.message),
   });
@@ -131,7 +150,7 @@ export function LeaveSettings<
           <TableLoading columns={columns.length + 4} rows={5} />
         ) : items.length === 0 ? (
           <TableEmpty
-            icon={CalendarDays}
+            icon={Settings}
             title={`No ${nounPlural} found`}
             description={term ? "Nothing matches your search." : undefined}
           />
@@ -144,7 +163,7 @@ export function LeaveSettings<
                 {columns.map(({ label }) => (
                   <TableHead key={label}>{label}</TableHead>
                 ))}
-                <TableHead>Status</TableHead>
+                {hasStatus && <TableHead>Status</TableHead>}
                 <TableHead className={cn("text-right", stickyActionsClass)}>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -165,14 +184,30 @@ export function LeaveSettings<
                   {columns.map(({ label, cell }) => (
                     <TableCell key={label}>{cell(item)}</TableCell>
                   ))}
-                  <TableCell>
-                    <Badge variant={item.status ? "success" : "secondary"}>
-                      {item.status ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
+                  {hasStatus && (
+                    <TableCell>
+                      <Badge variant={item.status ? "success" : "secondary"}>
+                        {item.status ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                  )}
                   <TableCell className={stickyActionsClass}>
-                    <div className="flex justify-end">
-                      <ActionButton actionType="edit" onClick={() => openForm(item)} />
+                    <div className="flex justify-end gap-1">
+                      <ActionButton
+                        actionType="edit"
+                        aria-label={`Edit ${item.name}`}
+                        onClick={() => openForm(item)}
+                      />
+                      {remove && (
+                        <ActionButton
+                          actionType="delete"
+                          aria-label={`Delete ${item.name}`}
+                          onClick={() => {
+                            setSelected(item);
+                            setIsDeleteOpen(true);
+                          }}
+                        />
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -182,7 +217,7 @@ export function LeaveSettings<
         )}
 
         <TablePagination
-          currentPage={page}
+          currentPage={currentPage}
           lastPage={lastPage}
           total={items.length}
           noun={nounPlural}
@@ -204,6 +239,23 @@ export function LeaveSettings<
           isSaving={saveMutation.isPending}
         />
       </FormDialog>
+
+      {remove && (
+        <DeleteModal
+          open={isDeleteOpen}
+          onOpenChange={setIsDeleteOpen}
+          title={`Delete ${noun}`}
+          description={
+            <>
+              Are you sure you want to delete{" "}
+              <strong className="font-medium text-foreground">{selected?.name}</strong>? This cannot be undone.{" "}
+              {deleteNote}
+            </>
+          }
+          onConfirm={() => selected && deleteMutation.mutate(selected.id)}
+          isDeleting={deleteMutation.isPending}
+        />
+      )}
     </div>
   );
 }

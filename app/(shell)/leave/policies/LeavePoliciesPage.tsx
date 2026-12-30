@@ -7,10 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormSelect } from "@/components/form-select";
 import { CheckField, DialogForm, DialogFormProps, NumberField } from "@/components/shared/form-dialog";
 import { PermissionGuard } from "@/components/shared/permission-guard";
+import { SettingsPage } from "@/components/shared/settings-page";
 import { getLeavePoliciesAction, saveLeavePolicyAction } from "@/app/actions/leave-actions";
 
 import { LeaveTypeField } from "../components/leave-type-field";
-import { LeaveSettings } from "../components/leave-settings";
 import { AccrualType, LeavePolicy, LeavePolicyPayload, formatDays } from "../leave";
 
 const accrualOptions: { value: AccrualType; label: string }[] = [
@@ -22,7 +22,8 @@ const accrualOptions: { value: AccrualType; label: string }[] = [
 export default function LeavePoliciesPage() {
   return (
     <PermissionGuard permission="manage_leave_policies">
-      <LeaveSettings<LeavePolicy, LeavePolicyPayload>
+      {/* No delete: the employee app stops working for everyone who has a balance or policy that is gone */}
+      <SettingsPage<LeavePolicy, LeavePolicyPayload>
         title="Leave Policies"
         description="How many days employees get, and the rules for asking for them."
         noun="leave policy"

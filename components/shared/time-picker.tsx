@@ -19,6 +19,7 @@ export interface TimePickerProps {
   disabled?: boolean;
   className?: string;
   align?: "start" | "center" | "end";
+  "aria-label"?: string;
 }
 
 const parseTimeTo24h = (inputStr: string): string | null => {
@@ -58,6 +59,7 @@ export function TimePicker({
   disabled = false,
   className,
   align = "end",
+  "aria-label": label,
 }: TimePickerProps) {
   const [open, setOpen] = useState(false);
 
@@ -228,6 +230,7 @@ export function TimePicker({
     <div className={cn("relative flex items-center w-full", className)}>
       <Input
         type="text"
+        aria-label={label}
         value={inputValue}
         disabled={disabled}
         onChange={(e) => setInputValue(e.target.value)}
