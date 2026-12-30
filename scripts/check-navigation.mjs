@@ -7,7 +7,7 @@ registerHooks({
   resolve: (specifier, context, next) =>
     next(specifier.startsWith("@/") ? new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href : specifier, context),
 });
-const { dashboardLink, isCurrent, navGroups } = await import("../components/layout/navigation.ts");
+const { dashboardLink, isCurrent, navGroups, searchMenu } = await import("../components/layout/navigation.ts");
 
 // "(shell)/records/[type]/page.tsx" answers /records/anything
 const routes = globSync("**/page.tsx", { cwd: new URL("../app", import.meta.url) }).map((file) => {
@@ -25,5 +25,20 @@ assert.deepEqual(currentAt("/talent/quizzes/01ABC"), ["/talent/quizzes"]);
 assert.deepEqual(currentAt("/announcements/5/edit"), ["/announcements"]);
 assert.deepEqual(currentAt("/"), []);
 assert.deepEqual(currentAt(null), []);
+
+// Menu search: words in any order, of the group, the page or its keywords
+const find = (search) => searchMenu(search).map(({ url }) => url);
+assert.equal(find("leave request")[0], "/leave/requests");
+assert.equal(find("  REQUEST leave ")[0], "/leave/requests");
+assert.deepEqual(find("telegram"), ["/settings/employee-setup"]);
+assert.deepEqual(find("home"), ["/dashboard"]);
+assert.equal(find("salary")[0], "/records/salary-movements");
+assert.equal(find("leave policy")[0], "/leave/policies");
+// The page with the word in its name comes before others of the same group
+assert.equal(find("training")[0], "/training/resource");
+assert.equal(find("time & attendance").length, 2);
+assert.deepEqual(find("eave"), []);
+assert.deepEqual(find("xyz"), []);
+for (const { title, url } of navGroups.flatMap((group) => group.items)) assert.ok(find(title).includes(url), title);
 
 console.log(`Navigation OK: ${urls.length} links`);
