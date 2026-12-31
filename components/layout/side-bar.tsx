@@ -9,7 +9,7 @@ import { ChevronRight, CornerDownLeft, Search, X } from "lucide-react";
 import logoLandscape from "@/app/assets/logo-landscape.svg";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
-import { dashboardLink, isCurrent, navGroups, searchMenu, type NavGroup, type NavItem } from "@/components/layout/navigation";
+import { isCurrent, navGroups, searchMenu, topLinks, type NavGroup } from "@/components/layout/navigation";
 
 import {
   Sidebar,
@@ -60,7 +60,7 @@ function EnterHint() {
 
 interface MenuGroupProps extends NavGroup {
   /** The pages that match the search, best first. Null without a search. */
-  found: NavItem[] | null;
+  found: ReturnType<typeof searchMenu> | null;
   onNavigate: () => void;
 }
 
@@ -119,9 +119,8 @@ export function AppSidebar() {
   const [search, setSearch] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const found = search.trim()
-    ? searchMenu(search).filter((item) => item.url === dashboardLink.url || hasPermission(item.permission))
-    : null;
+  const canOpen = ({ permission }: { permission?: string[] }) => !permission || hasPermission(permission);
+  const found = search.trim() ? searchMenu(search).filter(canOpen) : null;
 
   const handleNavigate = () => {
     setSearch("");
@@ -150,7 +149,9 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="h-16 items-start justify-center border-b px-4">
-        <Image src={logoLandscape} alt="SCC Group" className="h-9 w-auto select-none" priority />
+        <Link href="/" aria-label="Home" onNavigate={handleNavigate}>
+          <Image src={logoLandscape} alt="SCC Group" className="h-9 w-auto select-none" priority />
+        </Link>
       </SidebarHeader>
       <form
         role="search"
@@ -202,20 +203,20 @@ export function AppSidebar() {
           </p>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
-              {(!found || found.includes(dashboardLink)) && (
-                <SidebarMenuItem>
+              {(found ? topLinks.filter((item) => found.includes(item)) : topLinks.filter(canOpen)).map((item) => (
+                <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton
-                    isActive={isCurrent(dashboardLink.url, pathname)}
+                    isActive={isCurrent(item.url, pathname)}
                     render={
-                      <Link href={dashboardLink.url} onNavigate={handleNavigate}>
-                        <dashboardLink.icon />
-                        <span>{dashboardLink.title}</span>
-                        {found?.[0] === dashboardLink && <EnterHint />}
+                      <Link href={item.url} onNavigate={handleNavigate}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                        {found?.[0] === item && <EnterHint />}
                       </Link>
                     }
                   />
                 </SidebarMenuItem>
-              )}
+              ))}
 
               {navGroups.map((group) => (
                 <MenuGroup key={group.title} {...group} found={found} onNavigate={handleNavigate} />

@@ -12,6 +12,7 @@ The look is clean and flat, and follows Workio. The colours, type sizes and corn
 - The page is grey (`bg-background`) and content sits on white panels (`bg-card`, `Card` or `.table-container`). Panels have **no border and no shadow**, and never sit inside another panel.
 - A shadow means "this floats": `shadow-md` for menus and popovers, `shadow-lg` for dialogs. Nothing else has one.
 - Inside a panel, group things with space, `bg-muted` or a `border-b` line.
+- Page content is at most 90rem (1440px) wide and centred. The shell layout does this, so a page sets no width of its own.
 
 ### Corners
 | Class | Size | Use for |

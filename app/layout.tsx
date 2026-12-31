@@ -4,7 +4,7 @@ import "./globals.css";
 import Providers from "@/components/providers";
 import { DisableDevTools } from "@/components/disable-devtools";
 import { cn } from "@/lib/utils";
-import { getCurrentUserAction } from "@/app/actions/auth-actions";
+import { getCurrentUser } from "@/lib/current-user";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -30,7 +30,7 @@ export default async function RootLayout({
   let user = null;
 
   if (hasToken) {
-    user = await getCurrentUserAction();
+    user = await getCurrentUser();
     if (!user) {
       // The cookie was present but invalid/expired. 
       // Redirect to logout API route handler to clear the cookie and redirect back to login.

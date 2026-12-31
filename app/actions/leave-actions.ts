@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { errorMessage, fetchWithAuth, getCrm, sendCrm, sendCrmForData, toQueryString } from "@/lib/crm-api";
 import type {
   LeaveBalanceImport,
@@ -24,16 +26,20 @@ export async function getLeaveRequestsAction(
 }
 
 export async function approveLeaveRequestAction(id: number) {
+  // Home shows how many requests are waiting, also after going back to it
+  revalidatePath("/");
   return sendCrm("POST", `/hr/leave-requests/${id}/approve`, "Failed to approve the request");
 }
 
 export async function rejectLeaveRequestAction(id: number, rejection_reason: string) {
+  revalidatePath("/");
   return sendCrm("POST", `/hr/leave-requests/${id}/reject`, "Failed to reject the request", {
     rejection_reason,
   });
 }
 
 export async function deleteLeaveRequestAction(id: number) {
+  revalidatePath("/");
   return sendCrm("DELETE", `/hr/leave-requests/${id}`, "Failed to delete the request");
 }
 

@@ -1,3 +1,5 @@
+import { PermissionGuard } from "@/components/shared/permission-guard";
+
 import DashboardPage from "./DashboardPage";
 
 export const metadata = {
@@ -5,5 +7,9 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <DashboardPage />;
+  return (
+    <PermissionGuard permission="view_hr_dashboard">
+      <DashboardPage />
+    </PermissionGuard>
+  );
 }

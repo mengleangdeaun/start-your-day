@@ -14,13 +14,13 @@ const PUBLIC_PATHS = [
 
 export function proxy(request: NextRequest) {
   const token = request.cookies.get("auth_token")?.value;
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   const isPublicPath = PUBLIC_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   );
 
-  // If the path is /login and we have a valid-looking session token, redirect to dashboard /
+  // If the path is /login and we have a valid-looking session token, redirect to Home /
   if (pathname.startsWith("/login") && token) {
     return NextResponse.redirect(new URL("/", request.url));
   }
@@ -30,7 +30,7 @@ export function proxy(request: NextRequest) {
     const loginUrl = new URL("/login", request.url);
     // Keep track of redirect URL if they tried to access a deep link
     if (pathname !== "/") {
-      loginUrl.searchParams.set("from", pathname);
+      loginUrl.searchParams.set("from", pathname + search);
     }
     return NextResponse.redirect(loginUrl);
   }

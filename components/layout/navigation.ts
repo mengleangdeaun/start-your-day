@@ -5,6 +5,7 @@ import {
   ChartColumn,
   Clock,
   GraduationCap,
+  House,
   IdCard,
   LayoutDashboard,
   Network,
@@ -28,8 +29,11 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** Everyone sees it, so it asks for no permission */
-export const dashboardLink = { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, permission: [], keywords: "home" };
+/** Above the groups. Without a permission, everyone sees it. */
+export const topLinks: (Omit<NavItem, "permission"> & { icon: LucideIcon; permission?: string[] })[] = [
+  { title: "Home", url: "/", icon: House, keywords: "welcome start quick menu" },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, permission: ["view_hr_dashboard"], keywords: "numbers" },
+];
 
 const recordKeywords: Record<string, string> = {
   "salary-movements": "pay raise",
@@ -143,14 +147,14 @@ export const navGroups: NavGroup[] = [
 const splitWords = (text: string) => text.toLowerCase().split(/[\s&]+/).filter(Boolean);
 
 /** Each typed word must start a word of the group, the page or its keywords. The best page comes first. */
-export function searchMenu(search: string): NavItem[] {
+export function searchMenu(search: string): (NavItem | (typeof topLinks)[number])[] {
   const typed = splitWords(search);
   const isMatch = (text: string) => {
     const words = splitWords(text);
     return typed.every((start) => words.some((word) => word.startsWith(start)));
   };
   const found = [
-    { title: "", items: [dashboardLink] },
+    { title: "", items: topLinks },
     ...navGroups,
   ].flatMap((group) =>
     group.items.filter((item) => isMatch(`${group.title} ${item.title} ${item.keywords ?? ""}`))

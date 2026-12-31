@@ -45,12 +45,10 @@ export function PermissionGuard({ permission, children }: PermissionGuardProps) 
               <ArrowLeft />
               Go back
             </Button>
-            <Link href="/dashboard">
-              <Button size="sm">
-                <Home />
-                Dashboard
-              </Button>
-            </Link>
+            <Button size="sm" nativeButton={false} render={<Link href="/" />}>
+              <Home />
+              Home
+            </Button>
           </div>
         </div>
       </div>
