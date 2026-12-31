@@ -73,3 +73,28 @@ export function toCrmFilters({ search, branch, department, status, sort }: Emplo
     sort_direction,
   };
 }
+
+/** Pay, bank and tax details and documents stay out on purpose: it is not decided yet who may see them. */
+export interface EmployeeDetails extends EmployeeRow {
+  id: number;
+  manager: string;
+  employment_type: string;
+  working_shift: string;
+  attendance_policy: string;
+  address: string;
+  gender: string;
+  date_of_birth: string | null;
+  emergency_name: string;
+  emergency_relationship: string;
+  emergency_phone: string;
+}
+
+export const employmentTypes: Record<string, string> = {
+  full_time: "Full-time",
+  part_time: "Part-time",
+  contract: "Contract",
+  intern: "Intern",
+  freelance: "Freelance",
+};
+
+export const genders: Record<string, string> = { male: "Male", female: "Female", other: "Other" };

@@ -76,7 +76,7 @@ function EmployeeList() {
     <div className="flex flex-col gap-0">
       <PageHeaderComposed
         title="Employee List"
-        description="Job and contact details of all employees."
+        description="Job and contact details of all employees. Click a name to see more."
         actions={
           <Button variant="outline" onClick={() => exportCsv.mutate()} disabled={exportCsv.isPending}>
             {exportCsv.isPending ? <Loader2 className="animate-spin" /> : <Download />}
@@ -158,7 +158,7 @@ function EmployeeList() {
               {employees.map((employee, index) => (
                 <TableRow key={employee.ulid} className={cn("tabular-nums", isFetching && "opacity-70")}>
                   <TableCell className="text-muted-foreground">{(page - 1) * perPage + index + 1}</TableCell>
-                  <EmployeeCell employee={employee} />
+                  <EmployeeCell employee={employee} href={`/employees/list/${employee.ulid}`} />
                   <TableCell>
                     <div>{employee.designation || "—"}</div>
                     <div className="text-xs text-muted-foreground">{employee.department}</div>
