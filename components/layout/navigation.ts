@@ -64,6 +64,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: "Requests", url: "/leave/requests", permission: ["manage_leave_records", "view_leave_balances"], keywords: "approve absence" },
       { title: "Balances", url: "/leave/balances", permission: ["view_leave_balances", "manage_leave_allocations"], keywords: "days left" },
+      { title: "Assignments", url: "/leave/assignments", permission: ["manage_leave_allocations"], keywords: "allocations approver" },
       { title: "Day Off", url: "/leave/day-off", permission: ["manage_day_offs"], keywords: "weekend rest" },
       { title: "Day Off Requests", url: "/leave/day-off-requests", permission: ["manage_day_offs"] },
       { title: "Holidays", url: "/leave/holidays", permission: ["manage_holidays"], keywords: "public" },

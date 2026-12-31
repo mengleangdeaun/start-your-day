@@ -2,8 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { errorMessage, fetchWithAuth, getCrm, sendCrm, sendCrmForData, toQueryString } from "@/lib/crm-api";
+import { errorMessage, fetchWithAuth, getCrm, getCrmList, sendCrm, sendCrmForData, toQueryString } from "@/lib/crm-api";
+import { crmDay } from "@/lib/today";
 import type {
+  LeaveAssignment,
+  LeaveAssignmentChange,
+  LeaveAssignmentPayload,
   LeaveBalanceImport,
   LeaveBalancePayload,
   LeavePolicyPayload,
@@ -98,6 +102,57 @@ export async function updateLeaveBalanceAction(
 
 export async function importLeaveBalancesAction(payload: LeaveBalanceImport) {
   return sendCrmForData("POST", "/hr/leave-balances/import", "Failed to import the balances", payload);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as the CRM sends it
+const toPerson = (row: any) => (row ? { id: row.id as number, full_name: row.full_name as string } : null);
+
+export async function getLeaveAssignmentsAction() {
+  const res = await getCrmList<LeaveAssignment | null>(
+    "/hr/leave-allocations",
+    "Failed to load the leave assignments",
+    (row) =>
+      // Without an employee it is of someone who was deleted, or of a branch the user may not see
+      row.employee && {
+        id: row.id,
+        employee: {
+          ...toPerson(row.employee),
+          employee_id: row.employee.employee_id,
+          profile_image_url: row.employee.profile_image_url ?? null,
+        },
+        policy: {
+          id: row.leave_policy_id,
+          name: row.leave_policy?.name ?? "Deleted policy",
+          leave_type: row.leave_policy?.leave_type?.name ?? "",
+          color: row.leave_policy?.leave_type?.color ?? null,
+        },
+        effective_date: crmDay(row.effective_date),
+        expiration_date: crmDay(row.expiration_date),
+        is_active: Boolean(row.is_active),
+        approver: toPerson(row.approver),
+        manager: toPerson(row.employee.line_manager),
+        long_leave_limit: row.top_management_threshold ?? null,
+      }
+  );
+  return { ...res, data: res.data?.filter((item) => item !== null) };
+}
+
+export async function assignLeavePolicyAction(payload: LeaveAssignmentPayload) {
+  const { success, error, data } = await sendCrmForData(
+    "POST",
+    "/hr/leave-allocations",
+    "Failed to assign the policy",
+    payload
+  );
+  return { success, error, assigned: Number(data?.assigned_count ?? 0), skipped: Number(data?.skipped_count ?? 0) };
+}
+
+export async function updateLeaveAssignmentAction(id: number, payload: LeaveAssignmentChange) {
+  return sendCrm("PUT", `/hr/leave-allocations/${Number(id)}`, "Failed to save the assignment", payload);
+}
+
+export async function deleteLeaveAssignmentAction(id: number) {
+  return sendCrm("DELETE", `/hr/leave-allocations/${Number(id)}`, "Failed to delete the assignment");
 }
 
 export async function getLeaveTypesAction() {

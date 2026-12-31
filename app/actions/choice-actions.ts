@@ -23,6 +23,9 @@ export interface Choice {
   department_ids?: number[];
   /** Employees only: some CRM addresses want this instead of the id */
   ulid?: string;
+  /** Employees only */
+  branch_id?: number | null;
+  department_id?: number | null;
 }
 
 const endpoints: Record<ChoiceKind, string> = {
@@ -50,7 +53,7 @@ export async function getChoicesAction(kind: ChoiceKind) {
       section_id: row.section_id,
       branch_ids: kind === "departments" ? toIds(row.branches) : undefined,
       department_ids: kind === "designations" ? toIds(row.departments) : undefined,
-      ulid: kind === "employees" ? row.ulid : undefined,
+      ...(kind === "employees" && { ulid: row.ulid, branch_id: row.branch_id, department_id: row.department_id }),
     };
   });
 }

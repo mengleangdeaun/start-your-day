@@ -1,6 +1,8 @@
 // Run: node scripts/check-leave.mjs
 import assert from "node:assert/strict";
 import {
+  approverOf,
+  countAssigned,
   daysLeft,
   formatDays,
   formatDuration,
@@ -31,6 +33,21 @@ assert.equal(duration(1, "custom_time", null, null), "1 day");
 
 assert.equal(leaveYear(dates("2026-12-30", "2027-01-02")), 2026);
 assert.equal(leaveYear(dates("2027-01-05")), 2027);
+
+// Who approves: the chosen person, or else the manager
+const dara = { id: 1, full_name: "Dara" };
+const bopha = { id: 2, full_name: "Bopha" };
+assert.deepEqual(approverOf({ approver: dara, manager: bopha }), { name: "Dara", note: "" });
+assert.deepEqual(approverOf({ approver: bopha, manager: bopha }), { name: "Bopha", note: "Manager" });
+assert.deepEqual(approverOf({ approver: null, manager: bopha }), { name: "Bopha", note: "Manager" });
+assert.deepEqual(approverOf({ approver: null, manager: null }), { name: "HR only", note: "No manager" });
+
+// The CRM only skips people who have the same policy, and only while it is active
+const assigned = (employeeId, policyId, is_active) => ({ is_active, employee: { id: employeeId }, policy: { id: policyId } });
+const assignments = [assigned(1, 1, true), assigned(2, 1, false), assigned(3, 5, true)];
+assert.equal(countAssigned(assignments, 1, [1, 2, 3, 4]), 1);
+assert.equal(countAssigned(assignments, 5, [3]), 1);
+assert.equal(countAssigned(assignments, 1, []), 0);
 
 const row = (employee_id, name, balance) => ({ employee_id, name, balance });
 assert.deepEqual(
