@@ -75,6 +75,7 @@ export const navGroups: NavGroup[] = [
     icon: IdCard,
     items: [
       { title: "Employee List", url: "/employees/list", permission: ["view_employees", "manage_employees"], keywords: "staff people directory phone email address birthday" },
+      { title: "Branch Employees", url: "/employees/branch", permission: ["manage_branch_employees", "view_employees"], keywords: "team technicians qc active" },
       ...Object.entries(recordTypes).map(([slug, { title, permission }]) => ({
         title,
         url: `/records/${slug}`,

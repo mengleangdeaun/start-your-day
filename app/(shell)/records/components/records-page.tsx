@@ -33,9 +33,9 @@ import { TableEmpty } from "@/components/shared/table-empty";
 import { TableFilters } from "@/components/shared/table-filters";
 import { TableLoading } from "@/components/shared/table-loading";
 import { TablePagination } from "@/components/shared/table-pagination";
+import { updateBranchEmployeeAction } from "@/app/actions/employee-actions";
 import {
   applySalaryMovementAction,
-  deactivateEmployeeAction,
   deleteRecordAction,
   getRecordsAction,
   saveRecordAction,
@@ -157,7 +157,7 @@ function RecordsContent({ slug, type }: { slug: RecordSlug; type: RecordType }) 
       mutation.mutate({ run: () => applySalaryMovementAction(selected.id), done: "Salary applied" });
     } else {
       const employee = findActive(selected);
-      if (employee) mutation.mutate({ run: () => deactivateEmployeeAction(employee.ulid), done: "Employee deactivated" });
+      if (employee) mutation.mutate({ run: () => updateBranchEmployeeAction(employee.ulid, { is_active: false }), done: "Employee deactivated" });
     }
   };
 

@@ -7,6 +7,7 @@ registerHooks({
     next(specifier.startsWith("@/") ? new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href : specifier, context),
 });
 const { readFilters, toCrmFilters } = await import("../app/(shell)/employees/list/employees.ts");
+const { findEmployees, readChange } = await import("../app/(shell)/employees/branch/branch-employees.ts");
 const { formProblems, getChanges, missingTypes, newEmployee, readValues, withRequired } =
   await import("../app/(shell)/employees/list/employee-form.ts");
 
@@ -33,6 +34,19 @@ assert.deepEqual(toCrmFilters(chosen.filters), {
 });
 assert.equal(toCrmFilters(read("").filters).is_active, "1");
 assert.equal(toCrmFilters(read("status=all").filters).is_active, undefined);
+
+// Branch Employees: only the known switches are sent, and only as yes or no
+assert.deepEqual(readChange({ is_technician: false, is_top_management: true, is_active: "1", ulid: "x" }), { is_technician: false });
+const team = [
+  { full_name: "Sok Dara", employee_id: "S1", designation: "Installer", is_technician: true, is_qc_person: false },
+  { full_name: "Chan Bopha", employee_id: "S20", designation: "Cashier", is_technician: false, is_qc_person: true },
+];
+const names = (...args) => findEmployees(team, ...args).map(({ employee_id }) => employee_id);
+assert.deepEqual(names("", ""), ["S1", "S20"]);
+assert.deepEqual(names(" INSTALL ", ""), ["S1"]);
+assert.deepEqual(names("s20", ""), ["S20"]);
+assert.deepEqual(names("", "is_qc_person"), ["S20"]);
+assert.deepEqual(names("dara", "is_qc_person"), []);
 
 // The form
 const before = readValues({

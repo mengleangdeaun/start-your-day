@@ -17,7 +17,7 @@ const only = (...rights) => (permission) => userCan({ roles: [], permissions: ri
 assert.deepEqual(readShortcuts(undefined, all), [
   "/employees/list", "/attendance", "/leave/requests", "/talent/candidates", "/announcements", "/employees/list/new",
 ]);
-assert.deepEqual(readShortcuts(undefined, only("view_employees")), ["/employees/list", "/employees/notices", "/employees/org-chart"]);
+assert.deepEqual(readShortcuts(undefined, only("view_employees")), ["/employees/list", "/employees/branch", "/employees/notices", "/employees/org-chart"]);
 assert.deepEqual(readShortcuts(undefined, only("manage_branches")), ["/organization/branches", "/organization/business-units"]);
 assert.deepEqual(readShortcuts(undefined, only()), []);
 assert.deepEqual(readShortcuts(undefined, only("view_staff_orientation")), []);

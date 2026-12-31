@@ -3,8 +3,10 @@
 import { getCurrentUserAction } from "@/app/actions/auth-actions";
 import { type Choice, type ChoiceKind, getChoicesAction } from "@/app/actions/choice-actions";
 import { getDocumentTypesAction } from "@/app/actions/settings-actions";
-import { fetchWithAuth, getCrm, getCrmPage, sendCrmForData, toQueryString } from "@/lib/crm-api";
+import { fetchWithAuth, getCrm, getCrmList, getCrmPage, sendCrm, sendCrmForData, toQueryString } from "@/lib/crm-api";
 import { FILE_ACCEPT, MAX_TOTAL_SIZE, PHOTO_ACCEPT, fileProblem, totalProblem } from "@/lib/files";
+import { crmDay } from "@/lib/today";
+import { type BranchEmployee, type SwitchChange, readChange } from "@/app/(shell)/employees/branch/branch-employees";
 import { type EmployeeChanges, type EmployeeFormData, type Problems, readValues } from "@/app/(shell)/employees/list/employee-form";
 import {
   type EmployeeDetails,
@@ -31,6 +33,38 @@ const toRow = (row: any): EmployeeRow => ({
 export async function getEmployeesAction(filters: EmployeeFilters, page: number, perPage: number) {
   const query = toQueryString({ ...toCrmFilters(filters), page, per_page: perPage });
   return getCrmPage(`/hr/employees${query}`, "Failed to load employees", toRow);
+}
+
+/** Everyone of a branch, or of all branches the user may see */
+export async function getBranchEmployeesAction(branchId: string) {
+  const res = await getCrmList<BranchEmployee>(
+    `/hr/branch-employees${toQueryString({ branch_id: branchId })}`,
+    "Failed to load the employees",
+    (row) => ({
+      ulid: row.ulid,
+      full_name: row.full_name,
+      employee_id: row.employee_id ?? "",
+      profile_image_url: row.profile_image_url ?? null,
+      designation: row.designation?.name ?? "",
+      department: row.department?.name ?? "",
+      is_technician: Boolean(row.is_technician),
+      is_qc_person: Boolean(row.is_qc_person),
+      is_active: Boolean(row.is_active),
+      changed_on: crmDay(row.updated_at),
+    })
+  );
+  // The CRM puts the newest first
+  return { ...res, data: res.data?.sort((a, b) => a.full_name.localeCompare(b.full_name)) };
+}
+
+/** Not /hr/employees: saving there without the documents deletes them */
+export async function updateBranchEmployeeAction(ulid: string, change: SwitchChange) {
+  return sendCrm(
+    "PUT",
+    `/hr/branch-employees/${encodeURIComponent(ulid)}`,
+    "Could not save the change",
+    readChange(change)
+  );
 }
 
 /** The CRM sends only the id. This also finds a manager who left or is in another branch. */

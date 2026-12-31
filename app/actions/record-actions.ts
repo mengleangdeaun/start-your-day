@@ -101,10 +101,3 @@ export async function applySalaryMovementAction(id: number): Promise<{ success: 
   const after = await getCrm(endpoint, fallback);
   return after.data?.is_applied ? { success: true } : { success: false, error: fallback };
 }
-
-export async function deactivateEmployeeAction(ulid: string) {
-  // Not /hr/employees: saving there without the documents deletes them
-  return sendCrm("PUT", `/hr/branch-employees/${encodeURIComponent(ulid)}`, "Failed to deactivate the employee", {
-    is_active: false,
-  });
-}
