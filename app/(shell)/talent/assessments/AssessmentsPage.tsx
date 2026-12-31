@@ -3,12 +3,14 @@
 import React, { useState } from "react";
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { RefreshCcw, Plus } from "lucide-react";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { getThisMonth } from "@/lib/today";
 import { PageHeaderComposed } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeleteModal } from "@/components/shared/delete-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { EmployeeFilter } from "@/components/shared/employee-filter";
@@ -21,6 +23,7 @@ import { TablePagination } from "@/components/shared/table-pagination";
 // Components
 import { InviteDialog } from "./components/invite-dialog";
 import { ResponsesDialog } from "./components/responses-dialog";
+import { ScheduledTab } from "./components/scheduled-tab";
 
 // Hooks
 import {
@@ -58,6 +61,12 @@ function AssessmentsContent() {
   const canAssign = hasPermission("assign_assessments");
   const canViewResults = hasPermission("view_assessment_results");
   const canManage = hasPermission("manage_assessments");
+  const canViewScheduled = hasPermission(["view_assessments", "manage_assessments"]);
+
+  // A tab is named after its list, so that Refresh loads the list that is open
+  const [tab, setTab] = useState<"assessments" | "scheduled-assessments">("assessments");
+  const queryClient = useQueryClient();
+  const isRefreshing = useIsFetching({ queryKey: [tab] }) > 0;
 
   // Filters State
   const [search, setSearch] = useState("");
@@ -88,7 +97,7 @@ function AssessmentsContent() {
   // ---------------------------------------------------------------------------
   // Queries
   // ---------------------------------------------------------------------------
-  const { data: assessmentsData, isLoading, isFetching, error, refetch } = useAssessments({
+  const { data: assessmentsData, isLoading, isFetching, error } = useAssessments({
     search,
     status: statusFilter,
     quiz_id: quizFilter,
@@ -159,6 +168,7 @@ function AssessmentsContent() {
     assignMutation.mutate(payload, {
       onSuccess: () => {
         setInviteOpen(false);
+        if (payload.scheduled_at && canViewScheduled) setTab("scheduled-assessments");
       }
     });
   };
@@ -170,8 +180,8 @@ function AssessmentsContent() {
         description="Send quizzes to employees and review their answers."
         actions={
           <>
-            <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCcw className={isFetching ? "animate-spin" : undefined} />
+            <Button variant="outline" onClick={() => queryClient.invalidateQueries({ queryKey: [tab] })} disabled={isRefreshing}>
+              <RefreshCcw className={isRefreshing ? "animate-spin" : undefined} />
               Refresh
             </Button>
             {canAssign && (
@@ -184,84 +194,99 @@ function AssessmentsContent() {
         }
       />
 
-      <div className="table-container p-4">
-        <TableFilters
-          search={search}
-          onSearchChange={(val) => { setSearch(val); setPage(1); }}
-          searchPlaceholder="Search employee name or ID..."
-          hasActiveFilters={
-            [search, statusFilter, quizFilter, assessmentTypeFilter, employeeFilter].some(Boolean) ||
-            pickedDates !== undefined
-          }
-          onClearFilters={handleClearFilters}
-          perPage={perPage}
-          onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
-        >
-          <DateRangePicker
-            value={dateRange}
-            onChange={(range) => { setPickedDates(range ?? null); setPage(1); }}
-            placeholder="Assigned on any date"
-            className="w-72 pointer-coarse:w-80"
-          />
-
-          <EmployeeFilter value={employeeFilter} onChange={(val) => { setEmployeeFilter(val); setPage(1); }} />
-
-          <div className="w-40">
-            <SearchableSelect
-              options={[
-                { value: "", label: "All statuses" },
-                ...Object.entries(assessmentStatuses).map(([value, { label }]) => ({ value, label })),
-              ]}
-              value={statusFilter}
-              onChange={(val) => { setStatusFilter(val); setPage(1); }}
-              searchPlaceholder="Search statuses..."
-            />
-          </div>
-
-          <div className="w-44">
-            <SearchableSelect
-              options={toOptions("All quizzes", quizzes, "title")}
-              value={quizFilter}
-              onChange={(val) => { setQuizFilter(val); setPage(1); }}
-              searchPlaceholder="Search quizzes..."
-            />
-          </div>
-
-          <div className="w-44">
-            <SearchableSelect
-              options={toOptions("All types", assessmentTypes, "name")}
-              value={assessmentTypeFilter}
-              onChange={(val) => { setAssessmentTypeFilter(val); setPage(1); }}
-              searchPlaceholder="Search types..."
-            />
-          </div>
-        </TableFilters>
-
-        {error ? (
-          <Alert variant="destructive">{error.message}</Alert>
-        ) : (
-          <AssessmentTable
-            assessments={assessments}
-            isLoading={isLoading}
-            isFetching={isFetching}
-            canViewResults={canViewResults}
-            canGrade={canManage || canAssign}
-            canManage={canManage}
-            page={page}
-            perPage={perPage}
-            onOpenResponses={handleOpenResponses}
-            onDelete={handleDeleteClick}
-          />
+      <Tabs value={tab} onValueChange={setTab} className="gap-4">
+        {canViewScheduled && (
+          <TabsList aria-label="Assessments">
+            <TabsTrigger value="assessments">Assessments</TabsTrigger>
+            <TabsTrigger value="scheduled-assessments">Scheduled</TabsTrigger>
+          </TabsList>
         )}
+        <TabsContent value="assessments">
+          <div className="table-container p-4">
+            <TableFilters
+              search={search}
+              onSearchChange={(val) => { setSearch(val); setPage(1); }}
+              searchPlaceholder="Search employee name or ID..."
+              hasActiveFilters={
+                [search, statusFilter, quizFilter, assessmentTypeFilter, employeeFilter].some(Boolean) ||
+                pickedDates !== undefined
+              }
+              onClearFilters={handleClearFilters}
+              perPage={perPage}
+              onPerPageChange={(val) => { setPerPage(val); setPage(1); }}
+            >
+              <DateRangePicker
+                value={dateRange}
+                onChange={(range) => { setPickedDates(range ?? null); setPage(1); }}
+                placeholder="Assigned on any date"
+                className="w-72 pointer-coarse:w-80"
+              />
 
-        <TablePagination
-          currentPage={pagination.current_page}
-          lastPage={pagination.last_page}
-          total={pagination.total}
-          noun="assessments"
-          onPageChange={setPage}
-        />
-      </div>
+              <EmployeeFilter value={employeeFilter} onChange={(val) => { setEmployeeFilter(val); setPage(1); }} />
+
+              <div className="w-40">
+                <SearchableSelect
+                  options={[
+                    { value: "", label: "All statuses" },
+                    ...Object.entries(assessmentStatuses).map(([value, { label }]) => ({ value, label })),
+                  ]}
+                  value={statusFilter}
+                  onChange={(val) => { setStatusFilter(val); setPage(1); }}
+                  searchPlaceholder="Search statuses..."
+                />
+              </div>
+
+              <div className="w-44">
+                <SearchableSelect
+                  options={toOptions("All quizzes", quizzes, "title")}
+                  value={quizFilter}
+                  onChange={(val) => { setQuizFilter(val); setPage(1); }}
+                  searchPlaceholder="Search quizzes..."
+                />
+              </div>
+
+              <div className="w-44">
+                <SearchableSelect
+                  options={toOptions("All types", assessmentTypes, "name")}
+                  value={assessmentTypeFilter}
+                  onChange={(val) => { setAssessmentTypeFilter(val); setPage(1); }}
+                  searchPlaceholder="Search types..."
+                />
+              </div>
+            </TableFilters>
+
+            {error ? (
+              <Alert variant="destructive">{error.message}</Alert>
+            ) : (
+              <AssessmentTable
+                assessments={assessments}
+                isLoading={isLoading}
+                isFetching={isFetching}
+                canViewResults={canViewResults}
+                canGrade={canManage || canAssign}
+                canManage={canManage}
+                page={page}
+                perPage={perPage}
+                onOpenResponses={handleOpenResponses}
+                onDelete={handleDeleteClick}
+              />
+            )}
+
+            <TablePagination
+              currentPage={pagination.current_page}
+              lastPage={pagination.last_page}
+              total={pagination.total}
+              noun="assessments"
+              onPageChange={setPage}
+            />
+          </div>
+        </TabsContent>
+        {canViewScheduled && (
+          <TabsContent value="scheduled-assessments">
+            <ScheduledTab canAssign={canAssign} canCancel={canManage} />
+          </TabsContent>
+        )}
+      </Tabs>
 
       {/* DIALOGS */}
 

@@ -22,7 +22,7 @@ Checked on 31 December 2026, by comparing the code of the ERP's HR pages with th
 | **A1** (done) | Leave Assignments page | Large | Without an assignment, staff can't request leave and a balance can't be imported |
 | **A2** (done) | Branch Employees page | Medium | Branch managers mark technicians and QC people here |
 | **A3** (done) | Attendance Dashboard page | Large | Who is present, absent or off today |
-| **B1** | Scheduled assessments: list and cancel | Medium | HR can schedule one here, but can't see or stop it afterwards |
+| **B1** (done) | Scheduled assessments: list and cancel | Medium | HR can schedule one here, but can't see or stop it afterwards |
 | **B2** | Import employees (CSV) | Medium | Adding many employees at once |
 | **B3** | Export candidates and assessments | Small | |
 | **B4** | Attach a document to warnings, resignations and terminations | Small | The backend is ready, see there |
@@ -124,6 +124,8 @@ The user decided to build 4 and 5 as well.
 
 ### B1. Scheduled assessments
 
+**Done on 31 December 2026**: `app/(shell)/talent/assessments/components/scheduled-tab.tsx`.
+
 `invite-dialog.tsx` can already schedule an assessment for later. After that, HR can't find it, see who gets it, or cancel it.
 
 - **ERP:** `resources/js/src/pages/HR/Assessment/components/ScheduledAssessmentTable.tsx` and `ScheduledAssessmentDetailDialog.tsx`
@@ -134,6 +136,9 @@ The user decided to build 4 and 5 as well.
 | `GET /hr/scheduled-assessments` | In pages. Filters: `search` (quiz title), `status` (`pending`, `processed`, `cancelled`), `quiz_id`, `assessment_type_id`, `employee_id`, `page`, `per_page` (at most 100) |
 | `GET /hr/scheduled-assessments/{id}` | The same, with `assigned_employees` |
 | `DELETE /hr/scheduled-assessments/{id}` | Cancels it. Only while pending, and only with `manage_assessments` |
+
+Use the number as `{id}`, not the ulid: with a ulid the CRM can find the schedule with number 1 instead.
+Without `manage_assessments` the CRM only shows schedules that the person made, or that are for them.
 
 **List:** quiz, type, who gets it (a number of employees, a branch or a department), date and time, status, view people, cancel.
 
