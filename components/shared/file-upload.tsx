@@ -6,6 +6,7 @@ import { Loader2, Upload, X } from "lucide-react";
 import { MAX_FILE_SIZE, fileProblem, formatFileSize, isPhoto, shrinkPhoto } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { EmployeeAvatar } from "@/components/shared/employee-avatar";
 import { FilePreview } from "@/components/shared/file-preview";
 
 interface FileUploadProps {
@@ -20,10 +21,21 @@ interface FileUploadProps {
   maxSize?: number;
   /** Called with true and later false for each photo that is made smaller. Don't save in between. */
   onPreparing: (isPreparing: boolean) => void;
+  /** For the photo of a person: shows it round, with what they have now until another is chosen */
+  person?: { name: string; photo?: string | null };
 }
 
 /** One file, chosen or dropped. Photos are made smaller before they are handed over. */
-export function FileUpload({ id, label, value, onChange, accept, maxSize = MAX_FILE_SIZE, onPreparing }: FileUploadProps) {
+export function FileUpload({
+  id,
+  label,
+  value,
+  onChange,
+  accept,
+  maxSize = MAX_FILE_SIZE,
+  onPreparing,
+  person,
+}: FileUploadProps) {
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
   const [isPreparing, setIsPreparing] = useState(false);
@@ -113,7 +125,29 @@ export function FileUpload({ id, label, value, onChange, accept, maxSize = MAX_F
           className="sr-only"
         />
 
-        {isPreparing ? (
+        {person ? (
+          <div className="flex items-center gap-4">
+            <label htmlFor={id} className="cursor-pointer rounded-full">
+              <EmployeeAvatar name={person.name} src={value ? preview : person.photo} size="xl" />
+            </label>
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap gap-1">
+                <label htmlFor={id} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}>
+                  {isPreparing && <Loader2 className="animate-spin" />}
+                  {value || person.photo ? "Change photo" : "Choose photo"}
+                </label>
+                {value && (
+                  <Button type="button" variant="ghost" size="sm" onClick={remove}>
+                    Undo
+                  </Button>
+                )}
+              </div>
+              <p id={`${id}-help`} className="text-xs text-muted-foreground">
+                {`${types}, up to ${formatFileSize(maxSize)}`}
+              </p>
+            </div>
+          </div>
+        ) : isPreparing ? (
           <div className="flex min-h-16 items-center gap-3 rounded-lg bg-muted p-3">
             <Loader2 aria-hidden className="size-5 animate-spin text-muted-foreground" />
             <p id={`${id}-help`} role="status">

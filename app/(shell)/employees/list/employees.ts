@@ -74,7 +74,7 @@ export function toCrmFilters({ search, branch, department, status, sort }: Emplo
   };
 }
 
-/** Pay, bank and tax details and documents stay out on purpose: it is not decided yet who may see them. */
+/** Everyone who may view employees sees this. Pay, bank and tax details and documents are only in the form. */
 export interface EmployeeDetails extends EmployeeRow {
   id: number;
   manager: string;

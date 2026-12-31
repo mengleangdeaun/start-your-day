@@ -1,5 +1,5 @@
 import type { User } from "@/app/actions/auth-actions";
-import { formatFileSize } from "@/lib/files";
+import { totalProblem } from "@/lib/files";
 import { cambodiaDay, crmDay } from "@/lib/today";
 
 export type AnnouncementType = "info" | "success" | "warning" | "danger";
@@ -99,16 +99,11 @@ export const statusOptions = [
 ];
 
 /** What the CRM takes, and what fits in one request. */
-export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
-export const FILE_ACCEPT = `application/pdf,${PHOTO_ACCEPT}`;
 export const MAX_ATTACHMENTS = 5;
-export const MAX_TOTAL_SIZE = 10 * 1024 * 1024;
 
 export function filesProblem(newFiles: { size: number }[], attachmentCount: number) {
   if (attachmentCount > MAX_ATTACHMENTS) return `You can add up to ${MAX_ATTACHMENTS} files.`;
-  if (newFiles.reduce((sum, file) => sum + file.size, 0) > MAX_TOTAL_SIZE) {
-    return `The new files can't be larger than ${formatFileSize(MAX_TOTAL_SIZE)} together.`;
-  }
+  return totalProblem(newFiles);
 }
 
 export const announcementTitle = (announcement: Pick<Announcement, "title" | "pwa_title">) =>

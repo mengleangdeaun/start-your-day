@@ -15,6 +15,7 @@ import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { crmDay } from "@/lib/today";
 import { PageHeaderComposed } from "@/components/page-header";
 import { DeleteModal } from "@/components/shared/delete-modal";
+import { FileList } from "@/components/shared/file-list";
 import { FileLink } from "@/components/shared/file-preview";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { Alert } from "@/components/ui/alert";
@@ -34,7 +35,7 @@ import {
   statusBadges,
   statusOf,
 } from "../announcements";
-import { FileList, toShownFiles } from "./announcement-files";
+import { toShownFiles } from "./announcement-files";
 
 export default function AnnouncementViewPage({ id }: { id: number }) {
   return (

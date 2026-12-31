@@ -1,6 +1,11 @@
 "use server";
 
-import { fetchWithAuth, getCrm, getCrmPage, toQueryString } from "@/lib/crm-api";
+import { getCurrentUserAction } from "@/app/actions/auth-actions";
+import { type Choice, type ChoiceKind, getChoicesAction } from "@/app/actions/choice-actions";
+import { getDocumentTypesAction } from "@/app/actions/settings-actions";
+import { fetchWithAuth, getCrm, getCrmPage, sendCrmForData, toQueryString } from "@/lib/crm-api";
+import { FILE_ACCEPT, MAX_TOTAL_SIZE, PHOTO_ACCEPT, fileProblem, totalProblem } from "@/lib/files";
+import { type EmployeeChanges, type EmployeeFormData, type Problems, readValues } from "@/app/(shell)/employees/list/employee-form";
 import {
   type EmployeeDetails,
   type EmployeeFilters,
@@ -78,4 +83,115 @@ export async function exportEmployeesAction(
     console.error("exportEmployeesAction error:", cause);
     return { success: false, error };
   }
+}
+
+const formChoices: ChoiceKind[] = [
+  "branches",
+  "departments",
+  "designations",
+  "employees",
+  "working-shifts",
+  "attendance-policies",
+];
+
+/** Everything the form needs, in one go: Next.js runs actions one after another. */
+export async function getEmployeeFormAction(
+  ulid?: string
+): Promise<{ success: boolean; data?: EmployeeFormData; error?: string }> {
+  const error = "Could not load the form. Please try again.";
+  const [user, res, types, ...lists] = await Promise.all([
+    getCurrentUserAction().catch(() => null),
+    ulid ? getCrm(`/hr/employees/${encodeURIComponent(ulid)}`, error) : null,
+    getDocumentTypesAction(),
+    ...formChoices.map(getChoicesAction),
+  ]);
+
+  // The CRM also sends pay and documents to people who may only view employees. The form is not for them.
+  const canManage =
+    user?.permissions.includes("manage_employees") || user?.roles.some(({ slug }) => slug === "super-admin");
+  if (!canManage || (res && !res.success) || !types.success) return { success: false, error };
+
+  // A list that did not load is left out. Its field then loads it again, and shows why it can't.
+  const choices: EmployeeFormData["choices"] = {};
+  formChoices.forEach((kind, index) => (choices[kind] = lists[index].data));
+
+  const row = res?.data;
+  const managerId: number | null = row?.line_manager_id ?? null;
+  const current: Record<string, Choice | null> = {
+    branch_id: row?.branch && { id: row.branch.id, name: row.branch.name },
+    department_id: row?.department && { id: row.department.id, name: row.department.name },
+    designation_id: row?.designation && { id: row.designation.id, name: row.designation.name },
+    working_shift_id: row?.working_shift && { id: row.working_shift.id, name: row.working_shift.name },
+    attendance_policy_id: row?.attendance_policy && { id: row.attendance_policy.id, name: row.attendance_policy.name },
+    // Managers who left are not in the list
+    line_manager_id:
+      managerId && !choices.employees?.some(({ id }) => id === managerId)
+        ? { id: managerId, name: await getManagerName(managerId) }
+        : null,
+  };
+
+  return {
+    success: true,
+    data: {
+      choices,
+      documentTypes: types.data!
+        .filter((type) => type.status || type.is_required)
+        .map(({ id, name, is_required }) => ({ id, name, is_required })),
+      employee: row && {
+        values: readValues(row),
+        current,
+        photo: row.profile_image_url ?? null,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as the CRM sends it
+        documents: (row.documents ?? []).map((document: any) => ({
+          id: document.id,
+          type_id: document.document_type_id ?? null,
+          type: document.document_type?.name ?? "",
+          name: document.media_name ?? "File",
+          url: document.media_url ?? "",
+        })),
+      },
+    },
+  };
+}
+
+/**
+ * Adds an employee, or changes the one with this ulid. `files` holds "photo", and for each new document a
+ * "document" with its "document_type" at the same place. Documents that are not mentioned stay as they are.
+ */
+export async function saveEmployeeAction(
+  changes: EmployeeChanges,
+  removedDocumentIds: number[],
+  files: FormData,
+  ulid?: string
+): Promise<{ success: boolean; ulid?: string; error?: string; problems?: Problems }> {
+  const photo = files.get("photo");
+  const documents = files.getAll("document").filter((file) => file instanceof File);
+  const types = files.getAll("document_type");
+
+  // The CRM takes any file here, so this is the only check that can be trusted
+  const problem =
+    (photo instanceof File && fileProblem(photo, PHOTO_ACCEPT)) ||
+    documents.map((file) => fileProblem(file, FILE_ACCEPT, MAX_TOTAL_SIZE)).find(Boolean) ||
+    totalProblem([...(photo instanceof File ? [photo] : []), ...documents]);
+  if (problem) return { success: false, error: problem };
+
+  const form = new FormData();
+  for (const [name, value] of Object.entries(changes)) {
+    form.append(name, typeof value === "boolean" ? String(Number(value)) : String(value ?? ""));
+  }
+  if (photo instanceof File) form.append("profile_image", photo);
+  documents.forEach((file, index) => {
+    form.append(`documents[${index}][document_type_id]`, String(types[index] ?? ""));
+    form.append(`documents[${index}][media_file]`, file);
+  });
+  removedDocumentIds.forEach((id) => form.append("removed_document_ids[]", String(Number(id))));
+  // PHP reads files from a POST only
+  if (ulid) form.append("_method", "PUT");
+
+  const endpoint = ulid ? `/hr/employees/${encodeURIComponent(ulid)}` : "/hr/employees";
+  const res = await sendCrmForData("POST", endpoint, "Failed to save the employee", form);
+  if (res.success) return { success: true, ulid: res.data.ulid };
+
+  const problems = Object.entries(res.fieldErrors ?? {}).map(([name, texts]) => [name, texts[0]]);
+  return { success: false, error: res.error, problems: Object.fromEntries(problems) };
 }

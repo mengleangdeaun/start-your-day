@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Download, Loader2, Users } from "lucide-react";
+import { Download, Loader2, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAddress } from "@/hooks/use-address";
+import { useAuth } from "@/hooks/use-auth";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
 import { downloadCsv } from "@/lib/download-csv";
 import { cambodiaDay } from "@/lib/today";
@@ -15,7 +17,16 @@ import { PageHeaderComposed } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  stickyActionsClass,
+} from "@/components/ui/table";
+import { ActionButton } from "@/components/shared/action-button";
 import { useChoices } from "@/components/shared/choice-field";
 import { EmployeeCell } from "@/components/shared/employee-cell";
 import { PermissionGuard } from "@/components/shared/permission-guard";
@@ -39,6 +50,7 @@ export default function EmployeeListPage() {
 function EmployeeList() {
   useBreadcrumbs([{ label: "Home", href: "/" }, { label: "Employee Records" }, { label: "Employee List" }]);
 
+  const canManage = useAuth().hasPermission("manage_employees");
   const { params, change } = useAddress();
   const { filters, page, perPage } = readFilters(params);
   /** Another filter starts at the first page again */
@@ -78,10 +90,18 @@ function EmployeeList() {
         title="Employee List"
         description="Job and contact details of all employees. Click a name to see more."
         actions={
-          <Button variant="outline" onClick={() => exportCsv.mutate()} disabled={exportCsv.isPending}>
-            {exportCsv.isPending ? <Loader2 className="animate-spin" /> : <Download />}
-            Export CSV
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => exportCsv.mutate()} disabled={exportCsv.isPending}>
+              {exportCsv.isPending ? <Loader2 className="animate-spin" /> : <Download />}
+              Export CSV
+            </Button>
+            {canManage && (
+              <Button nativeButton={false} render={<Link href="/employees/list/new" />}>
+                <Plus />
+                Add employee
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -138,7 +158,7 @@ function EmployeeList() {
         {error ? (
           <Alert variant="destructive">{error.message}</Alert>
         ) : isLoading ? (
-          <TableLoading columns={7} rows={5} />
+          <TableLoading columns={canManage ? 8 : 7} rows={5} />
         ) : employees.length === 0 ? (
           <TableEmpty icon={Users} title="No employees found" />
         ) : (
@@ -152,6 +172,7 @@ function EmployeeList() {
                 <TableHead>Contact</TableHead>
                 <TableHead>Joined</TableHead>
                 <TableHead>Status</TableHead>
+                {canManage && <TableHead className={cn("text-right", stickyActionsClass)}>Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -176,6 +197,18 @@ function EmployeeList() {
                       {employee.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
+                  {canManage && (
+                    <TableCell className={stickyActionsClass}>
+                      <div className="flex justify-end">
+                        <ActionButton
+                          actionType="edit"
+                          aria-label={`Edit ${employee.full_name}`}
+                          nativeButton={false}
+                          render={<Link href={`/employees/list/${employee.ulid}/edit`} />}
+                        />
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

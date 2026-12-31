@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Pencil } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
@@ -104,16 +104,25 @@ function Details({ ulid }: { ulid: string }) {
           )
         }
         actions={
-          employee &&
-          hasPermission([reportPermissions.totals, reportPermissions.events]) && (
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href={`/reports/attendance/${employee.id}`} />}
-            >
-              <ClipboardList />
-              Attendance report
-            </Button>
+          employee && (
+            <>
+              {hasPermission([reportPermissions.totals, reportPermissions.events]) && (
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href={`/reports/attendance/${employee.id}`} />}
+                >
+                  <ClipboardList />
+                  Attendance report
+                </Button>
+              )}
+              {hasPermission("manage_employees") && (
+                <Button nativeButton={false} render={<Link href={`/employees/list/${ulid}/edit`} />}>
+                  <Pencil />
+                  Edit
+                </Button>
+              )}
+            </>
           )
         }
       />

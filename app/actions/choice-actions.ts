@@ -17,6 +17,10 @@ export interface Choice {
   name: string;
   /** Branches only: a branch is in one section at a time */
   section_id?: number | null;
+  /** Departments only: the branches that have it */
+  branch_ids?: number[];
+  /** Designations only: the departments that have it */
+  department_ids?: number[];
   /** Employees only: some CRM addresses want this instead of the id */
   ulid?: string;
 }
@@ -33,6 +37,8 @@ const endpoints: Record<ChoiceKind, string> = {
   "attendance-policies": "/attendance/attendance-policies?compact=1",
 };
 
+const toIds = (rows: { id: number }[] = []) => rows.map(({ id }) => id);
+
 /** What a form can choose from */
 export async function getChoicesAction(kind: ChoiceKind) {
   if (!Object.hasOwn(endpoints, kind)) return { success: false, error: "Unknown list" };
@@ -42,6 +48,8 @@ export async function getChoicesAction(kind: ChoiceKind) {
       id: row.id,
       name: row.status === "inactive" ? `${name} (inactive)` : name,
       section_id: row.section_id,
+      branch_ids: kind === "departments" ? toIds(row.branches) : undefined,
+      department_ids: kind === "designations" ? toIds(row.departments) : undefined,
       ulid: kind === "employees" ? row.ulid : undefined,
     };
   });

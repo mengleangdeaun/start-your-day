@@ -24,6 +24,8 @@ interface SearchableSelectProps {
   error?: boolean;
   disabled?: boolean;
   allowClear?: boolean;
+  /** The id of its hint or error */
+  describedBy?: string;
 }
 
 export function SearchableSelect({
@@ -38,6 +40,7 @@ export function SearchableSelect({
   error,
   disabled = false,
   allowClear = true,
+  describedBy,
 }: SearchableSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -79,10 +82,11 @@ export function SearchableSelect({
         <PopoverTrigger
           id={id}
           disabled={disabled}
+          aria-invalid={error || undefined}
+          aria-describedby={describedBy}
           className={cn(
             controlClass,
             "flex h-9 w-full items-center justify-between gap-2 px-3 text-left pointer-coarse:min-h-11",
-            error && "border-destructive focus-visible:ring-destructive/20",
             className
           )}
         >

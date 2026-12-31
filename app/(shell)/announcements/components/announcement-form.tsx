@@ -9,10 +9,12 @@ import { toast } from "sonner";
 import { getAnnouncementOptionsAction } from "@/app/actions/announcement-actions";
 import { useActiveEmployees } from "@/app/(shell)/records/components/use-active-employees";
 import { useAuth } from "@/hooks/use-auth";
+import { FILE_ACCEPT, PHOTO_ACCEPT } from "@/lib/files";
 import { cambodiaDay } from "@/lib/today";
 import { FormSelect } from "@/components/form-select";
 import { CheckField } from "@/components/shared/form-dialog";
 import { DatePicker } from "@/components/shared/date-picker";
+import { FileList } from "@/components/shared/file-list";
 import { FileUpload } from "@/components/shared/file-upload";
 import { MultiSelect } from "@/components/shared/multi-select";
 import { TimePicker } from "@/components/shared/time-picker";
@@ -31,9 +33,7 @@ import {
   type AnnouncementValues,
   type Audience,
   type HomePlace,
-  FILE_ACCEPT,
   MAX_ATTACHMENTS,
-  PHOTO_ACCEPT,
   announcementTypes,
   audiences,
   canChooseTime,
@@ -47,7 +47,7 @@ import {
   toPayload,
   valuesProblem,
 } from "../announcements";
-import { FileList, toShownFiles } from "./announcement-files";
+import { toShownFiles } from "./announcement-files";
 
 export type SaveKind = "draft" | "publish" | "save";
 
