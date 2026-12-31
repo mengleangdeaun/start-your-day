@@ -41,7 +41,7 @@ assert.equal(find("salary")[0], "/records/salary-movements");
 assert.equal(find("leave policy")[0], "/leave/policies");
 // The page with the word in its name comes before others of the same group
 assert.equal(find("training")[0], "/training/resource");
-assert.equal(find("time & attendance").length, 2);
+assert.equal(find("time & attendance").length, 3);
 assert.deepEqual(find("eave"), []);
 assert.deepEqual(find("xyz"), []);
 for (const { title, url } of navGroups.flatMap((group) => group.items)) assert.ok(find(title).includes(url), title);

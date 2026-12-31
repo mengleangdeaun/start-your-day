@@ -47,6 +47,7 @@ export const navGroups: NavGroup[] = [
     title: "Time & Attendance",
     icon: Clock,
     items: [
+      { title: "Attendance Dashboard", url: "/attendance-dashboard", permission: ["view_attendance"], keywords: "present absent today" },
       { title: "Attendance Records", url: "/attendance", permission: ["view_attendance_records", "manage_attendance_records"], keywords: "clock in out late" },
       { title: "Activity Logs", url: "/activity", permission: ["view_hr_activity_log"], keywords: "photos visits field" },
     ],
