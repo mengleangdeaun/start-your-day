@@ -17,7 +17,6 @@ import { FileLink } from "@/components/shared/file-preview";
 import { Fact, ReviewForm } from "@/components/shared/review-form";
 import { getLeaveBalancesAction } from "@/app/actions/leave-actions";
 import { useAuth } from "@/hooks/use-auth";
-import { cambodiaDay } from "@/lib/today";
 import {
   LeaveBalance,
   LeaveRequest,
@@ -25,9 +24,9 @@ import {
   formatDuration,
   formatLeaveDates,
   formatMoment,
-  isLeaveInOtherYear,
   leaveBalancePermissions,
   leaveStatusConfig,
+  leaveYear,
 } from "../leave";
 
 interface LeaveRequestDialogProps {
@@ -80,8 +79,7 @@ function RequestBody({
   const isReviewable = canReview && request.status === "pending";
   const status = leaveStatusConfig[request.status];
   const attachments = (request.attachments ?? []).map((url, index) => ({ url, name: `Attachment ${index + 1}` }));
-  // The CRM checks, and takes the days from, the balance of the current year
-  const year = Number(cambodiaDay().slice(0, 4));
+  const year = leaveYear(request);
 
   const { data: balance, isLoading: isBalanceLoading, error: balanceError } = useQuery({
     queryKey: ["leave-balances", "one", request.employee_id, request.leave_type_id, year],
@@ -163,10 +161,10 @@ function RequestBody({
         </section>
       )}
 
-      {isReviewable && isLeaveInOtherYear(request, year) && (
+      {isReviewable && !request.end_date.startsWith(String(year)) && (
         <Alert>
-          Some of this leave is outside {year}, but approving it now takes all{" "}
-          {formatDays(request.total_days)} from the {year} balance.
+          This leave ends after {year}, but approving it takes all {formatDays(request.total_days)} from the{" "}
+          {year} balance.
         </Alert>
       )}
     </ReviewForm>

@@ -5,8 +5,9 @@ import {
   formatDays,
   formatDuration,
   formatLeaveDates,
-  isLeaveInOtherYear,
+  leaveYear,
 } from "../app/(shell)/leave/leave.ts";
+import { parseCsv } from "../lib/parse-csv.ts";
 
 const dates = (start_date, end_date = start_date) => ({ start_date, end_date });
 
@@ -28,7 +29,14 @@ assert.equal(duration(0.5, "second_half"), "0.5 days · Second half");
 assert.equal(duration(0.25, "custom_time", "09:00:00", "11:00:00"), "0.25 days · 09:00 – 11:00");
 assert.equal(duration(1, "custom_time", null, null), "1 day");
 
-assert.equal(isLeaveInOtherYear(dates("2026-12-29"), 2026), false);
-assert.equal(isLeaveInOtherYear(dates("2026-12-30", "2027-01-02"), 2026), true);
-assert.equal(isLeaveInOtherYear(dates("2027-01-05"), 2026), true);
+assert.equal(leaveYear(dates("2026-12-30", "2027-01-02")), 2026);
+assert.equal(leaveYear(dates("2027-01-05")), 2027);
+
+const row = (employee_id, name, balance) => ({ employee_id, name, balance });
+assert.deepEqual(
+  parseCsv('\uFEFFemployee_id,name,balance\r\nS001,"Dara, Sok",18\r\nS002,ចាន់ សុភា,\r\n,,\r\n'),
+  [row("S001", "Dara, Sok", "18"), row("S002", "ចាន់ សុភា", "")]
+);
+assert.deepEqual(parseCsv("employee_id,name,balance\n"), []);
+assert.deepEqual(parseCsv(""), []);
 console.log("leave checks passed");

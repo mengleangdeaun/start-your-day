@@ -60,6 +60,19 @@ export interface LeaveBalancePayload {
   balance: number;
 }
 
+/** A file with the days left of many employees. The titles of the columns are the keys of each row. */
+export interface LeaveBalanceImport {
+  leave_type_id: number;
+  year: number;
+  rows: Record<string, string>[];
+}
+
+export interface LeaveBalanceImportResult {
+  imported: number;
+  failed: number;
+  errors: { row: number; employee_id: string; message: string }[];
+}
+
 export interface LeaveTypePayload {
   name: string;
   description: string;
@@ -156,8 +169,5 @@ export function formatDuration({
   return [formatDays(total_days), part].filter(Boolean).join(" · ");
 }
 
-/** The CRM takes the days from the balance of the year in which it is approved, not the year of the leave. */
-export const isLeaveInOtherYear = (
-  { start_date, end_date }: Pick<LeaveRequest, "start_date" | "end_date">,
-  year: number
-) => [start_date, end_date].some((day) => Number(day.slice(0, 4)) !== year);
+/** The CRM takes all days of a leave from the balance of the year it starts in. */
+export const leaveYear = ({ start_date }: Pick<LeaveRequest, "start_date">) => Number(start_date.slice(0, 4));

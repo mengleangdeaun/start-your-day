@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Plus, RefreshCcw } from "lucide-react";
+import { CalendarDays, Plus, RefreshCcw, Upload } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
 import { useBreadcrumbs } from "@/lib/breadcrumb-context";
@@ -32,6 +32,7 @@ import { getLeaveBalancesAction } from "@/app/actions/leave-actions";
 
 import { EmployeeCell } from "@/components/shared/employee-cell";
 import { LeaveBalanceDialog } from "../components/leave-balance-dialog";
+import { LeaveBalanceImportDialog } from "../components/leave-balance-import-dialog";
 import { LeaveBalance, formatDays, leaveBalancePermissions } from "../leave";
 
 export default function LeaveBalancesPage() {
@@ -55,6 +56,7 @@ function LeaveBalancesContent() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [selected, setSelected] = useState<LeaveBalance | null>(null);
 
   const yearOptions = [1, 0, -1, -2].map((offset) => {
@@ -90,10 +92,16 @@ function LeaveBalancesContent() {
               Refresh
             </Button>
             {canEdit && (
-              <Button onClick={() => openForm(null)}>
-                <Plus />
-                Add balance
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+                  <Upload />
+                  Import
+                </Button>
+                <Button onClick={() => openForm(null)}>
+                  <Plus />
+                  Add balance
+                </Button>
+              </>
             )}
           </>
         }
@@ -190,6 +198,13 @@ function LeaveBalancesContent() {
         yearOptions={yearOptions}
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
+      />
+
+      <LeaveBalanceImportDialog
+        defaultYear={year}
+        yearOptions={yearOptions}
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
       />
     </div>
   );

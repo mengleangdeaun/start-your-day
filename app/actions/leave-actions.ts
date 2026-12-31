@@ -1,7 +1,12 @@
 "use server";
 
-import { errorMessage, fetchWithAuth, getCrm, sendCrm, toQueryString } from "@/lib/crm-api";
-import type { LeaveBalancePayload, LeavePolicyPayload, LeaveTypePayload } from "@/app/(shell)/leave/leave";
+import { errorMessage, fetchWithAuth, getCrm, sendCrm, sendCrmForData, toQueryString } from "@/lib/crm-api";
+import type {
+  LeaveBalanceImport,
+  LeaveBalancePayload,
+  LeavePolicyPayload,
+  LeaveTypePayload,
+} from "@/app/(shell)/leave/leave";
 
 export interface LeaveRequestFilters {
   search?: string;
@@ -83,6 +88,10 @@ export async function updateLeaveBalanceAction(
   }
 
   return sendCrm("PUT", `/hr/leave-balances/${id}`, "Failed to save the balance", payload);
+}
+
+export async function importLeaveBalancesAction(payload: LeaveBalanceImport) {
+  return sendCrmForData("POST", "/hr/leave-balances/import", "Failed to import the balances", payload);
 }
 
 export async function getLeaveTypesAction() {
