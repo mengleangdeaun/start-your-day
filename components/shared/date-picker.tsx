@@ -26,6 +26,8 @@ interface DatePickerProps {
   className?: string;
   align?: "start" | "center" | "end";
   allowClear?: boolean;
+  /** Lists of months and years, for dates that are far away such as a birthday */
+  chooseYear?: boolean;
 }
 
 export function DatePicker({
@@ -39,6 +41,7 @@ export function DatePicker({
   className,
   align = "start",
   allowClear = false,
+  chooseYear = false,
 }: DatePickerProps) {
   const isMobile = useIsMobile();
   const [open, setOpen] = React.useState(false);
@@ -103,6 +106,7 @@ export function DatePicker({
         >
           <Calendar
             mode="single"
+            captionLayout={chooseYear ? "dropdown" : "label"}
             selected={parsedDate}
             onSelect={handleSelect}
             defaultMonth={parsedDate || new Date()}

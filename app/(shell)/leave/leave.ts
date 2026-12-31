@@ -60,6 +60,19 @@ export interface LeaveBalancePayload {
   balance: number;
 }
 
+/** A file with the days left of many employees. The titles of the columns are the keys of each row. */
+export interface LeaveBalanceImport {
+  leave_type_id: number;
+  year: number;
+  rows: Record<string, string>[];
+}
+
+export interface LeaveBalanceImportResult {
+  imported: number;
+  failed: number;
+  errors: { row: number; employee_id: string; message: string }[];
+}
+
 export interface LeaveTypePayload {
   name: string;
   description: string;
@@ -103,6 +116,49 @@ export interface LeavePolicy
   max_days_per_app: string | number;
   leave_type?: LeaveTypeBasic | null;
 }
+
+/** One employee with one leave policy. Without an active one they can't request that leave. */
+export interface LeaveAssignment {
+  id: number;
+  employee: LeaveEmployee;
+  policy: { id: number; name: string; leave_type: string; color: string | null };
+  /** "2026-12-31" */
+  effective_date: string;
+  /** Empty for none. The CRM saves it, but doesn't stop the leave on that day. */
+  expiration_date: string;
+  is_active: boolean;
+  approver: { id: number; full_name: string } | null;
+  manager: { id: number; full_name: string } | null;
+  /** Null for the limit of the policy */
+  long_leave_limit: number | null;
+}
+
+/** What can change later: the person and the policy can't. */
+export interface LeaveAssignmentChange {
+  effective_date: string;
+  expiration_date: string | null;
+  approved_by: number | null;
+  top_management_threshold: number | null;
+  is_active: boolean;
+}
+
+export interface LeaveAssignmentPayload extends LeaveAssignmentChange {
+  employee_ids: number[];
+  leave_policy_id: number;
+}
+
+/** Who approves the leave, as the CRM decides it: the chosen person, or else the manager */
+export function approverOf({ approver, manager }: Pick<LeaveAssignment, "approver" | "manager">) {
+  const person = approver ?? manager;
+  if (!person) return { name: "HR only", note: "No manager" };
+  return { name: person.full_name, note: person.id === manager?.id ? "Manager" : "" };
+}
+
+/** How many of these people the CRM will skip, because they already have the policy */
+export const countAssigned = (assignments: LeaveAssignment[], policyId: number, employeeIds: number[]) =>
+  employeeIds.filter((id) =>
+    assignments.some((item) => item.is_active && item.policy.id === policyId && item.employee.id === id)
+  ).length;
 
 // The same permissions as the CRM's own routes
 export const leaveRequestPermissions = ["manage_leave_records", "view_leave_balances"];
@@ -156,8 +212,5 @@ export function formatDuration({
   return [formatDays(total_days), part].filter(Boolean).join(" · ");
 }
 
-/** The CRM takes the days from the balance of the year in which it is approved, not the year of the leave. */
-export const isLeaveInOtherYear = (
-  { start_date, end_date }: Pick<LeaveRequest, "start_date" | "end_date">,
-  year: number
-) => [start_date, end_date].some((day) => Number(day.slice(0, 4)) !== year);
+/** The CRM takes all days of a leave from the balance of the year it starts in. */
+export const leaveYear = ({ start_date }: Pick<LeaveRequest, "start_date">) => Number(start_date.slice(0, 4));

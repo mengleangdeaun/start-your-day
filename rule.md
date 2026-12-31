@@ -12,6 +12,7 @@ The look is clean and flat, and follows Workio. The colours, type sizes and corn
 - The page is grey (`bg-background`) and content sits on white panels (`bg-card`, `Card` or `.table-container`). Panels have **no border and no shadow**, and never sit inside another panel.
 - A shadow means "this floats": `shadow-md` for menus and popovers, `shadow-lg` for dialogs. Nothing else has one.
 - Inside a panel, group things with space, `bg-muted` or a `border-b` line.
+- Page content is at most 90rem (1440px) wide and centred. The shell layout does this, so a page sets no width of its own.
 
 ### Corners
 | Class | Size | Use for |
@@ -125,6 +126,7 @@ import { ActionButton } from "@/components/shared/action-button";
 - **Date Range Picker**: Use `DateRangePicker` from `@/components/shared/date-range-picker`.
 - **Color**: Use `ColorPicker` from `@/components/shared/color-picker`, not `<input type="color">`.
 - **File**: Use `FileUpload` from `@/components/shared/file-upload`, not `<input type="file">`. It makes photos smaller before they are sent.
+- **Files that can be taken off again**: Use `FileList` from `@/components/shared/file-list`.
 - **Show a file**: Use `FileLink` or `FilePreview` from `@/components/shared/file-preview`, not a link that leaves the page.
 
 ### 2.8. Wide Tables
@@ -143,6 +145,7 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor";
 ### 2.10. Forms and Setup Pages
 - **Setup page** (a short list with add, edit and maybe delete): Use `SettingsPage` from `@/components/shared/settings-page`.
 - **Form in a window**: Use `FormDialog`, `DialogForm`, `TextField`, `NumberField` and `CheckField` from `@/components/shared/form-dialog`.
+- **Long form on a page**: Show each mistake under its field with `error`, keep the buttons in view, and ask before leaving with `useLeaveQuestion` from `@/hooks/use-leave-question`. See the employee form.
 - **Filter a list by employee**: Use `EmployeeFilter` from `@/components/shared/employee-filter`, first in `TableFilters`.
 - **Branch, department, employee, shift...**: Use `ChoiceField` (one) or `ChoicesField` (several) from `@/components/shared/choice-field`.
 - **Approve or reject**: Use `ReviewForm` from `@/components/shared/review-form`.

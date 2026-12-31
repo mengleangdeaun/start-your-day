@@ -2,15 +2,13 @@
 
 import { getCrm, sendCrm, sendCrmForData, toQueryString } from "@/lib/crm-api";
 import { cleanHtml } from "@/lib/clean-html";
-import { fileProblem } from "@/lib/files";
+import { FILE_ACCEPT, PHOTO_ACCEPT, fileProblem } from "@/lib/files";
 import { fromQuillHtml } from "@/lib/quill-html";
 import {
   type Announcement,
   type AnnouncementOptions,
   type AnnouncementPayload,
   type AnnouncementStats,
-  FILE_ACCEPT,
-  PHOTO_ACCEPT,
   filesProblem,
 } from "@/app/(shell)/announcements/announcements";
 

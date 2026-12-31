@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { loginAction, verify2faAction, logoutAction, User, type TwoFactorChallenge } from "@/app/actions/auth-actions";
+import { safePath } from "@/lib/safe-path";
+import { userCan } from "@/lib/user-can";
 import { toast } from "sonner";
 
 interface AuthContextType {
@@ -44,8 +46,7 @@ export function AuthProvider({
 
   const enterPortal = (signedInUser: User) => {
     setUser(signedInUser);
-    router.push("/");
-    router.refresh();
+    router.push(safePath(new URLSearchParams(window.location.search).get("from")));
   };
 
   const login = async (email: string, password: string, remember: boolean) => {
@@ -89,14 +90,7 @@ export function AuthProvider({
     }
   };
 
-  const hasPermission = (permission: string | string[]): boolean => {
-    if (!user) return false;
-    if (user.roles.some((role) => role.slug === "super-admin")) return true;
-    if (Array.isArray(permission)) {
-      return permission.some((p) => user.permissions.includes(p));
-    }
-    return user.permissions.includes(permission);
-  };
+  const hasPermission = (permission: string | string[]) => userCan(user, permission);
 
   const hasRole = (roleSlug: string): boolean => {
     if (!user) return false;

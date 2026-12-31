@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -92,7 +92,17 @@ export function DialogForm({
   );
 }
 
-/** One line of text, or more with `multiline` */
+/** What is wrong with a field, or else its hint. The field points to it with `aria-describedby`. */
+export function FieldNote({ id, hint, error }: { id: string; hint?: string; error?: string }) {
+  if (!hint && !error) return null;
+  return (
+    <p id={`${id}-hint`} className={error ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+      {error || hint}
+    </p>
+  );
+}
+
+/** One line of text, or more with `multiline`. A password gets a button to show it. */
 export function TextField({
   id,
   label,
@@ -100,6 +110,8 @@ export function TextField({
   onChange,
   multiline = false,
   hint,
+  error,
+  type,
   ...props
 }: {
   id: string;
@@ -108,27 +120,52 @@ export function TextField({
   onChange: (value: string) => void;
   multiline?: boolean;
   hint?: string;
+  /** Shown in place of the hint */
+  error?: string;
   type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
+  minLength?: number;
+  autoComplete?: string;
+  inputMode?: "decimal";
 }) {
+  const [isShown, setIsShown] = useState(false);
+  const isPassword = type === "password";
   const Field = multiline ? Textarea : Input;
+  const field = (
+    <Field
+      id={id}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={Boolean(error) || undefined}
+      aria-describedby={hint || error ? `${id}-hint` : undefined}
+      {...(!multiline && { type: isPassword && isShown ? "text" : type })}
+      {...(isPassword && { className: "pr-10 pointer-coarse:pr-12" })}
+      {...props}
+    />
+  );
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Field
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-describedby={hint && `${id}-hint`}
-        {...props}
-      />
-      {hint && (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          {hint}
-        </p>
+      {isPassword ? (
+        <div className="relative">
+          {field}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute top-0 right-0 text-muted-foreground"
+            aria-label={isShown ? "Hide password" : "Show password"}
+            onClick={() => setIsShown(!isShown)}
+          >
+            {isShown ? <EyeOff /> : <Eye />}
+          </Button>
+        </div>
+      ) : (
+        field
       )}
+      <FieldNote id={id} hint={hint} error={error} />
     </div>
   );
 }
@@ -178,15 +215,17 @@ export function CheckField({
   hint,
   checked,
   onChange,
+  disabled,
 }: {
   label: string;
   hint?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex min-h-9 cursor-pointer items-center gap-2.5 pointer-coarse:min-h-11">
-      <Checkbox checked={checked} onCheckedChange={onChange} />
+    <label className="flex min-h-9 cursor-pointer items-center gap-2.5 has-data-disabled:cursor-not-allowed has-data-disabled:text-muted-foreground pointer-coarse:min-h-11">
+      <Checkbox checked={checked} onCheckedChange={onChange} disabled={disabled} />
       <span>
         <span className="font-medium">{label}</span>
         {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}

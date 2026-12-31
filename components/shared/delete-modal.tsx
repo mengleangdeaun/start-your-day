@@ -27,6 +27,8 @@ interface DeleteModalProps {
   description?: React.ReactNode;
   /** Optional: Text for the confirm button. Defaults to "Delete" */
   confirmText?: string;
+  /** Optional: Text for the button that closes the modal. Defaults to "Cancel" */
+  closeText?: string;
 }
 
 export function DeleteModal({
@@ -38,6 +40,7 @@ export function DeleteModal({
   itemName,
   description,
   confirmText = "Delete",
+  closeText = "Cancel",
 }: DeleteModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -67,7 +70,7 @@ export function DeleteModal({
             onClick={() => onOpenChange(false)}
             disabled={isDeleting}
           >
-            Cancel
+            {closeText}
           </Button>
           <Button
             type="button"

@@ -1,8 +1,13 @@
 /** Longest side in pixels: small print on a photographed A4 page stays readable. */
 const MAX_SIDE = 2200;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const PHOTO_ACCEPT = PHOTO_TYPES.join(",");
+export const FILE_ACCEPT = `application/pdf,${PHOTO_ACCEPT}`;
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+/** All new files of one save together. Next.js and the CRM refuse much more than this. */
+export const MAX_TOTAL_SIZE = 10 * 1024 * 1024;
 
 export function formatFileSize(bytes: number) {
   const kb = Math.max(1, Math.round(bytes / 1024));
@@ -17,6 +22,12 @@ export function fileProblem(file: { size: number; type: string }, accept: string
   if (!file.type || !accept.split(",").includes(file.type)) return `Choose ${describeTypes(accept)}.`;
   if (file.size === 0) return "This file is empty.";
   if (file.size > maxSize) return `The file can't be larger than ${formatFileSize(maxSize)}.`;
+}
+
+export function totalProblem(files: { size: number }[]) {
+  if (files.reduce((sum, file) => sum + file.size, 0) > MAX_TOTAL_SIZE) {
+    return `The new files can't be larger than ${formatFileSize(MAX_TOTAL_SIZE)} together.`;
+  }
 }
 
 export const isPhoto = (file: { name: string; type: string }) =>

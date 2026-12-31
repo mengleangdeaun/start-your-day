@@ -109,7 +109,7 @@ export const toCrmStatus = (status: boolean) => (status ? "active" : "inactive")
 export async function sendCrmForData(
   ...[method, endpoint, fallback, body]: CrmRequest
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as the CRM sends it
-): Promise<{ success: boolean; data?: any; error?: string }> {
+): Promise<{ success: boolean; data?: any; error?: string; fieldErrors?: Record<string, string[]> }> {
   try {
     const response = await fetchWithAuth(endpoint, {
       method,
@@ -118,7 +118,11 @@ export async function sendCrmForData(
     const result = await response.json().catch(() => ({}));
     if (response.ok) return { success: true, data: result };
 
-    return { success: false, error: refusal(response, result) ?? fallback };
+    return {
+      success: false,
+      error: refusal(response, result) ?? fallback,
+      fieldErrors: response.status === 422 ? result.errors : undefined,
+    };
   } catch (error) {
     console.error(`${method} ${endpoint} error:`, error);
     return { success: false, error: fallback };

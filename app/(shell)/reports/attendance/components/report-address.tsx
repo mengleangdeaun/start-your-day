@@ -1,15 +1,14 @@
 "use client";
 
 import { parseISO } from "date-fns";
-import { usePathname, useSearchParams } from "next/navigation";
 import { DateRangePicker } from "@/components/shared/date-range-picker";
+import { useAddress } from "@/hooks/use-address";
 import { getToday } from "@/lib/today";
 import { getPeriod, type Period, toDay } from "../report";
 
 /** The tab and dates are in the address, so that Back and refresh keep them. */
 export function useReportAddress() {
-  const pathname = usePathname();
-  const params = useSearchParams();
+  const { params, change } = useAddress();
   const from = params.get("from");
   const to = params.get("to");
 
@@ -17,14 +16,7 @@ export function useReportAddress() {
     tab: params.get("tab"),
     hasDates: Boolean(from),
     getPeriod: (start: "today" | "month") => getPeriod(from, to, start),
-    change: (changes: Partial<Record<"tab" | "from" | "to", string>>) => {
-      const next = new URLSearchParams(params);
-      for (const [key, value] of Object.entries(changes)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      window.history.replaceState(null, "", next.size ? `?${next}` : pathname);
-    },
+    change: (changes: Partial<Record<"tab" | "from" | "to", string>>) => change(changes),
   };
 }
 

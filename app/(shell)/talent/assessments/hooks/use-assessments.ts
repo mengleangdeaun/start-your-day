@@ -107,12 +107,9 @@ export function useAssignAssessment() {
       return res.data;
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["assessments"] });
-      toast.success(
-        variables.scheduled_at
-          ? "Quiz assignment scheduled successfully."
-          : "Quiz assigned successfully and notification sent to PWA."
-      );
+      const isScheduled = Boolean(variables.scheduled_at);
+      queryClient.invalidateQueries({ queryKey: [isScheduled ? "scheduled-assessments" : "assessments"] });
+      toast.success(isScheduled ? "Assessment scheduled" : "Assessment sent");
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to assign assessment");

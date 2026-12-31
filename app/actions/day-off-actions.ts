@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { getCrmList, getCrmPage, saveToCrm, sendCrm, toQueryString } from "@/lib/crm-api";
 import { crmDay } from "@/lib/today";
 import type {
@@ -78,10 +80,13 @@ export async function getDayOffRequestsAction(filters: {
 }
 
 export async function approveDayOffRequestAction(id: number) {
+  // Home shows how many requests are waiting, also after going back to it
+  revalidatePath("/");
   return sendCrm("POST", `/hr/day-off-requests/${Number(id)}/approve`, "Failed to approve the request");
 }
 
 export async function rejectDayOffRequestAction(id: number, rejection_reason: string) {
+  revalidatePath("/");
   return sendCrm("POST", `/hr/day-off-requests/${Number(id)}/reject`, "Failed to reject the request", {
     rejection_reason,
   });

@@ -2,6 +2,9 @@
 
 import { cookies, headers } from "next/headers";
 
+import { getCrm, getCrmPage, sendCrm, toQueryString } from "@/lib/crm-api";
+import type { ScheduledAssessment, ScheduledPerson } from "@/app/(shell)/talent/assessments/scheduled";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
 // Reusable authenticated fetch wrapper forwarding credentials and audit headers
@@ -612,6 +615,49 @@ export async function updateAssessmentReviewAction(id: string | number, payload:
     console.error("updateAssessmentReviewAction error:", error);
     return { success: false, error: error.message || "Connection error while updating review remarks" };
   }
+}
+
+export async function getScheduledAssessmentsAction(filters: {
+  search?: string;
+  status?: string;
+  page: number;
+  per_page: number;
+}) {
+  return getCrmPage<ScheduledAssessment>(
+    `/hr/scheduled-assessments${toQueryString(filters)}`,
+    "Failed to load the scheduled assessments",
+    (row) => ({
+      id: row.id,
+      quiz: row.quiz?.title ?? "",
+      type: row.assessment_type?.name ?? "",
+      assign_type: row.assign_type,
+      group: (row.branch ?? row.department)?.name ?? "",
+      employees_count: row.employee_ids?.length ?? 0,
+      scheduled_at: row.scheduled_at,
+      status: row.status,
+    })
+  );
+}
+
+/** By number: with a ulid the CRM can also find the schedule with number 1. */
+export async function getScheduledPeopleAction(id: number) {
+  const res = await getCrm(`/hr/scheduled-assessments/${Number(id)}`, "Failed to load the employees");
+  if (!res.success) return { success: false, error: res.error };
+  const people: ScheduledPerson[] = res.data.assigned_employees.map((row: ScheduledPerson) => ({
+    id: row.id,
+    full_name: row.full_name,
+    employee_id: row.employee_id ?? "",
+    branch: row.branch ?? "",
+    department: row.department ?? "",
+    profile_image_url: row.profile_image_url,
+  }));
+  return { success: true, data: people };
+}
+
+export async function cancelScheduledAssessmentAction(id: number) {
+  const res = await sendCrm("DELETE", `/hr/scheduled-assessments/${Number(id)}`, "Failed to cancel the assessment");
+  if (res.error?.includes("pending")) res.error = "Too late. This assessment was already sent or cancelled.";
+  return res;
 }
 
 /** Points for written answers. The CRM works out the score, the result and the status, and returns the assessment. */

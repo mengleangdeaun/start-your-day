@@ -44,7 +44,7 @@ interface AssessmentTableProps {
   onDelete: (assessment: any) => void;
 }
 
-function DateTime({ value }: { value?: string | null }) {
+export function DateTime({ value }: { value?: string | null }) {
   if (!value) return <span className="text-muted-foreground">—</span>;
   const date = new Date(value);
   return (
